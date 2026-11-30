@@ -38,6 +38,7 @@ from .paper_reservoir import (
     virial_radius_velocity, uv_suppression_mass_only, cold_hot_mode_suppression,
 )
 from .paper_reservoir_params import PAPER_PARAMS
+from .hot_halo_correa18 import zeta_correa18
 from .utils import time_at_z as _time_at_z_planck18
 from .reservoir_stock import (
     strict_eddington_step, momentum_agn_wind_rate, median_specific_angular_momentum, nfw_dark_matter_mass,
@@ -119,6 +120,20 @@ def momentum_agn_wind_rate_cosmo(bh_growth_rate, halo_mass, redshift, epsilon, c
 # ---------------------------------------------------------------------------------------------------------------
 # The integration (copy of reservoir_stock.run_reservoir_stock with the three switches)
 # ---------------------------------------------------------------------------------------------------------------
+def torque_supply_rate(M_gas, M_star, M_bh, R0_pc, eps_T=0.5, f_d=1.0, eps_rad=0.1):
+    """Gravitational-torque BH supply in Msun/Gyr (Hopkins & Quataert 2011, in the form of Angles-Alcazar+2013, 2015, 2017):
+        (1 - eps_rad) eps_T f_d^(5/2) (M_BH/1e8)^(1/6) (M_d/1e9) (R0/100 pc)^(-3/2) / (1 + f_0/f_gas)   Msun/yr, times 1e9,
+    with M_d = f_d (M_gas + M_star), f_gas = M_gas/M_d and f_0 = 0.31 f_d^2 (M_d/1e9)^(-1/3). Zero where M_gas, M_d or M_BH is zero."""
+    M_gas, M_star, M_bh = (np.asarray(x, dtype=float) for x in (M_gas, M_star, M_bh))
+    M_d = f_d * (M_gas + M_star)
+    ok = (M_d > 0) & (M_gas > 0) & (M_bh > 0)
+    Md9 = np.where(ok, M_d, 1.0) / 1e9
+    f_gas = np.where(ok, M_gas, 1.0) / np.where(ok, M_d, 1.0)
+    f_0 = 0.31 * f_d ** 2 * Md9 ** (-1.0 / 3.0)
+    rate_yr = eps_T * f_d ** 2.5 * (np.where(ok, M_bh, 1.0) / 1e8) ** (1.0 / 6.0) * Md9 * (R0_pc / 100.0) ** (-1.5) / (1.0 + f_0 / f_gas)
+    return np.where(ok, (1.0 - eps_rad) * rate_yr * 1e9, 0.0)
+
+
 def run_reservoir_v2(
     halo_mass, redshift, seed_mass, f_b=F_B_FIDUCIAL,
     epsilon_sf=PAPER_PARAMS.epsilon_sf, epsilon=None, eta_acc=PAPER_PARAMS.eta_acc,
@@ -129,6 +144,9 @@ def run_reservoir_v2(
     halo_growth_rate=None,
     dm_nuclear=True, inflow="conservative", cosmology="paper", n_sub=1,
     cooling_T_vir_K=None, cooling_mass=None, reionised_below_z=None, cooling_T_vir_reionised_K=1.0e4, mu_cooling=1.22,
+    hot_halo="step", hot_halo_options=None, f_deliv=0.0, eddington_factor=1.0, seed_redshift=None,
+    agn_wind="momentum", eps_w=0.05,
+    feeding="eta", eps_T=0.5, torque_f_d=1.0, torque_unretained="ignore", torque_retention=0.05,
 ):
     """
     Integrate the revised MVM along a halo trajectory. Arguments and returned dictionary are those of
@@ -141,6 +159,43 @@ def run_reservoir_v2(
         ``redshift`` must already be the grid appropriate to this choice (``uniform_time_grid``).
     n_sub : int. 1 (default) is the frozen explicit step. n_sub > 1 splits the consumption and feedback part of each step
         into n_sub sub-steps (see the comment in the loop); inflow and the nuclear transfer remain once per step.
+
+    hot_halo : "step" (default; the redshift-independent step at M_hot, frozen behaviour) or "correa18" (suppression factor
+        f_cold + f_hot r_cool / R200 of Correa et al. 2018, see ``hot_halo_correa18``; M_hot and phi_coldhot are then unused).
+        hot_halo_options is an optional dict of keyword arguments for ``hot_halo_correa18.zeta_correa18`` (Z_hot, slope,
+        cooling_function, dx0_dz, the redshift shift of the hot fraction; see ``f_acc_hot``). The halo growth rate in the heating term is the mass gained in the step divided by its duration.
+
+    f_deliv : float in [0, 1]. Fraction of the gas that passes the galaxy cut which is delivered to the nucleus on arrival,
+        whatever its angular momentum (a stand-in for torques, mergers, bars or compaction removing angular momentum). The
+        remaining 1 - f_deliv follows the lognormal-tail rule exactly as before. The default 0 is the original transfer, so
+        existing results are unchanged; 1 delivers all galaxy gas at once and is the unrestricted limit. The delivered gas
+        then competes for nuclear star formation, black hole accretion and winds in the ordinary way.
+
+    agn_wind : "momentum" (default, King 2003: mass loading f_mom [eps/(1-eps)] c / sigma) or "energy" (energy-conserving bubble:
+        Mdot_out sigma^2 / 2 = eps_w L, with L = [eps/(1-eps)] Mdot_BH c^2 and outflow speed sigma, so the mass loading is
+        2 eps_w [eps/(1-eps)] (c / sigma)^2, larger than the momentum loading by 2 eps_w c / (f_mom sigma), about 300 for eps_w = 0.05
+        and sigma = 100 km/s). Setting f_mom = 0 with "momentum" switches the AGN wind off, the weakest-regulation limit.
+    feeding : "eta" (default; BH supply eta_acc G_nuc / t_ff) or "torque" (gravitational-torque inflow of Hopkins & Quataert 2011 in the form of
+        Angles-Alcazar+2013, 2015, 2017, evaluated within R_0 = R_nuc):
+            Mdot_torque = eps_T f_d^(5/2) (M_BH / 1e8)^(1/6) (M_d / 1e9) (R_nuc / 100 pc)^(-3/2) / (1 + f_0 / f_gas)   Msun / yr,
+            f_d = M_d / (M_gas + M_star), f_gas = M_gas / M_d, f_0 = 0.31 f_d^2 (M_d / 1e9)^(-1/3),
+        with M_gas and M_star the nuclear gas and nuclear stars (the BH is excluded) and BH growth supply (1 - epsilon) Mdot_torque
+        (Angles-Alcazar+2017 eq. 1), still limited by the Eddington cap and by the gas available. The kinematic bulge-disc split that
+        the papers use to obtain f_d is not available in the reservoir, so f_d is the constant torque_f_d (1 is the upper limit).
+    eps_T : float >= 0. Normalisation of the torque rate (alpha_T times the mass retention rate; 0.5 is the 2017 fiducial value, calibrated
+        there to the local M_BH - M_bulge relation with a kpc-scale aperture, 0.05 and 5 were also run, FIRE uses 2.5).
+    torque_f_d : float in (0, 1]. Constant disc fraction f_d.
+    torque_unretained : what happens to the inflow that is not accreted, (1 / torque_retention - 1) times the BH growth. "ignore" (default):
+        nothing, the nuclear gas loses only the BH growth, as with feeding="eta". "lose": it is removed from the nuclear gas and counted as
+        outflow (limited to the nuclear gas available). "return": it moves from the nuclear to the galaxy reservoir (baryons conserved).
+    torque_retention : float in (0, 1]. Mass retention rate used only for the unretained gas above (the BH rate itself is set by eps_T).
+    eps_w : float in (0, 1]. Fraction of the AGN luminosity coupled to the wind in the "energy" mode (0.05 is the Di Matteo+05 value).
+    eddington_factor : float > 0. Multiplies the Eddington accretion cap (kappa_edd). The default 1 is the strict Eddington limit
+        of the radiative efficiency epsilon; values above 1 allow mildly super-Eddington accretion and leave the AGN wind
+        loading (which depends on epsilon only) unchanged.
+    seed_redshift : None (default; the seed exists from the first grid node, the original behaviour) or a redshift at which the
+        seed is planted. Before it the black hole has zero mass, so there is no accretion and no AGN wind; it is planted with
+        seed_mass in the first step that starts at or below that redshift. Gas is not held back, so the host builds up as usual.
 
     cooling_T_vir_K, cooling_mass : optional cooling gate (default None = off, which reproduces the frozen behaviour exactly).
         While the halo is below the threshold (virial temperature mu m_p V_vir^2 / 2k_B >= cooling_T_vir_K, or halo mass >=
@@ -160,6 +215,26 @@ def run_reservoir_v2(
         cosmology = PaperCosmology()
     if inflow not in ("conservative", "rate"):
         raise ValueError("inflow must be 'conservative' or 'rate'")
+    if hot_halo not in ("step", "correa18"):
+        raise ValueError("hot_halo must be 'step' or 'correa18'")
+    if not 0.0 <= f_deliv <= 1.0:
+        raise ValueError("f_deliv must lie in [0, 1]")
+    if not eddington_factor > 0.0:
+        raise ValueError("eddington_factor must be positive")
+    if agn_wind not in ("momentum", "energy"):
+        raise ValueError("agn_wind must be 'momentum' or 'energy'")
+    if not 0.0 < eps_w <= 1.0:
+        raise ValueError("eps_w must lie in (0, 1]")
+    if feeding not in ("eta", "torque"):
+        raise ValueError("feeding must be 'eta' or 'torque'")
+    if not eps_T >= 0.0:
+        raise ValueError("eps_T must be non-negative")
+    if not 0.0 < torque_f_d <= 1.0:
+        raise ValueError("torque_f_d must lie in (0, 1]")
+    if torque_unretained not in ("ignore", "lose", "return"):
+        raise ValueError("torque_unretained must be 'ignore', 'lose' or 'return'")
+    if not 0.0 < torque_retention <= 1.0:
+        raise ValueError("torque_retention must lie in (0, 1]")
     n_sub = int(n_sub)
     if n_sub < 1:
         raise ValueError("n_sub must be >= 1")
@@ -171,7 +246,34 @@ def run_reservoir_v2(
     ol = OMEGA_LAMBDA_FIDUCIAL if cosmology is None else cosmology.omega_lambda
     H0 = 67.8 if cosmology is None else cosmology.H0_km_s_mpc
     eps_rad = PAPER_PARAMS.epsilon if epsilon is None else epsilon
-    kappa_edd = float(bh_slimdisk.eddington_rate_std_per_unit_mass(eps_rad))
+    kappa_edd = float(bh_slimdisk.eddington_rate_std_per_unit_mass(eps_rad)) * eddington_factor
+
+    def agn_wind_mass(dbh_over_dt, hm, z_mid, dt_):
+        """Gas mass the AGN wind demands in a (sub)step of length dt_ for a BH growth rate dbh_over_dt."""
+        if cosmology is None:
+            w = momentum_agn_wind_rate(dbh_over_dt, hm, z_mid, eps_rad, f_mom)
+            sigma = np.asarray(bh_slimdisk.pznk11.velocity_dispersion(hm, z_mid), dtype=float)       # cm/s
+        else:
+            w = momentum_agn_wind_rate_cosmo(dbh_over_dt, hm, z_mid, eps_rad, cosmology, f_mom)
+            Mg = np.where(hm > 0, hm, 1.0) * Msun_g
+            sigma = np.where(hm > 0, (2.5 * np.sqrt(2) * G * cosmology.H_per_s(z_mid) * Mg) ** (1.0 / 3.0), 0.0)
+        if agn_wind == "energy":
+            ok = sigma > 0
+            load = 2.0 * eps_w * eps_rad / (1.0 - eps_rad) * (c / np.where(ok, sigma, 1.0)) ** 2
+            w = np.where(ok, load * np.asarray(dbh_over_dt, dtype=float), 0.0)
+        return w * dt_
+
+    def supply_rate(Gn, sn_nuc, bh_now, inv_nuc):
+        """BH growth supply (Msun/Gyr) before the Eddington cap: eta_acc G_nuc / t_ff, or the torque rate."""
+        if feeding == "eta":
+            return eta_acc * Gn * inv_nuc
+        return torque_supply_rate(Gn, sn_nuc, bh_now, R_nuc_pc, eps_T, torque_f_d, eps_rad)
+
+    def unretained_gas(dbh_, G_left):
+        """Inflow not accreted, (1/retention - 1) dbh, limited to the nuclear gas left; zero unless the option asks for it."""
+        if feeding != "torque" or torque_unretained == "ignore":
+            return np.zeros_like(dbh_)
+        return np.minimum(dbh_ * (1.0 / torque_retention - 1.0), G_left)
 
     if inflow == "rate":
         if halo_growth_rate is None:
@@ -191,7 +293,7 @@ def run_reservoir_v2(
     lim_nuc = np.zeros((N, n), dtype=bool)
     lim_gal = np.zeros((N, n), dtype=bool)
     wcap = np.zeros((N, n), dtype=bool)
-    bh[:, 0] = seed_mass
+    bh[:, 0] = seed_mass if (seed_redshift is None or redshift[0] <= seed_redshift) else 0.0
 
     m = zeros()
     ln_jmed = zeros()
@@ -228,6 +330,11 @@ def run_reservoir_v2(
         gate = cooling_gate(hm, z_mid) if use_gate else None
         gn0, gg0 = gas_nuc[:, k], gas_gal[:, k]
         sn0, sg0, bh0 = stars_nuc[:, k], stars_gal[:, k], bh[:, k]
+        if seed_redshift is not None:
+            if redshift[k] > seed_redshift:
+                bh0 = np.zeros(N)                     # not yet planted: no black hole, so no accretion and no AGN wind
+            elif k > 0 and redshift[k - 1] > seed_redshift:
+                bh0 = seed_mass.copy()                # planted at the start of this step
 
         # --- 1. inflow, galaxy cut (memoryless), nuclear transfer (with history) ---
         if inflow == "rate":
@@ -237,8 +344,12 @@ def run_reservoir_v2(
             halo_gain += np.maximum(dM, 0.0)
             halo_clip += np.maximum(-dM, 0.0)
             rate_k = np.maximum(dM, 0.0) / dt              # Msun/Gyr; times dt below this is exactly the mass gained
-        A_in = uv_suppression_mass_only(np.full(N, z_mid), hm) * cold_hot_mode_suppression(
-            hm, M_hot=M_hot, phi=phi_coldhot) * f_b * rate_k
+        if hot_halo == "step":
+            zeta_ch = cold_hot_mode_suppression(hm, M_hot=M_hot, phi=phi_coldhot)
+        else:
+            R_h_cm, V_h_cms = virial_radius_velocity(np.where(has_halo, hm, 1.0), z_mid, om, ol, H0)
+            zeta_ch = zeta_correa18(hm, rate_k, R_h_cm, V_h_cms, z=z_mid, **(hot_halo_options or {}))
+        A_in = uv_suppression_mass_only(np.full(N, z_mid), hm) * zeta_ch * f_b * rate_k
         mdot_in[:, j] = A_in
         fresh = A_in * dt
         cum_in += fresh
@@ -251,10 +362,14 @@ def run_reservoir_v2(
         a_gal = np.where(has_halo, ln_jthresh(M_dm_gal + bh0 + gn0 + gg0 + sn0 + sg0, R_gal_cm), -np.inf)
         f_gal = np.where(has_halo, ndtr((a_gal - ln_jmed[:, k]) / sigma_lnj), 0.0)
         m[:, k] = fresh * f_gal
+        # Prompt delivery: a fraction f_deliv of this cohort goes straight to the nucleus. What is left of the cohort keeps the
+        # same j distribution (it is a proportional share), so the tail rule below applies to it unchanged.
+        direct = f_deliv * m[:, k]
+        m[:, k] -= direct
         F_up[:, k] = f_gal
         gas_un[:, j] = gas_un[:, k] + fresh * (1.0 - f_gal)
         ln_jt_nuc = np.where(has_halo, ln_jthresh(M_dm_nuc + bh0 + gn0 + sn0, R_nuc_cm), -np.inf)
-        T = nuclear_transfer(m, ln_jmed, F_up, F_cur, cut, ln_jt_nuc, sigma_lnj, k + 1)
+        T = nuclear_transfer(m, ln_jmed, F_up, F_cur, cut, ln_jt_nuc, sigma_lnj, k + 1) + direct
         transfer_nuc[:, j] = T
         G_gal1 = m[:, :k + 1].sum(axis=1)
         G_nuc1 = gn0 + T
@@ -266,7 +381,7 @@ def run_reservoir_v2(
             tff_nuc_h[:, j], tff_gal_h[:, j] = tff_nuc, tff_gal
             with np.errstate(divide="ignore", invalid="ignore"):
                 inv_nuc = np.where(np.isfinite(tff_nuc) & (tff_nuc > 0), 1.0 / tff_nuc, 0.0)
-            A_bh = eta_acc * G_nuc1 * inv_nuc
+            A_bh = supply_rate(G_nuc1, sn0, bh0, inv_nuc)
             if gate is not None:
                 A_bh = A_bh * gate
             A_hist[:, j] = A_bh
@@ -289,12 +404,16 @@ def run_reservoir_v2(
             G_nuc2 = _settle(G_nuc1 - dbh - sf_n, G_nuc1, "nuclear gas")
             G_gal2 = _settle(G_gal1 - sf_g, G_gal1, "galaxy gas")
             m[:, :k + 1] *= np.where(G_gal1 > 0, G_gal2 / np.where(G_gal1 > 0, G_gal1, 1.0), 1.0)[:, None]
+            extra = unretained_gas(dbh, G_nuc2)
+            G_nuc2 = G_nuc2 - extra
+            if torque_unretained == "return":
+                G_gal2 = G_gal2 + extra
+                extra_lost = np.zeros(N)
+            else:
+                extra_lost = extra
 
             # --- 4. feedback driven by what was achieved, removed in proportion to gas mass, capped at the gas ---
-            if cosmology is None:
-                W_agn = momentum_agn_wind_rate(dbh / dt, hm, z_mid, eps_rad, f_mom) * dt
-            else:
-                W_agn = momentum_agn_wind_rate_cosmo(dbh / dt, hm, z_mid, eps_rad, cosmology, f_mom) * dt
+            W_agn = agn_wind_mass(dbh / dt, hm, z_mid, dt)
             W_sn = eta_sn_scale * sn.mass_loading_factor(z_mid, hm, 0.0) * (sf_n + sf_g)
             W = W_agn + W_sn
             pool = G_gal2 + G_nuc2
@@ -304,13 +423,15 @@ def run_reservoir_v2(
             share = np.where(W > 0, take / np.where(W > 0, W, 1.0), 0.0)
             wcap[:, j] = W > pool
             wind_demand[:, j], w_agn[:, j], w_sn[:, j] = W, W_agn * share, W_sn * share
-            cum_out += take
-            mdot_out[:, j] = take / dt
+            cum_out += take + extra_lost
+            mdot_out[:, j] = (take + extra_lost) / dt
             mdot_out_sn[:, j] = W_sn * share / dt
 
             # --- 5. advance ---
             gas_nuc[:, j] = G_nuc2 * keep
             gas_gal[:, j] = G_gal2 * keep
+            if torque_unretained == "return":      # returned gas joins the newest cohort if the cohorts cannot hold it
+                m[:, k] += np.maximum(gas_gal[:, j] - m[:, :k + 1].sum(axis=1), 0.0)
         else:
             # --- steps 2-5 with n_sub sub-steps ---------------------------------------------------------------
             # The explicit consumption and the capped, proportional feedback removal are first-order accurate; where the
@@ -321,7 +442,7 @@ def run_reservoir_v2(
             dts = dt / n_sub
             Gg, Gn, bh_c, sn_c, sg_c = G_gal1.copy(), G_nuc1.copy(), bh0.copy(), sn0.copy(), sg0.copy()
             dbh_t, sfn_t, sfg_t = np.zeros(N), np.zeros(N), np.zeros(N)
-            Wd_t, Wa_t, Ws_t, take_t = np.zeros(N), np.zeros(N), np.zeros(N), np.zeros(N)
+            Wd_t, Wa_t, Ws_t, take_t, lost_t = np.zeros(N), np.zeros(N), np.zeros(N), np.zeros(N), np.zeros(N)
             A_t, tn_first, tg_first = np.zeros(N), None, None
             any_ln, any_lg, any_wc = np.zeros(N, dtype=bool), np.zeros(N, dtype=bool), np.zeros(N, dtype=bool)
             for _s in range(n_sub):
@@ -331,7 +452,7 @@ def run_reservoir_v2(
                     tn_first, tg_first = tff_nuc, tff_gal
                 with np.errstate(divide="ignore", invalid="ignore"):
                     inv_nuc = np.where(np.isfinite(tff_nuc) & (tff_nuc > 0), 1.0 / tff_nuc, 0.0)
-                A_bh = eta_acc * Gn * inv_nuc
+                A_bh = supply_rate(Gn, sn_c, bh_c, inv_nuc)
                 if gate is not None:
                     A_bh = A_bh * gate
                 A_t += A_bh / n_sub
@@ -349,10 +470,13 @@ def run_reservoir_v2(
                 bh_c, sn_c, sg_c = bh_c + dbh, sn_c + sf_n, sg_c + sf_g
                 Gn2 = _settle(Gn - dbh - sf_n, Gn, "nuclear gas")
                 Gg2 = _settle(Gg - sf_g, Gg, "galaxy gas")
-                if cosmology is None:
-                    W_agn = momentum_agn_wind_rate(dbh / dts, hm, z_mid, eps_rad, f_mom) * dts
+                extra = unretained_gas(dbh, Gn2)
+                Gn2 = Gn2 - extra
+                if torque_unretained == "return":
+                    Gg2 = Gg2 + extra
                 else:
-                    W_agn = momentum_agn_wind_rate_cosmo(dbh / dts, hm, z_mid, eps_rad, cosmology, f_mom) * dts
+                    lost_t += extra
+                W_agn = agn_wind_mass(dbh / dts, hm, z_mid, dts)
                 W_sn = eta_sn_scale * sn.mass_loading_factor(z_mid, hm, 0.0) * (sf_n + sf_g)
                 W = W_agn + W_sn
                 pool = Gg2 + Gn2
@@ -371,14 +495,16 @@ def run_reservoir_v2(
             sfr_nuc[:, j], sfr_gal[:, j] = sfn_t / dt, sfg_t / dt
             m[:, :k + 1] *= np.where(G_gal1 > 0, Gg / np.where(G_gal1 > 0, G_gal1, 1.0), 1.0)[:, None]
             wind_demand[:, j], w_agn[:, j], w_sn[:, j] = Wd_t, Wa_t, Ws_t
-            cum_out += take_t
-            mdot_out[:, j] = take_t / dt
+            cum_out += take_t + lost_t
+            mdot_out[:, j] = (take_t + lost_t) / dt
             mdot_out_sn[:, j] = Ws_t / dt
             gas_nuc[:, j] = Gn
             gas_gal[:, j] = Gg
+            if torque_unretained == "return":      # returned gas joins the newest cohort if the cohorts cannot hold it
+                m[:, k] += np.maximum(Gg - m[:, :k + 1].sum(axis=1), 0.0)
 
     baryon_now = gas_gal[:, -1] + gas_nuc[:, -1] + gas_un[:, -1] + stars_gal[:, -1] + stars_nuc[:, -1] \
-        + (bh[:, -1] - bh[:, 0]) + cum_out
+        + (bh[:, -1] - seed_mass) + cum_out
     residual = (baryon_now - cum_in) / np.maximum(cum_in, 1.0)
 
     resolved = halo_mass > 0

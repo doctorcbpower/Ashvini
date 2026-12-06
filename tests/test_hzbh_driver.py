@@ -124,3 +124,12 @@ def test_unknown_tree_source_and_missing_cache_are_errors(tmp_path):
         load_trees({"source": "zh"})
     with pytest.raises(ValueError, match="cache_dir"):
         load_trees(PCH)
+
+
+def test_two_identical_runs_agree_bit_for_bit_in_content_even_though_the_npz_files_differ(tmp_path):
+    spec = _spec(*V2, n_steps=61)
+    _, r1 = _drive(spec, tmp_path / "a")
+    _, r2 = _drive(spec, tmp_path / "b")
+    m1, m2 = (json.loads((r.dir / "manifest.json").read_text()) for r in (r1, r2))
+    assert m1["output_content_sha256"]["results.npz"] == m2["output_content_sha256"]["results.npz"]
+    assert m1["spec_sha256"] == m2["spec_sha256"]

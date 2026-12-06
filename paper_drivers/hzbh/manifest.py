@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 
 from .provenance import (DEFAULT_WATCH, REPO_ROOT, environment, git_state, loaded_module_hashes, paper_parameters,
-                         sha256_file, sha256_obj)
+                         sha256_file, sha256_npz_content, sha256_obj)
 from .runspec import RunSpec
 
 SCHEMA = 1
@@ -111,10 +111,12 @@ class Run:
 
     # --- the record ----------------------------------------------------------------------------------------------
     def _write(self, status: str, error: str | None = None) -> None:
-        outputs = {}
+        outputs, content = {}, {}
         for p in self._outputs:
             f = Path(p) if Path(p).is_absolute() else self.dir / p
             outputs[p] = sha256_file(f) if f.is_file() else None          # None: registered but missing
+            if f.is_file() and f.suffix == ".npz":
+                content[p] = sha256_npz_content(f)                        # equal for runs that agree bit for bit
         finished = _utc_now()
         manifest = dict(
             schema=SCHEMA, run_id=self.run_id, name=self.spec.name, purpose=self.spec.purpose,
@@ -127,7 +129,7 @@ class Run:
             spec_sha256=self.spec_sha256, spec=self.resolved,
             ashvini=self.ashvini_state, foraois=self.foraois_state,
             modules={**loaded_module_hashes(self.repo_root, "ashvini"), **loaded_module_hashes(self.repo_root, "paper_drivers")},
-            environment=environment(), outputs=outputs, notes=self.notes,
+            environment=environment(), outputs=outputs, output_content_sha256=content, notes=self.notes,
         )
         (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True, default=str) + "\n")
 

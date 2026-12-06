@@ -38,6 +38,23 @@ def sha256_file(path, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
+def sha256_npz_content(path) -> str:
+    """
+    SHA-256 of the arrays in an .npz file (names, dtypes, shapes and bytes), not of the file.
+
+    ``np.savez`` stores a timestamp in the zip, so two runs that write identical arrays produce files with different file
+    hashes. This digest is equal for them, and is what to compare when asking whether two runs agree bit for bit.
+    """
+    import numpy as np
+    h = hashlib.sha256()
+    with np.load(path) as z:
+        for name in sorted(z.files):
+            a = np.ascontiguousarray(z[name])
+            h.update(f"{name}|{a.dtype}|{a.shape}|".encode())
+            h.update(a.tobytes())
+    return h.hexdigest()
+
+
 def _json_default(obj):
     """Make numpy scalars and arrays, paths, sets and dataclasses JSON-serialisable and therefore hashable."""
     try:

@@ -28,31 +28,48 @@ class RunSpec:
     model: str                                           # "module:function", e.g. "ashvini.reservoir_stock_v2:run_reservoir_v2"
     model_kwargs: dict = dataclasses.field(default_factory=dict)   # overrides of the model's keyword defaults
     inputs: dict = dataclasses.field(default_factory=dict)         # everything else the numbers depend on
+    analysis: str | None = None                          # optional "module:function" run around the model, e.g. critical_seed_v2
+    analysis_kwargs: dict = dataclasses.field(default_factory=dict)   # overrides of its named keyword arguments
 
     def __post_init__(self):
         if not _NAME.match(self.name):
             raise ValueError(f"spec name {self.name!r}: use letters, digits, '_', '.', '-' only")
-        if self.model.count(":") != 1:
-            raise ValueError(f"model {self.model!r}: expected 'module:function'")
+        for label, path in (("model", self.model), ("analysis", self.analysis)):
+            if path is not None and path.count(":") != 1:
+                raise ValueError(f"{label} {path!r}: expected 'module:function'")
+
+    @staticmethod
+    def _load(path: str):
+        module, func = path.split(":")
+        return getattr(importlib.import_module(module), func)
 
     def function(self):
-        module, func = self.model.split(":")
-        return getattr(importlib.import_module(module), func)
+        return self._load(self.model)
+
+    def analysis_function(self):
+        return self._load(self.analysis)
 
     def resolved(self) -> dict:
         """The specification with every model default filled in, plus the fiducial parameter set."""
-        return dict(
+        d = dict(
             name=self.name, purpose=self.purpose, model=self.model,
             model_kwargs=resolved_kwargs(self.function(), self.model_kwargs),
             inputs=self.inputs, paper_parameters=paper_parameters(),
         )
+        if self.analysis:
+            # Only the analysis function's own named keywords are resolved here. Its **kwargs are the model's keywords,
+            # which are already resolved above.
+            d["analysis"] = self.analysis
+            d["analysis_kwargs"] = resolved_kwargs(self.analysis_function(), self.analysis_kwargs)
+        return d
 
     def hash(self) -> str:
         return sha256_obj(self.resolved())
 
     # --- storage -------------------------------------------------------------------------------------------------
     def to_json(self, path) -> None:
-        d = dict(name=self.name, purpose=self.purpose, model=self.model, model_kwargs=self.model_kwargs, inputs=self.inputs)
+        d = dict(name=self.name, purpose=self.purpose, model=self.model, model_kwargs=self.model_kwargs, inputs=self.inputs,
+                 analysis=self.analysis, analysis_kwargs=self.analysis_kwargs)
         Path(path).write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")
 
     @classmethod

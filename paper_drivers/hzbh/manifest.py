@@ -63,6 +63,7 @@ class Run:
         self.spec, self.production, self.allow_dirty = spec, production, allow_dirty
         self.repo_root = Path(repo_root)
         self._outputs: list[str] = []
+        self.notes: dict = {}
 
         self.ashvini_state = git_state(self.repo_root, watch)
         foraois_root = foraois_root or os.environ.get("FORAOIS_ROOT")
@@ -100,6 +101,10 @@ class Run:
     def path(self, name: str) -> Path:
         return self.dir / name
 
+    def note(self, key: str, value) -> None:
+        """Attach a fact about this run to the manifest, for example the identity and hash of the tree file it used."""
+        self.notes[key] = value
+
     def add_output(self, path) -> None:
         """Register a file (relative to the run directory, or absolute) to be hashed into the manifest."""
         self._outputs.append(str(path))
@@ -122,7 +127,7 @@ class Run:
             spec_sha256=self.spec_sha256, spec=self.resolved,
             ashvini=self.ashvini_state, foraois=self.foraois_state,
             modules={**loaded_module_hashes(self.repo_root, "ashvini"), **loaded_module_hashes(self.repo_root, "paper_drivers")},
-            environment=environment(), outputs=outputs,
+            environment=environment(), outputs=outputs, notes=self.notes,
         )
         (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True, default=str) + "\n")
 

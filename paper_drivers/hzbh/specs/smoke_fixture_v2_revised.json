@@ -1,0 +1,12 @@
+{
+  "name": "smoke_fixture_v2_revised",
+  "purpose": "Smoke test: revised model (conservative inflow, nuclear dark matter, one cosmology), critical seeds of the five fixture haloes of the 1e10 Msun bin",
+  "model": "ashvini.reservoir_stock_v2:run_reservoir_v2",
+  "model_kwargs": {},
+  "analysis": "ashvini.reservoir_stock_v2:critical_seed_v2",
+  "analysis_kwargs": {"n_iter": 40},
+  "inputs": {
+    "trees": {"source": "fixture", "path": "tests/fixtures/merger_trees_fixture.h5", "mass_bin": 1e10},
+    "grid": {"z_start": 25.0, "z_end": 5.0, "n_steps": 401}
+  }
+}

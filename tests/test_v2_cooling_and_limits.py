@@ -86,7 +86,7 @@ def test_cooling_threshold_delays_star_formation_and_still_finds_one_critical_se
     z, t, M = jumpy_history(301, N=4)
     delayed = v2.critical_seed_v2(M, z, n_iter=30, cooling_T_vir_K=1.0e4)[0]
     assert np.all(np.isfinite(delayed))
-    # Until the halo can cool it has formed no stars, so for a while its stellar mass is zero where that of the run without a threshold's is not.
+    # Until the halo can cool it has formed no stars, so for a while its stellar mass is zero where the run without a threshold has some.
     # (At z = 5 the delayed halo need not have less: gas that has accumulated is not blown out early by feedback, so it can end
     # with more stars.)
     a = v2.run_reservoir_v2(M, z, 1e6)

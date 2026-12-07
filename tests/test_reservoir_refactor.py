@@ -8,6 +8,7 @@ once per sub-step and the old once per step, which changes the last bit of some 
 import inspect
 
 import numpy as np
+from ashvini.cosmology import MENON_POWER_2024
 import pytest
 
 from ashvini import reservoir_stock as frozen
@@ -119,7 +120,7 @@ def test_processes_equal_frozen_functions():
     A = 10 ** rng.uniform(0, 9, 50)
     assert np.array_equal(black_holes.strict_eddington_step(M0, A, 19.9, 0.01), frozen.strict_eddington_step(M0, A, 19.9, 0.01))
     hm = 10 ** rng.uniform(7, 11, 50)
-    assert np.array_equal(angular_momentum.median_specific_angular_momentum(hm, 8.0), frozen.median_specific_angular_momentum(hm, 8.0))
+    assert np.array_equal(angular_momentum.median_specific_angular_momentum(hm, 8.0, MENON_POWER_2024), frozen.median_specific_angular_momentum(hm, 8.0))
     assert np.array_equal(halo_structure.nfw_dark_matter_mass(hm, 0.01), frozen.nfw_dark_matter_mass(hm, 0.01))
     enc = 10 ** rng.uniform(3, 9, 50)
     assert np.array_equal(angular_momentum.ln_jthresh(enc, 3e20), frozen.ln_jthresh(enc, 3e20))

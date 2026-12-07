@@ -63,6 +63,8 @@ from . import black_holes_growth_slimdisk as bh_slimdisk
 from . import reionization as reion
 from . import supernovae_feedback as sn
 from .constants import G, Msun_g, pc_cm
+from .cosmology import FlatLCDM, interpolate_tree_onto_grid as _shared_interpolate
+from .processes.halo_structure import virial_radius_velocity as _shared_virial
 from .reionization import s as _okamoto_step
 from .spin import epsilon_from_spin
 from .utils import time_at_z, z_at_time
@@ -88,13 +90,7 @@ def virial_radius_velocity(M_halo_msun, z, omega_m, omega_lambda, H0_km_s_mpc, d
     via M_halo = (4/3)*pi*delta_vir*rho_crit(z)*R_vir^3 (delta_vir=200,
     relative to the critical density) and V_vir = sqrt(G*M_halo/R_vir).
     """
-    H0_cgs = H0_km_s_mpc * 1.0e5 / (1.0e6 * pc_cm)  # km/s/Mpc -> 1/s
-    H_z = H0_cgs * np.sqrt(omega_m * (1.0 + z) ** 3 + omega_lambda)
-    rho_crit = 3.0 * H_z**2 / (8.0 * np.pi * G)
-    M_halo_g = np.asarray(M_halo_msun, dtype=float) * Msun_g
-    R_vir_cm = (3.0 * M_halo_g / (4.0 * np.pi * delta_vir * rho_crit)) ** (1.0 / 3.0)
-    V_vir_cms = np.sqrt(G * M_halo_g / R_vir_cm)
-    return R_vir_cm, V_vir_cms
+    return _shared_virial(M_halo_msun, z, FlatLCDM(omega_m, omega_lambda, H0_km_s_mpc), delta_vir)
 
 
 def low_spin_available_fraction(
@@ -350,10 +346,7 @@ def interpolate_tree_onto_grid(tree_mass_msun, tree_redshift, target_redshift):
     callers should choose target_redshift bracketed by the tree's own
     z_seed/z_anchor).
     """
-    tree_mass_msun = np.atleast_2d(tree_mass_msun)
-    t_tree = time_at_z(tree_redshift)
-    t_target = time_at_z(target_redshift)
-    return np.array([np.interp(t_target, t_tree, row) for row in tree_mass_msun])
+    return _shared_interpolate(tree_mass_msun, tree_redshift, target_redshift)
 
 
 def grumpy_halo_growth_rate(tree_mass_msun, tree_redshift, target_redshift):

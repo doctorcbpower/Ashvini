@@ -54,7 +54,7 @@ def describe_step(world: World, j: int) -> Step:
     z_mid = 0.5 * (z[k] + z[j])
     hm = world.halo_mass[:, k]
     has_halo = hm > 0
-    R_vir_cm, _ = hs.virial_radius_velocity(np.where(has_halo, hm, 1.0), z_mid, world.om, world.ol, world.H0)
+    R_vir_cm, _ = hs.virial_radius_velocity(np.where(has_halo, hm, 1.0), z_mid, world.halo_cosmology)
     R_gal_cm = hs.galaxy_radius(R_vir_cm, cfg.structure.n_rd, cfg.structure.lam_median)
     M_dm_gal = hs.nfw_dark_matter_mass(hm, R_gal_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
     M_dm_nuc = (hs.nfw_dark_matter_mass(hm, world.R_nuc_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
@@ -62,7 +62,7 @@ def describe_step(world: World, j: int) -> Step:
     can_cool = None
     if cfg.cooling.active:
         c = cfg.cooling
-        can_cool = cooling_halo_mass_threshold(hm, z_mid, world.om, world.ol, world.H0, T_vir_K=c.T_vir_K, mass=c.mass,
+        can_cool = cooling_halo_mass_threshold(hm, z_mid, world.halo_cosmology, T_vir_K=c.T_vir_K, mass=c.mass,
                             reionised_below_z=c.reionised_below_z, T_vir_reionised_K=c.T_vir_reionised_K, mu=c.mu)
     return Step(j=j, k=k, dt=t[j] - t[k], z_mid=z_mid, halo_mass=hm, has_halo=has_halo, R_vir_cm=R_vir_cm,
                 R_gal_cm=R_gal_cm, M_dm_gal=M_dm_gal, M_dm_nuc=M_dm_nuc, can_cool=can_cool)
@@ -94,7 +94,7 @@ def accrete(world: World, step: Step, hist: History, totals: Totals) -> np.ndarr
     a = cfg.accretion
     zeta_cold = accretion.cold_mode_fraction(
         step.halo_mass, growth_rate, step.z_mid, hot_halo=a.hot_halo, M_hot=a.M_hot, phi_coldhot=a.phi_coldhot,
-        correa18_options=a.hot_halo_options, om=world.om, ol=world.ol, H0=world.H0)
+        correa18_options=a.hot_halo_options, cosmology=world.halo_cosmology)
     inflow_rate = accretion.baryon_inflow_rate(step.halo_mass, growth_rate, step.z_mid, cfg.structure.f_b, zeta_cold)
     hist.mdot_in[:, step.j] = inflow_rate
     fresh = inflow_rate * step.dt
@@ -111,7 +111,7 @@ def capture_in_galaxy(world: World, step: Step, hist: History, cohorts: Cohorts,
     A fraction f_deliv of the captured gas is passed straight to the nucleus. Returns that prompt delivery (Msun).
     """
     s, k = world.cfg.structure, step.k
-    cohorts.ln_jmed[:, k] = amom.ln_median_j(step.halo_mass, step.z_mid, s.lam_median)
+    cohorts.ln_jmed[:, k] = amom.ln_median_j(step.halo_mass, step.z_mid, s.lam_median, world.halo_cosmology)
     ln_j_gal = amom.ln_j_threshold(step.M_dm_gal + bh0 + gn0 + gg0 + sn0 + sg0, step.R_gal_cm, step.has_halo)
     f_gal = amom.captured_fraction(ln_j_gal, cohorts.ln_jmed[:, k], s.sigma_lnj, step.has_halo)
     cohorts.m[:, k] = fresh * f_gal

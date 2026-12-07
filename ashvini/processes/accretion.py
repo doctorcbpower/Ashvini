@@ -15,7 +15,8 @@ Mdot_halo is either the tabulated growth rate ('rate') or the mass the halo actu
 import numpy as np
 
 from ..hot_halo_correa18 import zeta_correa18
-from ..paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only, virial_radius_velocity
+from ..paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only
+from .halo_structure import virial_radius_velocity
 
 
 def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_rate=None):
@@ -32,11 +33,11 @@ def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_r
     return np.maximum(dM, 0.0) / dt, np.maximum(dM, 0.0), np.maximum(-dM, 0.0)
 
 
-def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldhot, correa18_options, om, ol, H0):
+def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldhot, correa18_options, cosmology):
     """Fraction of the inflow that arrives cold: the step in halo mass ('step') or the Correa et al. 2018 form ('correa18')."""
     if hot_halo == "step":
         return cold_hot_mode_suppression(halo_mass, M_hot=M_hot, phi=phi_coldhot)
-    R_cm, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, 1.0), z, om, ol, H0)
+    R_cm, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, 1.0), z, cosmology)
     return zeta_correa18(halo_mass, growth_rate, R_cm, V_cms, z=z, **(correa18_options or {}))
 
 

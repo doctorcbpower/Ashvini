@@ -1,43 +1,42 @@
 """
 Halo scales from the virial mass and redshift, for the supernova wind models that depend on the escape speed.
-Everything is a function of (M_h, z) only. CGS; halo mass in Msun. The virial radius is that of a sphere of
-mean density Delta (= 200) times the critical density at z; the escape speed is sqrt(2) times the circular
-speed at that radius (v_esc^2 = 2 V_c^2, a convention, not a derivation).
+
+These are thin wrappers over ``ashvini.processes.halo_structure.virial_radius_velocity``, so the one-zone model and the
+reservoir model share one implementation. The virial radius is that of a sphere of mean density Delta (= 200) times the
+critical density at z; the escape speed is sqrt(2) times the circular speed at that radius (v_esc^2 = 2 V_c^2, a convention,
+not a derivation). CGS; halo mass in Msun. The cosmology is an argument; the one-zone model uses the Planck18 tables.
 """
 import numpy as np
 
-from . import utils
-from .constants import G, Msun_g, m_p, k_B
-
-MPC_CM = 3.0857e24
-
-
-def hubble_s(z):
-    """H(z) in 1/s."""
-    return utils.h_of_z(z) * 100.0 * 1.0e5 / MPC_CM
-
-
-def rho_crit(z):
-    """Critical density, g/cm^3."""
-    return 3.0 * hubble_s(z) ** 2 / (8.0 * np.pi * G)
-
-
-def r_vir_cm(halo_mass, z, Delta=200.0):
-    return (3.0 * np.asarray(halo_mass, dtype=float) * Msun_g / (4.0 * np.pi * Delta * rho_crit(z))) ** (1.0 / 3.0)
-
-
-def v_circ_cms(halo_mass, z, Delta=200.0):
-    m = np.asarray(halo_mass, dtype=float)
-    return np.sqrt(G * m * Msun_g / r_vir_cm(m, z, Delta))
-
-
-def v_esc_cms(halo_mass, z, Delta=200.0):
-    return np.sqrt(2.0) * v_circ_cms(halo_mass, z, Delta)
-
+from .constants import m_p, k_B
+from .cosmology import PLANCK18
+from .processes.halo_structure import virial_radius_velocity
 
 MU_NEUTRAL = 1.22        # mean molecular weight of neutral primordial gas
 
 
-def T_vir_K(halo_mass, z, Delta=200.0, mu=MU_NEUTRAL):
+def hubble_s(z, cosmology=PLANCK18):
+    """H(z) in 1/s."""
+    return cosmology.H_per_s(z)
+
+
+def rho_crit(z, cosmology=PLANCK18):
+    """Critical density, g/cm^3."""
+    return cosmology.rho_crit_cgs(z)
+
+
+def r_vir_cm(halo_mass, z, Delta=200.0, cosmology=PLANCK18):
+    return virial_radius_velocity(halo_mass, z, cosmology, Delta)[0]
+
+
+def v_circ_cms(halo_mass, z, Delta=200.0, cosmology=PLANCK18):
+    return virial_radius_velocity(halo_mass, z, cosmology, Delta)[1]
+
+
+def v_esc_cms(halo_mass, z, Delta=200.0, cosmology=PLANCK18):
+    return np.sqrt(2.0) * v_circ_cms(halo_mass, z, Delta, cosmology)
+
+
+def T_vir_K(halo_mass, z, Delta=200.0, mu=MU_NEUTRAL, cosmology=PLANCK18):
     """Virial temperature, mu m_p V_c^2 / (2 k_B), K."""
-    return mu * m_p * v_circ_cms(halo_mass, z, Delta) ** 2 / (2.0 * k_B)
+    return mu * m_p * v_circ_cms(halo_mass, z, Delta, cosmology) ** 2 / (2.0 * k_B)

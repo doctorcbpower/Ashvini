@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from ashvini import halo, imf, utils
+from ashvini.constants import Msun_g
 from ashvini.components.wind_model import AshviniLoading, EnergyDrivenWind, MomentumDrivenWind, make_wind_model
 from ashvini.components.delay import (LifetimeDistributionDelay, SupernovaDelay, explosion_time_fractions, make_delay)
 from ashvini.config import DEFAULT, override
@@ -78,7 +79,7 @@ def test_energy_wind_per_supernova_is_two_eps_E_over_vesc_squared():
     cfg = override(DEFAULT, **{"sn.wind_model": "energy", "sn.eps_fb": 0.1})
     M, z = 1e8, 10.0
     v = halo.v_esc_cms(M, z)
-    expected = 2 * 0.1 * 1e51 / v ** 2 / 1.98892e33
+    expected = 2 * 0.1 * 1e51 / v ** 2 / Msun_g
     c = EnergyDrivenWind(cfg)
     assert float(c.mass_per_supernova(z, M)) == pytest.approx(expected, rel=1e-12)
     assert float(c.mass_loading(z, M)) == pytest.approx(c.nu_SN * expected, rel=1e-12)

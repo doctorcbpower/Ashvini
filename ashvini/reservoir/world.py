@@ -9,7 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..constants import pc_cm
-from ..paper_reservoir import OMEGA_LAMBDA_FIDUCIAL, OMEGA_M_FIDUCIAL
+from ..cosmology import MENON_POWER_2024, FlatLCDM
 from ..paper_reservoir_params import PAPER_PARAMS
 from ..processes.black_holes import eddington_rate_per_unit_mass
 from ..utils import time_at_z as _time_at_z_planck18
@@ -26,9 +26,7 @@ class World:
     seed_mass: np.ndarray              # (n_halos,) Msun
     tabulated_growth_rate: np.ndarray | None   # (n_halos, n_nodes) Msun/Gyr, only for inflow='rate'
     cosmology: PaperCosmology | None   # None: the frozen mixture of Planck18 tables and H0 = 67.8
-    om: float                          # matter and Lambda densities and H0 used for the halo structure
-    ol: float
-    H0: float
+    halo_cosmology: FlatLCDM           # cosmology of the halo structure (R_vir, V_vir); H0 = 67.8 when cosmology is None
     epsilon: float                     # radiative efficiency of the black hole
     kappa_edd: float                   # Eddington growth rate per unit mass, 1/Gyr
     R_nuc_cm: float
@@ -60,9 +58,7 @@ def build_world(cfg: ReservoirConfig, halo_mass, redshift, seed_mass, halo_growt
         cfg=cfg, halo_mass=halo_mass, redshift=redshift, cosmic_time=cosmic_time,
         seed_mass=np.broadcast_to(np.asarray(seed_mass, dtype=float), (halo_mass.shape[0],)),
         tabulated_growth_rate=halo_growth_rate, cosmology=cosmology,
-        om=OMEGA_M_FIDUCIAL if cosmology is None else cosmology.omega_m,
-        ol=OMEGA_LAMBDA_FIDUCIAL if cosmology is None else cosmology.omega_lambda,
-        H0=67.8 if cosmology is None else cosmology.H0_km_s_mpc,
+        halo_cosmology=MENON_POWER_2024 if cosmology is None else cosmology,
         epsilon=epsilon,
         kappa_edd=eddington_rate_per_unit_mass(epsilon) * cfg.black_hole.eddington_factor,
         R_nuc_cm=cfg.structure.R_nuc_pc * pc_cm,

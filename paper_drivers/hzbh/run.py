@@ -51,6 +51,17 @@ def _grid_and_masses(kw: dict, trees, grid: dict):
     return tz, interpolate_tree_onto_grid(trees.halo_masses, trees.redshifts, tz)
 
 
+TRAJECTORY_KEYS = ("halo_mass", "gas_gal", "gas_nuc", "gas_hot", "gas_unavailable", "stars_gal", "stars_nuc", "bh_mass",
+                   "mdot_in", "mdot_cool", "sfr_gal", "sfr_nuc", "A_bh", "cosmic_time", "redshift")
+
+
+def _save_trajectories(run, filename, out, seed_mass):
+    """Write the histories of every tree (Msun, Gyr, Msun/Gyr) from a model call and register the file in the manifest."""
+    np.savez(run.path(filename), seed_mass=np.broadcast_to(seed_mass, (out["bh_mass"].shape[0],)),
+             **{k: out[k] for k in TRAJECTORY_KEYS if k in out})   # the frozen model has fewer
+    run.add_output(filename)
+
+
 def run_critical_seed(run, trees) -> dict:
     spec = run.spec
     if not spec.analysis:
@@ -69,6 +80,10 @@ def run_critical_seed(run, trees) -> dict:
     seed = np.where(np.isfinite(Mc), Mc, 1.0)                 # trees with no root are run at 1 Msun and flagged by NaN in Mc
     o = spec.function()(Mh, tz, seed, **kw)
     Mstar, MBH = o["stars_mass"][:, -1], o["bh_mass"][:, -1]
+    _save_trajectories(run, "trajectories_critical.npz", o, seed)
+    if "fixed_seed_msun" in spec.inputs:                      # the same trees at one seed mass, for plots of the growth
+        fixed = float(spec.inputs["fixed_seed_msun"])
+        _save_trajectories(run, "trajectories_fixed.npz", spec.function()(Mh, tz, fixed, **kw), fixed)
     nuc_frac = o["stars_nuc"][:, -1] / np.maximum(Mstar, 1e-300)
 
     np.savez(run.path("results.npz"), M_crit=Mc, never_reaches=never, already_above=above, F=F, M_star=Mstar, M_BH=MBH,

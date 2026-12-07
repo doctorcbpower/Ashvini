@@ -74,7 +74,7 @@ def test_the_outputs_are_registered_and_verify(tmp_path):
     from paper_drivers.hzbh.manifest import verify
     res, run = _drive(_spec(*V2), tmp_path)
     m = json.loads((run.dir / "manifest.json").read_text())
-    assert set(m["outputs"]) == {"results.npz", "summary.json"}
+    assert set(m["outputs"]) == {"results.npz", "summary.json", "trajectories_critical.npz"}
     assert verify(run.dir) == []
 
 
@@ -133,3 +133,16 @@ def test_two_identical_runs_agree_bit_for_bit_in_content_even_though_the_npz_fil
     m1, m2 = (json.loads((r.dir / "manifest.json").read_text()) for r in (r1, r2))
     assert m1["output_content_sha256"]["results.npz"] == m2["output_content_sha256"]["results.npz"]
     assert m1["spec_sha256"] == m2["spec_sha256"]
+
+
+def test_trajectories_at_both_seeds_are_saved_and_plotted(tmp_path):
+    spec = _spec(*V2, n_steps=61)
+    spec.inputs["fixed_seed_msun"] = 1e5
+    _, run = _drive(spec, tmp_path)
+    crit, fixed = np.load(run.path("trajectories_critical.npz")), np.load(run.path("trajectories_fixed.npz"))
+    assert crit["bh_mass"].shape == fixed["bh_mass"].shape == (5, 61)
+    assert np.all(fixed["seed_mass"] == 1e5) and np.allclose(crit["bh_mass"][:, 0], crit["seed_mass"], rtol=1e-12)
+    from paper_drivers.hzbh.manifest import verify
+    assert verify(run.dir) == []
+    from paper_drivers.hzbh.plot_trajectories import plot_run
+    assert plot_run(run.dir).exists()

@@ -1,0 +1,23 @@
+{
+  "name": "trajectories_fixture_1e10",
+  "purpose": "The five fixture haloes of the 1e10 Msun bin: histories at the critical seed and at a fixed seed of 1e5 Msun (for plots)",
+  "model": "paper_drivers.hzbh.model:run",
+  "model_kwargs": {},
+  "analysis": "paper_drivers.hzbh.critical_seed:critical_seed",
+  "analysis_kwargs": {
+    "n_iter": 40
+  },
+  "inputs": {
+    "trees": {
+      "source": "fixture",
+      "path": "tests/fixtures/merger_trees_fixture.h5",
+      "mass_bin": 10000000000.0
+    },
+    "grid": {
+      "z_start": 25.0,
+      "z_end": 5.0,
+      "n_steps": 801
+    },
+    "fixed_seed_msun": 100000.0
+  }
+}

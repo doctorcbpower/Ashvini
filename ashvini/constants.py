@@ -18,20 +18,22 @@ paper actually reports, so it does not change any conclusion -- but it is
 exactly the kind of silent drift a shared module prevents from recurring
 *within* this package going forward.
 
-Values below are unchanged from what black_holes_growth.py and
-black_holes_growth_slimdisk.py already used individually before this
-consolidation -- this is a pure deduplication, not a precision upgrade, so
-no existing output or test result changes as a result of this refactor.
+Values are CODATA 2018 (G, m_p, sigma_T, k_B, c) and IAU (the parsec, the solar mass from the nominal GM_sun with
+the CODATA G, and the Julian year in the Gyr). Before December 2026 G, c, m_p, sigma_T and the solar mass were rounded
+values (6.674e-8, 3.0e10, 1.67e-24, 6.65e-25, 1.98892e33), and a few modules carried constants of their own. Everything
+now imports from here, so there is one value of each constant in the package. Changing a value here changes results.
 """
 
-G = 6.674e-8              # gravitational constant, cm^3 g^-1 s^-2
-c = 3.0e10                # speed of light, cm/s
-m_p = 1.67e-24             # proton mass, g
-sigma_thomson = 6.65e-25  # Thomson cross section, cm^2
+G = 6.67430e-8             # gravitational constant, cm^3 g^-1 s^-2 (CODATA 2018)
+c = 2.99792458e10          # speed of light, cm/s (exact)
+m_p = 1.67262192369e-24    # proton mass, g (CODATA 2018)
+m_H = 1.673532838e-24      # hydrogen atom mass, g (1.00782503223 u, CODATA 2018 u)
+sigma_thomson = 6.6524587321e-25  # Thomson cross section, cm^2 (CODATA 2018)
+k_B = 1.380649e-16         # Boltzmann constant, erg/K (exact)
 
-Gyr_s = 3.15576e16              # seconds per Gyr
-Msun_g = 1.98892e33             # grams per solar mass (IAU nominal)
-pc_cm = 3.0856775814913673e18   # cm per parsec
+Gyr_s = 3.15576e16              # seconds per Gyr (Julian year, IAU)
+Msun_g = 1.98841e33             # grams per solar mass (IAU 2015 nominal GM_sun / CODATA 2018 G)
+pc_cm = 3.0856775814913673e18   # cm per parsec (IAU 2015, exact)
 
 # Solar metallicity as a mass fraction. Every metallicity in run_params.yaml carries its unit in its
 # name (..._Zsun); the code works in absolute mass fractions and converts once, here.

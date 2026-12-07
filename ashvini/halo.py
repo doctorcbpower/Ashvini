@@ -7,7 +7,7 @@ speed at that radius (v_esc^2 = 2 V_c^2, a convention, not a derivation).
 import numpy as np
 
 from . import utils
-from .constants import G, Msun_g
+from .constants import G, Msun_g, m_p, k_B
 
 MPC_CM = 3.0857e24
 
@@ -36,10 +36,8 @@ def v_esc_cms(halo_mass, z, Delta=200.0):
 
 
 MU_NEUTRAL = 1.22        # mean molecular weight of neutral primordial gas
-M_PROTON_G = 1.6726e-24
-K_BOLTZMANN = 1.3807e-16  # erg/K
 
 
 def T_vir_K(halo_mass, z, Delta=200.0, mu=MU_NEUTRAL):
     """Virial temperature, mu m_p V_c^2 / (2 k_B), K."""
-    return mu * M_PROTON_G * v_circ_cms(halo_mass, z, Delta) ** 2 / (2.0 * K_BOLTZMANN)
+    return mu * m_p * v_circ_cms(halo_mass, z, Delta) ** 2 / (2.0 * k_B)

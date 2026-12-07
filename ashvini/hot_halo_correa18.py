@@ -35,11 +35,8 @@ stated to work for z = 0-4. Use at z = 5 is an extrapolation.
 """
 import numpy as np
 
-K_B = 1.380649e-16          # erg / K
-M_P = 1.6726219e-24         # g
-M_H = 1.6735575e-24         # g
-MSUN = 1.98841e33           # g
-GYR = 3.15576e16            # s
+from .constants import k_B, m_p, m_H, Msun_g, Gyr_s
+
 X_H = 0.752                 # hydrogen mass fraction
 MU_HOT = 0.59               # mean molecular weight of ionised gas
 F_B = 0.157                 # universal baryon fraction
@@ -120,13 +117,13 @@ def cooling_radius_ratio(M200_msun, mdot200_msun_per_gyr, R200_cm, V_vir_cms, Z_
     M = np.asarray(M200_msun, dtype=float)
     gam = hot_gas_slope(M) if isinstance(slope, str) and slope == "paper" else np.full_like(M, float(slope))
     fh, fa = f_hot_gas(M), f_acc_hot(M, z, dx0_dz, hot_fraction)
-    M_hot_g = fh * f_b * M * MSUN
-    T = MU_HOT * M_P * np.asarray(V_vir_cms, dtype=float) ** 2 / (2.0 * K_B)
-    mdot_g_s = np.maximum(np.asarray(mdot200_msun_per_gyr, dtype=float), 0.0) * MSUN / GYR
-    heat = 1.5 * K_B * T / (MU_HOT * M_P) * f_b * mdot_g_s * ((2.0 / 3.0) * fh + fa)
+    M_hot_g = fh * f_b * M * Msun_g
+    T = MU_HOT * m_p * np.asarray(V_vir_cms, dtype=float) ** 2 / (2.0 * k_B)
+    mdot_g_s = np.maximum(np.asarray(mdot200_msun_per_gyr, dtype=float), 0.0) * Msun_g / Gyr_s
+    heat = 1.5 * k_B * T / (MU_HOT * m_p) * f_b * mdot_g_s * ((2.0 / 3.0) * fh + fa)
     lam = cooling_function(T, Z_hot)
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-        q = heat * M_H ** 2 * 4.0 * np.pi * np.asarray(R200_cm, dtype=float) ** 3 / ((3.0 + gam) * M_hot_g ** 2 * X_H ** 2 * lam)
+        q = heat * m_H ** 2 * 4.0 * np.pi * np.asarray(R200_cm, dtype=float) ** 3 / ((3.0 + gam) * M_hot_g ** 2 * X_H ** 2 * lam)
         s = np.exp(np.log(np.maximum(q, 1e-300)) / gam)       # q = s**gam, gam < 0
     s = np.where(np.isfinite(s), s, 1.0)
     return np.clip(s, 1e-4, 1.0)

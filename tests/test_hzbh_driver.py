@@ -56,14 +56,18 @@ def test_driver_reproduces_a_direct_call_of_the_frozen_model_exactly(frozen_via_
 
 
 def test_revised_model_with_legacy_switches_reproduces_the_frozen_model_through_the_driver(frozen_via_driver, tmp_path):
-    legacy = {"dm_nuclear": False, "inflow": "rate", "cosmology": None}
+    legacy = {"dm_nuclear": False, "inflow": "rate", "cosmology": None, "seed_trigger": "start"}
     res, _ = _drive(_spec(*V2, model_kwargs=legacy), tmp_path)
     assert np.array_equal(res["M_crit"], frozen_via_driver, equal_nan=True)
 
 
-def test_revised_smoke_result_matches_the_committed_reference(tmp_path):
-    ref = json.loads((ROOT / "tests" / "reference_outputs" / "hzbh_smoke_v2_revised.json").read_text())
-    spec = RunSpec.from_json(ROOT / "paper_drivers" / "hzbh" / "specs" / "smoke_fixture_v2_revised.json")
+SMOKE = {"smoke_fixture_v2_revised": "hzbh_smoke_v2_revised.json", "smoke_fixture_v2_seed_at_start": "hzbh_smoke_v2_seed_at_start.json"}
+
+
+@pytest.mark.parametrize("name", list(SMOKE))
+def test_revised_smoke_result_matches_the_committed_reference(tmp_path, name):
+    ref = json.loads((ROOT / "tests" / "reference_outputs" / SMOKE[name]).read_text())
+    spec = RunSpec.from_json(ROOT / "paper_drivers" / "hzbh" / "specs" / f"{name}.json")
     assert spec.hash() == ref["spec_sha256"], ("the resolved specification changed: a library default or fiducial parameter "
                                                "differs from the one the reference was made with")
     res, _ = _drive(spec, tmp_path)
@@ -141,7 +145,9 @@ def test_trajectories_at_both_seeds_are_saved_and_plotted(tmp_path):
     _, run = _drive(spec, tmp_path)
     crit, fixed = np.load(run.path("trajectories_critical.npz")), np.load(run.path("trajectories_fixed.npz"))
     assert crit["bh_mass"].shape == fixed["bh_mass"].shape == (5, 61)
-    assert np.all(fixed["seed_mass"] == 1e5) and np.allclose(crit["bh_mass"][:, 0], crit["seed_mass"], rtol=1e-12)
+    assert np.all(fixed["seed_mass"] == 1e5)
+    planted = np.argmax(crit["bh_mass"] > 0.0, axis=1)                 # the seed appears after the first nuclear stars
+    assert np.allclose(crit["bh_mass"][np.arange(5), planted], crit["seed_mass"], rtol=1e-12)
     from paper_drivers.hzbh.manifest import verify
     assert verify(run.dir) == []
     from paper_drivers.hzbh.plot_trajectories import plot_run

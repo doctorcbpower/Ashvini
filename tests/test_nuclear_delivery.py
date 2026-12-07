@@ -53,14 +53,14 @@ def test_invalid_fraction_raises(bad):
 def test_eddington_factor_and_seed_redshift():
     z, m = _tree()
     base = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1)
-    same = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=1.0, seed_redshift=None)
+    same = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=1.0)
     np.testing.assert_array_equal(base["bh_mass"], same["bh_mass"])
     # a looser cap cannot reduce growth in a gas-rich case, and the budget still closes
     loose = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=3.0)
     assert loose["bh_mass"][0, -1] >= base["bh_mass"][0, -1] * (1 - 1e-6)
     assert np.all(loose["budget_ratio"] <= 1.0 + 1e-9)
     # a seed planted late has no black hole before then and cannot end heavier than one present throughout
-    late = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, seed_redshift=8.0)
+    late = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, seed_trigger="redshift", seed_redshift=8.0)
     assert np.all(late["bh_mass"][:, z > 8.0] == 0.0)
     assert late["bh_mass"][0, -1] <= base["bh_mass"][0, -1] * (1 + 1e-6)
     with pytest.raises(ValueError):

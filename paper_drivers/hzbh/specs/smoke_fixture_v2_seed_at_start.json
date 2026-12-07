@@ -1,0 +1,24 @@
+{
+  "name": "smoke_fixture_v2_seed_at_start",
+  "purpose": "Smoke test: the revised model with the seed in the first node (the behaviour of the production runs before 2026-12-07)",
+  "model": "paper_drivers.hzbh.model:run",
+  "model_kwargs": {
+    "seed_trigger": "start"
+  },
+  "analysis": "paper_drivers.hzbh.critical_seed:critical_seed",
+  "analysis_kwargs": {
+    "n_iter": 40
+  },
+  "inputs": {
+    "trees": {
+      "source": "fixture",
+      "path": "tests/fixtures/merger_trees_fixture.h5",
+      "mass_bin": 10000000000.0
+    },
+    "grid": {
+      "z_start": 25.0,
+      "z_end": 5.0,
+      "n_steps": 401
+    }
+  }
+}

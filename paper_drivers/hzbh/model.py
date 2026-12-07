@@ -68,7 +68,10 @@ PARAMETERS = dict(
     epsilon=None,                       # radiative efficiency; None takes the paper value
     eta_acc=PAPER_PARAMS.eta_acc,       # 'eta' feeding: fraction of the nuclear gas per free-fall time
     eddington_factor=1.0,               # multiplies the Eddington cap
-    seed_redshift=None,                 # plant the seed at this redshift; None: present from the first node
+    seed_trigger="first_nuclear_stars",  # when the seed is planted: 'first_nuclear_stars' (at the start of the first step after
+                                        # the nuclear region has formed stars), 'redshift' (at seed_redshift) or 'start' (present
+                                        # from the first node, the earlier behaviour). Before it there is no black hole and no AGN wind.
+    seed_redshift=None,                 # the redshift of planting for seed_trigger='redshift'
     feeding="eta",                      # 'eta' (eta_acc M_nuc / t_ff) or 'torque' (Hopkins & Quataert 2011, Angles-Alcazar+2017)
     eps_T=0.5,                          # torque normalisation
     torque_f_d=1.0,                     # torque: disc fraction
@@ -108,6 +111,10 @@ def _check(p: dict) -> None:
         raise ValueError("eta_cool must be positive")
     if not p["Z_hot"] >= 0.0:
         raise ValueError("Z_hot must be non-negative")
+    if p["seed_trigger"] not in ("first_nuclear_stars", "redshift", "start"):
+        raise ValueError("seed_trigger must be 'first_nuclear_stars', 'redshift' or 'start'")
+    if p["seed_trigger"] == "redshift" and p["seed_redshift"] is None:
+        raise ValueError("seed_trigger='redshift' needs seed_redshift")
     if not 0.0 <= p["f_deliv"] <= 1.0:
         raise ValueError("f_deliv must lie in [0, 1]")
     if not p["eddington_factor"] > 0.0:
@@ -195,8 +202,13 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     c_cut = np.full((N, n), -np.inf)                                       # the nuclear cut itself, ln j; it never decreases
     cum_in, cum_out, halo_gain, halo_clipped = (np.zeros(N) for _ in range(4))      # running totals (g)
 
-    seed_z = p["seed_redshift"]
-    H["bh"][:, 0] = seed if (seed_z is None or z[0] <= seed_z) else 0.0
+    # The seed is planted per halo, at the start of a step, when its trigger first holds. Before that the halo has no black hole.
+    planted = np.zeros(N, dtype=bool)
+    z_planted = np.full(N, np.nan)
+    if p["seed_trigger"] == "start":
+        H["bh"][:, 0] = seed
+        planted[:] = True
+        z_planted[:] = z[0]
 
     for j in range(1, n):
         k = j - 1
@@ -217,14 +229,18 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
                 mass=None if p["cooling_mass"] is None else p["cooling_mass"] * Msun_g,
                 reionised_below_z=p["reionised_below_z"], T_vir_reionised_K=p["cooling_T_vir_reionised_K"], mu=p["mu_cooling"])
 
-        # state at the start of the step. With a seed redshift the hole is absent before it and planted at it.
+        # state at the start of the step, after the seed is planted where its trigger now holds
         gn0, gg0, sn0, sg0 = H["gas_nuc"][:, k], H["gas_gal"][:, k], H["stars_nuc"][:, k], H["stars_gal"][:, k]
+        if p["seed_trigger"] == "first_nuclear_stars":
+            plant = ~planted & (sn0 > 0.0)
+        elif p["seed_trigger"] == "redshift":
+            plant = ~planted & (z[k] <= p["seed_redshift"])
+        else:
+            plant = np.zeros(N, dtype=bool)
+        H["bh"][plant, k] = seed[plant]
+        planted |= plant
+        z_planted[plant] = z[k]
         bh0 = H["bh"][:, k]
-        if seed_z is not None:
-            if z[k] > seed_z:
-                bh0 = np.zeros(N)                                          # not yet planted: no accretion and no AGN wind
-            elif k > 0 and z[k - 1] > seed_z:
-                bh0 = seed.copy()                                          # planted at the start of this step
 
         # ---- 1. accretion onto the halo ---------------------------------------------------------------------------------
         tabulated = rate_tab[:, k] if p["inflow"] == "rate" else None
@@ -366,7 +382,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     time = lambda x: x / Gyr_s
     # baryons: what is in the reservoirs plus what was expelled must equal what arrived
     baryon_now = (H["gas_gal"][:, -1] + H["gas_nuc"][:, -1] + H["gas_un"][:, -1] + H["gas_hot"][:, -1] + H["stars_gal"][:, -1]
-                  + H["stars_nuc"][:, -1] + (H["bh"][:, -1] - seed) + cum_out)
+                  + H["stars_nuc"][:, -1] + (H["bh"][:, -1] - np.where(planted, seed, 0.0)) + cum_out)
     residual = (baryon_now - cum_in) / np.maximum(cum_in, Msun_g)
     resolved = halo_msun > 0
     first = np.argmax(resolved, axis=1)
@@ -374,11 +390,11 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     host_baryons = f_b * M
     with np.errstate(divide="ignore", invalid="ignore"):
         bh_to_host = np.where(resolved, H["bh"] / host_baryons, np.nan)
-        seed_at_formation = np.where(formed, H["bh"][:, 0] / host_baryons[np.arange(N), first], np.nan)
+        seed_at_formation = np.where(formed, seed / host_baryons[np.arange(N), first], np.nan)
         budget_ratio = np.where(halo_gain > 0, cum_in / (f_b * halo_gain), np.nan)
     return dict(
         transfer_nuc=mass(H["transfer_nuc"]), bh_to_host_baryons=bh_to_host, seed_over_host_baryons_at_formation=seed_at_formation,
-        z_first_resolved=np.where(formed, z[first], np.nan),
+        z_seed_planted=z_planted, z_first_resolved=np.where(formed, z[first], np.nan),
         bh_mass=mass(H["bh"]), gas_gal=mass(H["gas_gal"]), gas_nuc=mass(H["gas_nuc"]), gas_unavailable=mass(H["gas_un"]), gas_hot=mass(H["gas_hot"]), mdot_cool=rate(H["mdot_cool"]),
         stars_gal=mass(H["stars_gal"]), stars_nuc=mass(H["stars_nuc"]),
         gas_mass=mass(H["gas_gal"] + H["gas_nuc"]), stars_mass=mass(H["stars_gal"] + H["stars_nuc"]),

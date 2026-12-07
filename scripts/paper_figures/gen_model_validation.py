@@ -78,7 +78,7 @@ plt.rcParams.update({"text.usetex": False})   # mathtext is enough for these lab
 log("0. Regression: v2 with LEGACY switches against the frozen model (fixture halo 0, Planck18 grid, rate inflow)")
 for seed in (1e3, 1e6):
     a = frozen.run_reservoir_stock(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1])
-    b = hzbh_model.run(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1], **dict(dm_nuclear=False, inflow="rate", cosmology=None))
+    b = hzbh_model.run(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1], **dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start"))
     worst = max(np.max(np.abs(a[k] - b[k])) for k in ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "mdot_in"))
     same = all(np.array_equal(a[k], b[k]) for k in ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "mdot_in"))
     log(f"   seed {seed:.0e}: arrays identical = {same}, largest absolute difference = {worst:.1e}")

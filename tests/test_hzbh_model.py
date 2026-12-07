@@ -19,7 +19,8 @@ CONFIGS = {
     "energy_wind": dict(agn_wind="energy"),
     "no_agn_wind": dict(f_mom=0.0),
     "super_eddington": dict(eddington_factor=2.0),
-    "late_seed": dict(seed_redshift=12.0),
+    "late_seed": dict(seed_trigger="redshift", seed_redshift=12.0),
+    "seed_at_start": dict(seed_trigger="start"),
     "cooling_threshold_T": dict(cooling_T_vir_K=1e4),
     "cooling_threshold_mass_reionised": dict(cooling_mass=1e8, reionised_below_z=8.0),
     "torque_ignore": dict(feeding="torque"),
@@ -117,3 +118,27 @@ def test_hot_reservoir_needs_the_step_cold_fraction(halos):
     z, M = halos
     with pytest.raises(ValueError):
         model.run(M[:1], z, 1e4, hot_reservoir="fraction", hot_halo="correa18")
+
+
+# ---- when the seed is planted ------------------------------------------------------------------------------------------------
+def test_default_seed_is_planted_after_the_first_nuclear_stars(halos):
+    z, M = halos
+    out = model.run(M, z, 1e5)
+    assert np.all(out["bh_mass"][:, 0] == 0.0)                       # no black hole at the first node
+    first = np.argmax(out["stars_nuc"] > 0.0, axis=1)                  # first node with nuclear stars
+    planted = np.argmax(out["bh_mass"] > 0.0, axis=1)
+    assert np.all(planted == first)                                    # the seed appears at the start of the next step's state
+    assert np.allclose(out["z_seed_planted"], z[first])
+    assert np.allclose(out["bh_mass"][np.arange(len(first)), planted], 1e5, rtol=1e-12)
+
+
+def test_seed_at_start_puts_the_black_hole_in_the_first_node(halos):
+    z, M = halos
+    out = model.run(M, z, 1e5, seed_trigger="start")
+    assert np.allclose(out["bh_mass"][:, 0], 1e5, rtol=1e-12) and np.all(out["z_seed_planted"] == z[0])
+
+
+def test_redshift_trigger_needs_a_redshift(halos):
+    z, M = halos
+    with pytest.raises(ValueError):
+        model.run(M[:1], z, 1e5, seed_trigger="redshift")

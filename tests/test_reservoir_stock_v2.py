@@ -51,7 +51,7 @@ def test_legacy_switches_reproduce_frozen(builder, kw):
     for seed in (1e3, 1e6):
         for params in (dict(), dict(sigma_lnj=1.5, R_nuc_pc=300.0)):
             a = frozen.run_reservoir_stock(M, z, seed, halo_growth_rate=rate, **params)
-            b = hzbh_model.run(M, z, seed, halo_growth_rate=rate, **dict(dm_nuclear=False, inflow="rate", cosmology=None), **params)
+            b = hzbh_model.run(M, z, seed, halo_growth_rate=rate, **dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start"), **params)
             # the model works in CGS and the frozen one in Msun and Gyr, so they agree to round-off, not bit for bit
             keys = ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "gas_unavailable", "mdot_in", "t_ff_nuc",
                     "wind_taken_agn", "wind_taken_sn", "transfer_nuc")
@@ -109,7 +109,7 @@ def test_baryon_conservation_all_switch_combinations():
 def test_nuclear_dark_matter_shortens_the_nuclear_free_fall_time_and_raises_delivery():
     z, t, M = smooth_history(401)
     rate = rate_from_grid(M, t)
-    a = hzbh_model.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=False, inflow="rate", cosmology=None)
+    a = hzbh_model.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start")
     b = hzbh_model.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=True, inflow="rate", cosmology=None)
     live = np.isfinite(a["t_ff_nuc"]) & (a["gas_nuc"] > 0)
     assert np.all(b["t_ff_nuc"][live] < a["t_ff_nuc"][live])

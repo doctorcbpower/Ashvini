@@ -58,7 +58,7 @@ def test_cooling_threshold_always_open_or_absent_changes_nothing():
 
 def test_closed_cooling_threshold_stops_star_formation_and_accretion_and_keeps_baryons():
     z, t, M = smooth_history(301)
-    r = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=1e12)
+    r = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=1e12, seed_trigger="start")
     assert np.all(r["stars_mass"] == 0.0)
     assert np.all(r["bh_mass"] == 1e3)
     assert r["gas_mass"][0, -1] > 0.0                                # gas still arrives and accumulates
@@ -176,7 +176,7 @@ def test_delivered_fraction_in_one_step_is_the_lognormal_cdf():
     cosmo = cosm.MENON_POWER_2024
     z = np.array([12.0, 11.8])
     M = np.array([[M1, M2]])
-    r = hzbh_model.run(M, z, seed, sigma_lnj=sigma_j, R_nuc_pc=R_pc, cosmology=cosmo, dm_nuclear=True)
+    r = hzbh_model.run(M, z, seed, sigma_lnj=sigma_j, R_nuc_pc=R_pc, cosmology=cosmo, dm_nuclear=True, seed_trigger="start")
     fresh = r["mdot_in"][0, 1] * (r["cosmic_time"][1] - r["cosmic_time"][0])
     T = r["transfer_nuc"][0, 1]
     z_mid = 0.5 * (z[0] + z[1])

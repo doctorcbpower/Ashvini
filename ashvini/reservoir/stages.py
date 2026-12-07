@@ -21,7 +21,7 @@ import numpy as np
 from ..constants import pc_cm
 from ..processes import accretion, angular_momentum as amom, black_holes as bh_proc, feedback, halo_structure as hs
 from ..processes.budget import settle, sharing_factor
-from ..processes.cooling import cooling_gate
+from ..processes.cooling import cooling_halo_mass_threshold
 from ..processes.free_fall import free_fall_time, inverse_free_fall_time
 from ..processes.star_formation import star_formation_demand
 from .state import Cohorts, History, Totals
@@ -62,7 +62,7 @@ def describe_step(world: World, j: int) -> Step:
     gate = None
     if cfg.cooling.active:
         c = cfg.cooling
-        gate = cooling_gate(hm, z_mid, world.om, world.ol, world.H0, T_vir_K=c.T_vir_K, mass=c.mass,
+        gate = cooling_halo_mass_threshold(hm, z_mid, world.om, world.ol, world.H0, T_vir_K=c.T_vir_K, mass=c.mass,
                             reionised_below_z=c.reionised_below_z, T_vir_reionised_K=c.T_vir_reionised_K, mu=c.mu)
     return Step(j=j, k=k, dt=t[j] - t[k], z_mid=z_mid, halo_mass=hm, has_halo=has_halo, R_vir_cm=R_vir_cm,
                 R_gal_cm=R_gal_cm, M_dm_gal=M_dm_gal, M_dm_nuc=M_dm_nuc, gate=gate)

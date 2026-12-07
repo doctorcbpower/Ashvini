@@ -65,7 +65,7 @@ class Feedback:
 
 
 @dataclass(frozen=True)
-class CoolingGate:
+class CoolingThreshold:
     """Off when every threshold is None."""
     T_vir_K: float | None = None
     mass: float | None = None
@@ -91,7 +91,7 @@ class ReservoirConfig:
     star_formation: StarFormation = field(default_factory=StarFormation)
     black_hole: BlackHole = field(default_factory=BlackHole)
     feedback: Feedback = field(default_factory=Feedback)
-    cooling: CoolingGate = field(default_factory=CoolingGate)
+    cooling: CoolingThreshold = field(default_factory=CoolingThreshold)
     numerics: Numerics = field(default_factory=Numerics)
 
     # flat keyword name -> (group, field name)

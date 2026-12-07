@@ -12,7 +12,7 @@ one draws from, is decided in ``ashvini.reservoir`` and not here, so a process c
     star_formation    star formation demand of a reservoir
     black_holes       Eddington-limited growth, the two ways of feeding the black hole
     feedback          supernova and AGN winds, and how they are taken from the gas
-    cooling           optional cooling gate
+    cooling           optional cooling threshold on halo mass
     budget            sharing a reservoir between competing demands
 
 Several of these functions are also in the frozen module ``ashvini.reservoir_stock``. That file is not modified, so the

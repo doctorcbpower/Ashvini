@@ -1,13 +1,13 @@
 {
-  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from paper_drivers/hzbh/specs/smoke_fixture_v2_revised.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m paper_drivers.hzbh.run and copy M_crit and spec_sha256.",
-  "spec_sha256": "87f57f04e37bdac74967818db7a1e51848181c7f31f485aa415d96a000a30f90",
-  "M_crit": [
-    23083872.173097268,
-    21429105.897629395,
-    22245507.538728684,
-    21325373.628492698,
-    22332603.201415356
-  ],
-  "created_with_commit": "bc2305774743517c25d6beba4487f04feecc2682",
-  "note": "Regenerated 2026-12-07 after the physical constants were taken from ashvini/constants.py (CODATA 2018 / IAU values); the critical seeds moved by at most 3e-5 (relative)."
+ "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from paper_drivers/hzbh/specs/smoke_fixture_v2_revised.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m paper_drivers.hzbh.run and copy M_crit and spec_sha256.",
+ "spec_sha256": "694d3632053574db03b15b64bdf42ed81a90d51062f9c119c2bf853ef8fc41f8",
+ "M_crit": [
+  23083872.173097268,
+  21429105.897629395,
+  22245507.538728684,
+  21325373.628492698,
+  22332603.201415356
+ ],
+ "created_with_commit": "bc2305774743517c25d6beba4487f04feecc2682",
+ "note": "Regenerated 2026-12-07 after the physical constants were taken from ashvini/constants.py (CODATA 2018 / IAU values); the critical seeds moved by at most 3e-5 (relative). The specification hash was renewed when the model moved to paper_drivers/hzbh/model.py (new function names, one cosmology name); M_crit is unchanged."
 }

@@ -1,15 +1,16 @@
 """Tests of the AGN wind options of run_reservoir_v2: momentum-driven (default), energy-driven, and off (f_mom = 0)."""
 import numpy as np
 import pytest
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 
-C = v2.PaperCosmology()
+C = cosm.MENON_POWER_2024
 
 
 def _run(**kw):
-    z = v2.uniform_time_grid(20.0, 5.0, 401, C)
+    z = cosm.uniform_time_grid(20.0, 5.0, 401, C)
     t = C.time_at_z(z)
-    return v2.run_reservoir_v2(1e12 * (t / t[-1]) ** 3, z, 1e5, cosmology=C, f_deliv=0.1, n_sub=8, **kw)
+    return hzbh_model.run(1e12 * (t / t[-1]) ** 3, z, 1e5, cosmology=C, f_deliv=0.1, n_sub=8, **kw)
 
 
 def test_momentum_is_the_default():

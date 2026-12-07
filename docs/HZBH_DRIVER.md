@@ -42,20 +42,24 @@ dirty-tree rule, manifest contents, output verification, failed runs, no reuse o
 
 ## What a model call goes through
 
-A specification names `ashvini.reservoir_stock_v2:run_reservoir_v2` (or its critical-seed analysis). That function keeps the flat
-keyword interface the specifications use and passes them to `ashvini.reservoir.run`, which is where the model is. To read the
-model, start at `docs/RESERVOIR_MODEL_MAP.md`: `reservoir/model.py` (the loop), `reservoir/stages.py` (the four stages of a
-step) and `processes/` (one module per physical process, with the equation in each docstring).
+A specification names `paper_drivers.hzbh.model:run` and, for the critical seed, `paper_drivers.hzbh.critical_seed:critical_seed`.
+`model.py` is the whole model for this paper in one file: a plain dictionary `PARAMETERS` (every setting with its default and a
+comment), then `run`, whose step loop calls the functions of `ashvini/processes/` in the order accretion, capture, nuclear
+transfer, consumption and winds. Read it top to bottom; `docs/RESERVOIR_MODEL_MAP.md` lists which process function each line
+calls. `run(..., **overrides)` takes any name in `PARAMETERS` and refuses others, and the specification stores the resolved
+dictionary, so editing a default changes the hash.
 
 * Units. Halo masses, seed masses, times and radii go in as Msun, Gyr and pc and results come back in Msun, Gyr, Msun/Gyr and
-  1/Gyr. Inside the model everything is CGS (`reservoir/world.py` converts on the way in, `reservoir/model.py` on the way out).
+  1/Gyr. Inside `run` everything is CGS, converted once at the top and once at the bottom of the function.
 * Constants all come from `ashvini/constants.py` (CODATA 2018 and IAU values). Changing one changes results, which is why the
   smoke reference below records the commit it was made with.
 * One cosmology. `ashvini/cosmology.py` provides `MENON_POWER_2024` (H0 = 67.8, Omega_m = 0.308, used by the reservoir model and
   the trees) and `PLANCK18` (the astropy tables used by the one-zone model). Halo scales, cosmic time and H(z) in the AGN wind
   all use the one the run is given.
-* The earlier single-block implementation is kept as `ashvini/legacy/reservoir_stock_v2_loop.py` and
-  `tests/test_reservoir_refactor.py` checks that the new model agrees with it to round-off for 15 combinations of switches.
+* The earlier implementations (the single-block wrapper `reservoir_stock_v2`, the configuration classes and the oracle loop) were
+  removed once `model.py` reproduced them to the last bit for 15 combinations of switches at two seeds (checked on 2026-12-07;
+  they remain in the git history before that commit). The frozen model and the legacy switches are still compared in
+  `tests/test_reservoir_stock_v2.py`.
 
 ## Reference values
 

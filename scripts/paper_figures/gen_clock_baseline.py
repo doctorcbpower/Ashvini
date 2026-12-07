@@ -23,8 +23,8 @@ Physics, in order
     0.4 * ln(10) = 0.92 e-folds, which is used below as the margin on every verdict.
 
 Cosmology: flat Lambda-CDM, H0 = 67.8 km/s/Mpc, Omega_m = 0.308, no radiation, with the closed-form cosmic time of
-`PaperCosmology` in ashvini/reservoir_stock_v2.py, so that this clock is the one the reservoir model uses.  The closed form is checked against
-astropy (needs astropy; the check is skipped with a message if it is missing) and against PaperCosmology itself if
+`MENON_POWER_2024` in ashvini/cosmology.py, so that this clock is the one the reservoir model uses.  The closed form is checked against
+astropy (needs astropy; the check is skipped with a message if it is missing) and against MENON_POWER_2024 itself if
 the Ashvini package can be imported.
 
 Usage:   python gen_clock_baseline.py [--outdir DIR]
@@ -63,7 +63,7 @@ EFOLD_PER_DEX = np.log(10.0)                                                    
 
 
 def time_at_z(z):
-    """Cosmic time in Gyr, flat matter + Lambda, closed form (identical to PaperCosmology.time_at_z)."""
+    """Cosmic time in Gyr, flat matter + Lambda, closed form (identical to MENON_POWER_2024.time_at_z)."""
     h0_per_gyr = H0_KMS_MPC * 1.0e5 / MPC_CM * GYR_S
     x = np.sqrt(OMEGA_L / OMEGA_M) * (1.0 + np.asarray(z, dtype=float)) ** -1.5
     return 2.0 / (3.0 * h0_per_gyr * np.sqrt(OMEGA_L)) * np.arcsinh(x)
@@ -122,13 +122,13 @@ def run_checks(log):
 
     try:                                    # the reservoir model's own clock, if the package is importable
         sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-        from ashvini.reservoir_stock_v2 import PaperCosmology
-        pc = PaperCosmology()
+        from ashvini.cosmology import MENON_POWER_2024
+        pc = MENON_POWER_2024
         rel = np.max(np.abs(pc.time_at_z(Z_OBS) / time_at_z(Z_OBS) - 1.0))
-        log("Check against ashvini PaperCosmology: max relative difference %.2e" % rel)
+        log("Check against ashvini MENON_POWER_2024: max relative difference %.2e" % rel)
         ok &= rel < 1e-10
     except Exception as exc:                # import errors of any kind: this check is a convenience
-        log("Check against ashvini PaperCosmology skipped (%s)" % type(exc).__name__)
+        log("Check against ashvini MENON_POWER_2024 skipped (%s)" % type(exc).__name__)
 
     n = float(n_avail(25.0, 5.0, 0.1))
     log("z_start = 25 to z_obs = 5 at eps = 0.1: %.2f e-folds (crib sheet: about 20.8)" % n)

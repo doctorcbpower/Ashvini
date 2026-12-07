@@ -25,7 +25,7 @@ _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 class RunSpec:
     name: str                                            # short, file-system safe: used in the run directory name
     purpose: str                                         # one sentence a reader can use to find this run again
-    model: str                                           # "module:function", e.g. "ashvini.reservoir_stock_v2:run_reservoir_v2"
+    model: str                                           # "module:function", e.g. "paper_drivers.hzbh.model:run"
     model_kwargs: dict = dataclasses.field(default_factory=dict)   # overrides of the model's keyword defaults
     inputs: dict = dataclasses.field(default_factory=dict)         # everything else the numbers depend on
     analysis: str | None = None                          # optional "module:function" run around the model, e.g. critical_seed_v2

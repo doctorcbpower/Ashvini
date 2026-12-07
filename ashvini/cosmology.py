@@ -87,3 +87,15 @@ def interpolate_tree_onto_grid(tree_mass_msun, tree_redshift, target_redshift, c
     t_tree = cosmology.time_at_z(np.asarray(tree_redshift, dtype=float))
     t_target = cosmology.time_at_z(np.asarray(target_redshift, dtype=float))
     return np.array([np.interp(t_target, t_tree, row) for row in tree_mass_msun])
+
+
+def uniform_time_grid(z_start, z_end, n_steps, cosmology):
+    """
+    Redshifts of ``n_steps`` nodes uniform in the cosmic time of ``cosmology``, from ``z_start`` to ``z_end``.
+
+    The end points are set exactly to remove the round-off of the time-to-redshift inversion.
+    """
+    t = np.linspace(cosmology.time_at_z(np.array([z_start]))[0], cosmology.time_at_z(np.array([z_end]))[0], n_steps)
+    z = np.asarray(cosmology.z_at_time(t), dtype=float)
+    z[0], z[-1] = z_start, z_end
+    return z

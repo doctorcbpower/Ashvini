@@ -1,7 +1,7 @@
 # MVM v2: revised reservoir model, validation and production
 
 Written 2026-11-14. Frozen model: `ashvini/reservoir_stock.py` (SHA-256 31c701dd..., unchanged). Revised model:
-`ashvini/reservoir_stock_v2.py`. Rationale and the evidence for each change: `model-verification-audit-2026-11-14.md` in the
+`paper_drivers/hzbh/model.py` (was `ashvini/reservoir_stock_v2.py`). Rationale and the evidence for each change: `model-verification-audit-2026-11-14.md` in the
 paper folder (High-Redshift-Black-Hole-Growth).
 
 ## What changed (each is a switch; legacy values reproduce the frozen model exactly, asserted in the tests)

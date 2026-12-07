@@ -8,7 +8,7 @@ conversion visibly at the call and says so.
 
 Every function here is a pure function of arrays: it reads its arguments, returns new arrays and keeps no state of its own.
 The equation each one implements is in its docstring. How the processes are ordered within a step, and which reservoir each
-one draws from, is decided in ``ashvini.reservoir`` and not here, so a process can be read, tested and replaced on its own.
+one draws from, is decided in the paper driver and not here, so a process can be read, tested and replaced on its own.
 
     accretion         baryon inflow onto the halo: UV suppression, the cold-mode fraction (step or Correa+18)
     halo_structure    NFW dark matter inside a radius, the galaxy radius

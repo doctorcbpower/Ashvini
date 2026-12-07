@@ -25,10 +25,11 @@ def _grid_and_masses(kw: dict, trees, grid: dict):
     """Time grid (as redshifts) and halo masses on it, built as the production script does for the chosen model."""
     z_start, z_end, n = grid["z_start"], grid["z_end"], int(grid["n_steps"])
     if "cosmology" in kw:                                     # revised model (v2)
-        from ashvini import reservoir_stock_v2 as v2
-        cos = v2.PaperCosmology() if kw["cosmology"] == "paper" else kw["cosmology"]
-        tz = v2.uniform_time_grid(z_start, z_end, n, cos)
-        return tz, v2.interpolate_tree_onto_grid_v2(trees.halo_masses, trees.redshifts, tz, cos)
+        from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time_grid
+        from .model import _cosmology
+        cos = _cosmology(kw["cosmology"]) or PLANCK18          # None is the frozen mixture: Planck18 tables for time
+        tz = uniform_time_grid(z_start, z_end, n, cos)
+        return tz, interpolate_tree_onto_grid(trees.halo_masses, trees.redshifts, tz, cos)
     from ashvini.paper_reservoir import interpolate_tree_onto_grid       # frozen model
     from ashvini.utils import time_at_z, z_at_time
     tz = z_at_time(np.linspace(time_at_z(np.array([z_start]))[0], time_at_z(np.array([z_end]))[0], n))
@@ -38,7 +39,7 @@ def _grid_and_masses(kw: dict, trees, grid: dict):
 def run_critical_seed(run, trees) -> dict:
     spec = run.spec
     if not spec.analysis:
-        raise ValueError("the specification names no analysis function (e.g. critical_seed_v2)")
+        raise ValueError("the specification names no analysis function (e.g. paper_drivers.hzbh.critical_seed:critical_seed)")
     kw = dict(run.resolved["model_kwargs"])
     tz, Mh = _grid_and_masses(kw, trees, spec.inputs["grid"])
 

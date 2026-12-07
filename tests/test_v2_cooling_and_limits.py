@@ -1,5 +1,5 @@
 """
-Two groups of tests of ashvini.reservoir_stock_v2.
+Two groups of tests of paper_drivers.hzbh.model.
 
 1. The cooling threshold (new, default off): off means unchanged, a closed threshold stops star formation and nuclear accretion without
    breaking baryon conservation, and cooling switches on at the step where the virial temperature (or halo mass) first reaches the
@@ -14,7 +14,8 @@ from astropy import constants as const, units as u
 from astropy.cosmology import FlatLambdaCDM
 from scipy.special import ndtr
 
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 from ashvini import reservoir_stock as frozen
 from ashvini import black_holes_growth_slimdisk as bh_slimdisk
 from ashvini import supernovae_feedback as sn
@@ -22,7 +23,7 @@ from ashvini.paper_reservoir import F_B_FIDUCIAL, LAMBDA_MEDIAN_FIDUCIAL, virial
 from ashvini.reservoir_stock import nfw_dark_matter_mass
 from ashvini.paper_reservoir_params import PAPER_PARAMS
 
-from test_reservoir_stock_v2 import smooth_history, jumpy_history
+from tests.test_reservoir_stock_v2 import smooth_history, jumpy_history
 
 COSMO = FlatLambdaCDM(H0=67.8, Om0=0.308)      # the paper's halo-structure cosmology
 G_CGS = const.G.cgs.value
@@ -47,9 +48,9 @@ KEYS = ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "gas_unavaila
 
 def test_cooling_threshold_always_open_or_absent_changes_nothing():
     z, t, M = smooth_history(301)
-    a = v2.run_reservoir_v2(M, z, 1e3)
-    b = v2.run_reservoir_v2(M, z, 1e3, cooling_T_vir_K=1e-3)       # threshold far below any halo: always open
-    c = v2.run_reservoir_v2(M, z, 1e3, cooling_mass=1.0)
+    a = hzbh_model.run(M, z, 1e3)
+    b = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=1e-3)       # threshold far below any halo: always open
+    c = hzbh_model.run(M, z, 1e3, cooling_mass=1.0)
     for key in KEYS:
         assert np.array_equal(a[key], b[key]), key
         assert np.array_equal(a[key], c[key]), key
@@ -57,7 +58,7 @@ def test_cooling_threshold_always_open_or_absent_changes_nothing():
 
 def test_closed_cooling_threshold_stops_star_formation_and_accretion_and_keeps_baryons():
     z, t, M = smooth_history(301)
-    r = v2.run_reservoir_v2(M, z, 1e3, cooling_T_vir_K=1e12)
+    r = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=1e12)
     assert np.all(r["stars_mass"] == 0.0)
     assert np.all(r["bh_mass"] == 1e3)
     assert r["gas_mass"][0, -1] > 0.0                                # gas still arrives and accumulates
@@ -73,9 +74,9 @@ def test_cooling_opens_at_the_independently_computed_crossing(kind):
     first_open = int(np.argmax((Tv >= T_thr) & (M[0, :-1] > 0)))      # step index k = j - 1
     assert 0 < first_open < len(z_mid) - 1
     if kind == "T_vir":
-        r = v2.run_reservoir_v2(M, z, 1e3, cooling_T_vir_K=T_thr)
+        r = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=T_thr)
     else:
-        r = v2.run_reservoir_v2(M, z, 1e3, cooling_mass=float(M[0, first_open]))
+        r = hzbh_model.run(M, z, 1e3, cooling_mass=float(M[0, first_open]))
     sfr = r["sfr_gal"][0]
     j_first = first_open + 1                                          # output index j = k + 1
     assert np.all(sfr[:j_first] == 0.0)
@@ -84,13 +85,13 @@ def test_cooling_opens_at_the_independently_computed_crossing(kind):
 
 def test_cooling_threshold_delays_star_formation_and_still_finds_one_critical_seed():
     z, t, M = jumpy_history(301, N=4)
-    delayed = v2.critical_seed_v2(M, z, n_iter=30, cooling_T_vir_K=1.0e4)[0]
+    delayed = hzbh_seed.critical_seed(M, z, n_iter=30, cooling_T_vir_K=1.0e4)[0]
     assert np.all(np.isfinite(delayed))
     # Until the halo can cool it has formed no stars, so for a while its stellar mass is zero where the run without a threshold has some.
     # (At z = 5 the delayed halo need not have less: gas that has accumulated is not blown out early by feedback, so it can end
     # with more stars.)
-    a = v2.run_reservoir_v2(M, z, 1e6)
-    b = v2.run_reservoir_v2(M, z, 1e6, cooling_T_vir_K=1.0e4)
+    a = hzbh_model.run(M, z, 1e6)
+    b = hzbh_model.run(M, z, 1e6, cooling_T_vir_K=1.0e4)
     delayed = (b["stars_mass"] == 0.0) & (a["stars_mass"] > 0.0)
     assert delayed.any()
     assert np.all(b["stars_mass"][~np.isfinite(b["stars_mass"])] == 0)
@@ -172,10 +173,10 @@ def test_delivered_fraction_in_one_step_is_the_lognormal_cdf():
     """From empty reservoirs, the gas delivered to the nucleus in one step is fresh * Phi((ln j_thr - ln j_med) / sigma_j),
     with j_thr = sqrt(G M_enc R_nuc) built from the dark matter inside R_nuc plus the seed, and j_med = lambda sqrt(2) V_vir R_vir."""
     M1, M2, seed, sigma_j, R_pc = 1.0e9, 1.3e9, 5.0e5, 0.5, 100.0
-    cosmo = v2.PaperCosmology()
+    cosmo = cosm.MENON_POWER_2024
     z = np.array([12.0, 11.8])
     M = np.array([[M1, M2]])
-    r = v2.run_reservoir_v2(M, z, seed, sigma_lnj=sigma_j, R_nuc_pc=R_pc, cosmology=cosmo, dm_nuclear=True)
+    r = hzbh_model.run(M, z, seed, sigma_lnj=sigma_j, R_nuc_pc=R_pc, cosmology=cosmo, dm_nuclear=True)
     fresh = r["mdot_in"][0, 1] * (r["cosmic_time"][1] - r["cosmic_time"][0])
     T = r["transfer_nuc"][0, 1]
     z_mid = 0.5 * (z[0] + z[1])

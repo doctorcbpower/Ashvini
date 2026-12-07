@@ -27,11 +27,12 @@ ap.add_argument("--fixed-seed", type=float, default=1e3, help="also report the f
 ap.add_argument("--n-iter", type=int, default=30, help="bisection iterations (30 gives 1e-7 of the log bracket)")
 a = ap.parse_args()
 
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 
 d = np.load(a.trees)
 hm, zz = d["hm"][: a.n_trees], d["zz"]
-cos = v2.PaperCosmology()
+cos = cosm.MENON_POWER_2024
 print(f"{a.trees}: M0 = {float(d['M0']):.3e} Msun, {hm.shape[0]} trees, variant E (revised model)")
 print("%6s %5s %9s %14s %14s %12s %12s %10s %12s" % ("nodes", "n_sub", "dt[Myr]", "med Mseed,crit", "ratio to 801:1", "med Mstar", "nuc/Mstar", "wind-cap", "G(seed)"))
 ref = None
@@ -39,11 +40,11 @@ rows = []
 for tok in a.steps.split(","):
     n, nsub = (int(x) for x in (tok.split(":") + ["1"])[:2])
     t0 = time.time()
-    tz = v2.uniform_time_grid(25.0, 5.0, n, cos)
-    Mh = v2.interpolate_tree_onto_grid_v2(hm, zz, tz, cos)
-    Mc, never, above = v2.critical_seed_v2(Mh, tz, n_iter=a.n_iter, n_sub=nsub)
-    o = v2.run_reservoir_v2(Mh, tz, Mc, n_sub=nsub)
-    f = v2.run_reservoir_v2(Mh, tz, np.full(Mh.shape[0], a.fixed_seed), n_sub=nsub)
+    tz = cosm.uniform_time_grid(25.0, 5.0, n, cos)
+    Mh = cosm.interpolate_tree_onto_grid(hm, zz, tz, cos)
+    Mc, never, above = hzbh_seed.critical_seed(Mh, tz, n_iter=a.n_iter, n_sub=nsub)
+    o = hzbh_model.run(Mh, tz, Mc, n_sub=nsub)
+    f = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], a.fixed_seed), n_sub=nsub)
     live = Mh[:, :-1] > 0
     wcap = ((o["wind_cap"][:, 1:] & live).sum(axis=1) / np.maximum(live.sum(axis=1), 1))
     rows.append((n, nsub, 1e3 * float(np.diff(cos.time_at_z(tz))[0]), np.nanmedian(Mc), Mc, np.median(o["stars_mass"][:, -1]),

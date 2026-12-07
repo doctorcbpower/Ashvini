@@ -176,11 +176,17 @@ def resolved_kwargs(func, overrides: dict | None = None) -> dict:
     """
     overrides = dict(overrides or {})
     sig = inspect.signature(func)
-    unknown = sorted(set(overrides) - set(sig.parameters))
-    if unknown:
-        raise TypeError(f"{getattr(func, '__name__', func)} has no parameter(s) {unknown}")
     out = {n: p.default for n, p in sig.parameters.items()
            if p.default is not inspect.Parameter.empty and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)}
+    # A function that takes **overrides and carries a ``defaults`` dictionary (the paper driver's ``run``) has its
+    # settings in that dictionary, so they are resolved from it as well.
+    carried = getattr(func, "defaults", None)
+    if carried is not None:
+        out.update(carried)
+    unknown = sorted(set(overrides) - set(out) - {n for n, p in sig.parameters.items()
+                                                  if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)})
+    if unknown:
+        raise TypeError(f"{getattr(func, '__name__', func)} has no parameter(s) {unknown}")
     out.update(overrides)
     return out
 

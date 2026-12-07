@@ -1,25 +1,26 @@
 """Tests of the prompt-delivery option f_deliv of run_reservoir_v2 (fraction of galaxy gas sent to the nucleus on arrival)."""
 import numpy as np
 import pytest
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 
-C = v2.PaperCosmology()
+C = cosm.MENON_POWER_2024
 
 
 def _tree(M0=1e12, n=401):
-    z = v2.uniform_time_grid(20.0, 5.0, n, C)
+    z = cosm.uniform_time_grid(20.0, 5.0, n, C)
     t = C.time_at_z(z)
     return z, M0 * (t / t[-1]) ** 3
 
 
 def _run(f, **kw):
     z, m = _tree()
-    return v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=f, **kw)
+    return hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=f, **kw)
 
 
 def test_default_is_unchanged():
     z, m = _tree()
-    a = v2.run_reservoir_v2(m, z, 1e5, cosmology=C)
+    a = hzbh_model.run(m, z, 1e5, cosmology=C)
     b = _run(0.0)
     for key in ("stars_mass", "bh_mass"):
         np.testing.assert_array_equal(a[key], b[key])
@@ -46,21 +47,21 @@ def test_full_delivery_sends_all_galaxy_gas_to_the_nucleus():
 def test_invalid_fraction_raises(bad):
     z, m = _tree()
     with pytest.raises(ValueError):
-        v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=bad)
+        hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=bad)
 
 
 def test_eddington_factor_and_seed_redshift():
     z, m = _tree()
-    base = v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=0.1)
-    same = v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=1.0, seed_redshift=None)
+    base = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1)
+    same = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=1.0, seed_redshift=None)
     np.testing.assert_array_equal(base["bh_mass"], same["bh_mass"])
     # a looser cap cannot reduce growth in a gas-rich case, and the budget still closes
-    loose = v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=3.0)
+    loose = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, eddington_factor=3.0)
     assert loose["bh_mass"][0, -1] >= base["bh_mass"][0, -1] * (1 - 1e-6)
     assert np.all(loose["budget_ratio"] <= 1.0 + 1e-9)
     # a seed planted late has no black hole before then and cannot end heavier than one present throughout
-    late = v2.run_reservoir_v2(m, z, 1e5, cosmology=C, f_deliv=0.1, seed_redshift=8.0)
+    late = hzbh_model.run(m, z, 1e5, cosmology=C, f_deliv=0.1, seed_redshift=8.0)
     assert np.all(late["bh_mass"][:, z > 8.0] == 0.0)
     assert late["bh_mass"][0, -1] <= base["bh_mass"][0, -1] * (1 + 1e-6)
     with pytest.raises(ValueError):
-        v2.run_reservoir_v2(m, z, 1e5, cosmology=C, eddington_factor=0.0)
+        hzbh_model.run(m, z, 1e5, cosmology=C, eddington_factor=0.0)

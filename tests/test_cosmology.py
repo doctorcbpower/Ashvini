@@ -8,7 +8,7 @@ from ashvini import halo, paper_reservoir as pr
 from ashvini.constants import G, Msun_g, pc_cm
 from ashvini.cosmology import FlatLCDM, MENON_POWER_2024, PLANCK18, interpolate_tree_onto_grid
 from ashvini.processes.halo_structure import virial_radius_velocity
-from ashvini.reservoir import PaperCosmology
+from ashvini.cosmology import MENON_POWER_2024
 from ashvini.utils import h_of_z, time_at_z
 
 
@@ -46,7 +46,7 @@ def test_one_zone_halo_scales_use_the_planck18_tables():
 
 
 def test_paper_cosmology_is_the_menon_power_flat_lcdm():
-    c = PaperCosmology()
+    c = MENON_POWER_2024
     assert isinstance(c, FlatLCDM)
     assert (c.omega_m, c.omega_lambda, c.H0_km_s_mpc) == (0.308, 0.692, 67.8)
     z = np.array([5.0, 10.0, 25.0])

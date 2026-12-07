@@ -38,7 +38,7 @@ def _drive(spec, tmp_path):
 
 
 FROZEN = ("ashvini.reservoir_stock:run_reservoir_stock", "ashvini.reservoir_stock:critical_seed_stock")
-V2 = ("ashvini.reservoir_stock_v2:run_reservoir_v2", "ashvini.reservoir_stock_v2:critical_seed_v2")
+V2 = ("paper_drivers.hzbh.model:run", "paper_drivers.hzbh.critical_seed:critical_seed")
 
 
 @pytest.fixture(scope="module")

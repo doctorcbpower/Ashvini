@@ -1,11 +1,12 @@
 """Tests of the Correa et al. (2018) hot-halo suppression option (ashvini/hot_halo_correa18.py and run_reservoir_v2(hot_halo=...))."""
 import numpy as np
 import pytest
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 from ashvini.hot_halo_correa18 import (f_cold_waterval25, f_acc_hot, f_hot_gas, hot_gas_slope, cooling_radius_ratio, zeta_correa18)
 from ashvini.paper_reservoir import virial_radius_velocity
 
-C = v2.PaperCosmology()
+C = cosm.MENON_POWER_2024
 
 
 def test_hot_fraction_values():
@@ -38,32 +39,32 @@ def test_cooling_radius_decreases_with_heating_and_zeta_bounded():
 
 
 def _tree(M0=1e12, n=401):
-    z = v2.uniform_time_grid(20.0, 5.0, n, C)
+    z = cosm.uniform_time_grid(20.0, 5.0, n, C)
     t = C.time_at_z(z)
     return z, M0 * (t / t[-1]) ** 3
 
 
 def test_step_option_is_default_and_unchanged():
     z, m = _tree()
-    a = v2.run_reservoir_v2(m, z, 1e4, cosmology=C)
-    b = v2.run_reservoir_v2(m, z, 1e4, cosmology=C, hot_halo="step")
+    a = hzbh_model.run(m, z, 1e4, cosmology=C)
+    b = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="step")
     np.testing.assert_array_equal(a["stars_mass"], b["stars_mass"])
 
 
 def test_correa18_runs_and_conserves_budget():
     z, m = _tree()
-    o = v2.run_reservoir_v2(m, z, 1e4, cosmology=C, hot_halo="correa18")
+    o = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="correa18")
     assert np.all(np.isfinite(o["stars_mass"])) and o["stars_mass"][0, -1] > 0
     assert np.all(o["budget_ratio"] <= 1.0 + 1e-9)
     # the suppression can only remove inflow relative to no hot-halo suppression at all
-    o_none = v2.run_reservoir_v2(m, z, 1e4, cosmology=C, hot_halo="step", M_hot=1e20)
+    o_none = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="step", M_hot=1e20)
     assert o["cum_in"][0] <= o_none["cum_in"][0] * (1 + 1e-9)
 
 
 def test_invalid_option_raises():
     z, m = _tree()
     with pytest.raises(ValueError):
-        v2.run_reservoir_v2(m, z, 1e4, cosmology=C, hot_halo="nonsense")
+        hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="nonsense")
 
 
 def test_waterval25_cold_fraction():

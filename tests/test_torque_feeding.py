@@ -1,16 +1,24 @@
 """Tests of feeding='torque' in run_reservoir_v2 (Hopkins & Quataert 2011 torque inflow as used by Angles-Alcazar+2013, 2015, 2017)."""
 import numpy as np
 import pytest
-from ashvini import reservoir_stock_v2 as v2
+from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import cosmology as cosm
 
-C = v2.PaperCosmology()
-tq = v2.torque_supply_rate
+C = cosm.MENON_POWER_2024
+
+
+def tq(M_gas, M_star, M_bh, R0_pc, eps_T=0.5, f_d=1.0, eps_rad=0.1):
+    """Torque supply in Msun/Gyr for masses in Msun and R0 in pc (the process function itself is CGS)."""
+    from ashvini.constants import Gyr_s, Msun_g, pc_cm
+    from ashvini.processes.black_holes import torque_supply_rate
+    m = lambda x: np.asarray(x, dtype=float) * Msun_g
+    return torque_supply_rate(m(M_gas), m(M_star), m(M_bh), R0_pc * pc_cm, eps_T, f_d, eps_rad) * (Gyr_s / Msun_g)
 
 
 def _run(n_sub=8, seed=1e5, **kw):
-    z = v2.uniform_time_grid(20.0, 5.0, 401, C)
+    z = cosm.uniform_time_grid(20.0, 5.0, 401, C)
     t = C.time_at_z(z)
-    return v2.run_reservoir_v2(1e12 * (t / t[-1]) ** 3, z, seed, cosmology=C, f_deliv=0.1, n_sub=n_sub, **kw)
+    return hzbh_model.run(1e12 * (t / t[-1]) ** 3, z, seed, cosmology=C, f_deliv=0.1, n_sub=n_sub, **kw)
 
 
 def test_default_feeding_is_unchanged():

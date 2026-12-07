@@ -1,5 +1,5 @@
 """
-Production ensemble for the REVISED Minimal Viable Model (ashvini.reservoir_stock_v2), one halo mass per invocation.
+Production ensemble for the REVISED Minimal Viable Model (paper_drivers.hzbh.model), one halo mass per invocation.
 
 Why this exists. The frozen production (gen_mvm_production.py) used (i) a halo-growth rate estimator that over-delivers baryons
 on merger trees, (ii) no dark matter in the nuclear enclosed mass, and (iii) two cosmologies for time and halo structure
@@ -98,7 +98,7 @@ def summarise_at_critical(v2, Mh, tz, Mc, kw, rate):
     kwr = dict(kw)
     if kw["inflow"] == "rate":
         kwr["halo_growth_rate"] = rate
-    o = v2.run_reservoir_v2(Mh, tz, np.where(np.isfinite(Mc), Mc, 1.0), **kwr)
+    o = hzbh_model.run(Mh, tz, np.where(np.isfinite(Mc), Mc, 1.0), **kwr)
     live = (Mh[:, :-1] > 0)
     def frac(flag):
         return (flag[:, 1:] & live).sum(axis=1) / np.maximum(live.sum(axis=1), 1)
@@ -118,22 +118,22 @@ def summarise_at_critical(v2, Mh, tz, Mc, kw, rate):
 
 def run_variant(v2, name, kw, hm, zz, args, fixed_seeds):
     from ashvini.paper_reservoir import grumpy_halo_growth_rate
-    cosmo = v2.PaperCosmology() if kw["cosmology"] == "paper" else None
+    cosmo = cosm.MENON_POWER_2024 if kw["cosmology"] == "paper" else None
     kw = dict(kw, cosmology=cosmo)
-    tz = v2.uniform_time_grid(25.0, 5.0, args.n_steps, cosmo)
-    Mh = v2.interpolate_tree_onto_grid_v2(hm, zz, tz, cosmo)
+    tz = cosm.uniform_time_grid(25.0, 5.0, args.n_steps, cosmo)
+    Mh = cosm.interpolate_tree_onto_grid(hm, zz, tz, cosmo)
     rate = grumpy_halo_growth_rate(hm, zz, tz) if kw["inflow"] == "rate" else None
     ck = dict(kw)
     if rate is not None:
         ck["halo_growth_rate"] = rate
     t0 = time.time()
-    Mc, never, above, F = v2.critical_seed_v2(Mh, tz, n_iter=40, return_F=True, **ck)
+    Mc, never, above, F = hzbh_seed.critical_seed(Mh, tz, n_iter=40, return_F=True, **ck)
     res = dict(variant=name, switches=dict(dm_nuclear=kw["dm_nuclear"], inflow=kw["inflow"], cosmology="paper" if cosmo else "planck18_tables", n_sub=kw.get("n_sub", 1)),
                Mcrit=Mc.tolist(), bracket_fail=int(never.sum() + above.sum()), max_abs_F=float(np.nanmax(np.abs(F))))
     summ, o = summarise_at_critical(v2, Mh, tz, Mc, kw, rate)
     res.update(summ)
     if name == FINAL_VARIANT and args.crossing_grid > 0:
-        rep = v2.single_crossing_report(Mh, tz, n_grid=args.crossing_grid, **ck)
+        rep = hzbh_seed.single_crossing_report(Mh, tz, n_grid=args.crossing_grid, **ck)
         res["single_crossing"] = dict(n_grid=args.crossing_grid, n_sign_changes=rep["n_sign_changes"].tolist(),
                                       trees_with_n_changes_ne_1=int((rep["n_sign_changes"] != 1).sum()),
                                       max_decrease_above_root_median=float(np.median(rep["max_decrease"])))
@@ -153,7 +153,7 @@ def run_variant(v2, name, kw, hm, zz, args, fixed_seeds):
                 kk = dict(kw, **ckw)
                 if rate is not None:
                     kk["halo_growth_rate"] = rate
-                r = v2.run_reservoir_v2(Mh, tz, np.full(Mh.shape[0], s), **kk)
+                r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], s), **kk)
                 res["fixed_seed"][cname][str(s)] = dict(ratio=(r["bh_mass"][:, -1] / r["stars_mass"][:, -1]).tolist(),
                                                         G=(r["bh_mass"][:, -1] / s).tolist(), Mstar=r["stars_mass"][:, -1].tolist(),
                                                         nuc_star_fraction=(r["stars_nuc"][:, -1] / np.maximum(r["stars_mass"][:, -1], 1e-300)).tolist(),
@@ -185,7 +185,8 @@ def main():
     idx = args.mass_index
     M0 = MASSES[idx]
 
-    from ashvini import reservoir_stock_v2 as v2
+    from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+    from ashvini import cosmology as cosm
     t0 = time.time()
     if args.trees_from:
         d = np.load(args.trees_from)
@@ -212,7 +213,7 @@ def main():
     meta = dict(date=datetime.datetime.now().isoformat(timespec="seconds"), M0=M0, mass_index=idx, n_trees=int(hm.shape[0]),
                 n_steps=args.n_steps, dz=args.dz, m_res=args.m_res, tree_algorithm=args.tree_algorithm,
                 target_nupper=args.target_nupper, z_seed=25.0, z_anchor=5.0, f_bh=0.5,
-                frozen_module_sha256=sha(frozen_mod.__file__), v2_module_sha256=sha(v2.__file__), script_sha256=sha(__file__),
+                frozen_module_sha256=sha(frozen_mod.__file__), v2_module_sha256=sha(hzbh_model.__file__), script_sha256=sha(__file__),
                 ashvini_git=git_state(HERE.parents[1]), foraois_git=git_state(FORAOIS_ROOT), variants={k: VARIANTS[k] for k in results},
                 configs=CONFIGS, fixed_seeds=FIXED_SEEDS, trees_file=None if args.trees_from else f"trees_M{idx:02d}.npz",
                 total_seconds=time.time() - t0)

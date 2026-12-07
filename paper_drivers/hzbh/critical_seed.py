@@ -2,26 +2,29 @@
 The critical seed: the smallest black hole seed mass that, by the end of the run, has grown to a fraction f_BH of the stellar
 mass of its host.
 
-The target is F(M_seed) = M_BH / (f_BH M_star) - 1 at the last grid node. The root is found by bisection in ln M_seed. F is
-assumed to cross zero once; ``single_crossing_report`` tests that on a grid of seeds.
+The target is F(M_seed) = M_BH / (f_BH M_star) - 1 at the last grid node. The root is found by bisection in ln M_seed, with
+the model of ``paper_drivers.hzbh.model`` run on every halo at each trial seed. F is assumed to cross zero once;
+``single_crossing_report`` tests that on a grid of seeds.
+
+Both functions take the keywords of ``model.run`` (``PARAMETERS`` names, and ``halo_growth_rate`` for inflow='rate').
 """
 import numpy as np
 
-from ..paper_reservoir import F_B_FIDUCIAL
-from ..paper_reservoir_params import PAPER_PARAMS
-from .config import ReservoirConfig
+from ashvini.paper_reservoir import F_B_FIDUCIAL
+from ashvini.paper_reservoir_params import PAPER_PARAMS
+
 from .model import run
 
 
 def target_residual(result, f_bh):
-    """F = M_BH(z=5) / (f_BH M_star,tot(z=5)) - 1, per halo."""
+    """F = M_BH(final) / (f_BH M_star,tot(final)) - 1, per halo."""
     return result["bh_mass"][:, -1] / (f_bh * result["stars_mass"][:, -1]) - 1.0
 
 
-def critical_seed(halo_mass, redshift, cfg: ReservoirConfig | None = None, f_bh=PAPER_PARAMS.f_bh, seed_mass_lo=1e-2,
-                  seed_mass_hi=None, n_iter=40, return_F=False, halo_growth_rate=None):
+def critical_seed(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, seed_mass_lo=1e-2, seed_mass_hi=None, n_iter=40,
+                  return_F=False, **model_kwargs):
     """
-    M_seed,crit by bisection in ln M_seed on F at the last grid point. The bracket is from ``seed_mass_lo`` to
+    M_seed,crit by bisection in ln M_seed on F at the last grid point. The bracket runs from ``seed_mass_lo`` to
     ``seed_mass_hi`` (default 2 f_BH f_b M_halo,final, the seed that would be the whole target alone).
     Returns (M_seed_crit, never_reaches_target, already_above_at_lo), plus F at the solution if ``return_F``.
     """
@@ -31,7 +34,7 @@ def critical_seed(halo_mass, redshift, cfg: ReservoirConfig | None = None, f_bh=
     hi = (2.0 * f_bh * F_B_FIDUCIAL * halo_mass[:, -1]) if seed_mass_hi is None else np.full(N, float(seed_mass_hi))
 
     def F(seed):
-        return target_residual(run(halo_mass, redshift, seed, cfg, halo_growth_rate), f_bh)
+        return target_residual(run(halo_mass, redshift, seed, **model_kwargs), f_bh)
 
     above, never = F(lo) > 0.0, F(hi) < 0.0
     for _ in range(n_iter):
@@ -45,8 +48,7 @@ def critical_seed(halo_mass, redshift, cfg: ReservoirConfig | None = None, f_bh=
     return M, never, above
 
 
-def single_crossing_report(halo_mass, redshift, cfg: ReservoirConfig | None = None, f_bh=PAPER_PARAMS.f_bh, n_grid=33,
-                           seed_mass_lo=1e-2, halo_growth_rate=None):
+def single_crossing_report(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, n_grid=33, seed_mass_lo=1e-2, **model_kwargs):
     """
     Test, for every tree, that F(M_seed) crosses zero exactly once, on a log-spaced seed grid between the bisection bracket
     limits. Returns per-tree arrays: n_sign_changes (the quantity that matters for the bisection), max_decrease (largest fall
@@ -62,7 +64,7 @@ def single_crossing_report(halo_mass, redshift, cfg: ReservoirConfig | None = No
     seeds = np.exp(np.log(seed_mass_lo) + frac[None, :] * (np.log(hi) - np.log(seed_mass_lo))[:, None])
     Fm = np.empty((N, n_grid))
     for i in range(n_grid):
-        Fm[:, i] = target_residual(run(halo_mass, redshift, seeds[:, i], cfg, halo_growth_rate), f_bh)
+        Fm[:, i] = target_residual(run(halo_mass, redshift, seeds[:, i], **model_kwargs), f_bh)
     sign = np.sign(Fm)
     n_changes = (sign[:, 1:] != sign[:, :-1]).sum(axis=1)
     max_decrease = np.maximum(0.0, (Fm[:, :-1] - Fm[:, 1:])).max(axis=1)

@@ -61,8 +61,8 @@ RANGES = [
 def metrics(v2, Mh, tz, kw, n_iter):
     kw = dict(kw)
     f_bh = kw.pop("_f_bh", 0.5)
-    Mc, never, above = v2.critical_seed_v2(Mh, tz, f_bh=f_bh, n_iter=n_iter, **kw)
-    r = v2.run_reservoir_v2(Mh, tz, np.full(Mh.shape[0], 1e3), **kw)
+    Mc, never, above = hzbh_seed.critical_seed(Mh, tz, f_bh=f_bh, n_iter=n_iter, **kw)
+    r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], 1e3), **kw)
     return Mc, r["bh_mass"][:, -1] / 1e3, int(never.sum() + above.sum())
 
 
@@ -84,12 +84,13 @@ def main():
     a = ap.parse_args()
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
-    from ashvini import reservoir_stock_v2 as v2
+    from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+    from ashvini import cosmology as cosm
 
     d = np.load(a.trees_from)
-    cosmo = v2.PaperCosmology()
-    tz = v2.uniform_time_grid(25.0, 5.0, a.n_steps, cosmo)
-    Mh = v2.interpolate_tree_onto_grid_v2(d["hm"], d["zz"], tz, cosmo)[:a.n_trees]
+    cosmo = cosm.MENON_POWER_2024
+    tz = cosm.uniform_time_grid(25.0, 5.0, a.n_steps, cosmo)
+    Mh = cosm.interpolate_tree_onto_grid(d["hm"], d["zz"], tz, cosmo)[:a.n_trees]
     base = dict(dm_nuclear=True, inflow="conservative", cosmology=cosmo, n_sub=a.n_sub)
     only = {s.strip() for s in a.only.split(",") if s.strip()}
     t0 = time.time()
@@ -119,7 +120,7 @@ def main():
             kw.update(mod)
             Mc, G, fail = metrics(v2, Mh, tz, kw, a.n_iter)
             with np.errstate(all="ignore"):
-                row[side] = dict(setting={k: (v if not isinstance(v, v2.PaperCosmology) else "paper") for k, v in mod.items()},
+                row[side] = dict(setting={k: (v if not v is cosm.MENON_POWER_2024 else "paper") for k, v in mod.items()},
                                  Mcrit=med(Mc), G=med(G), bracket_fail=fail,
                                  dlog_Mcrit=float(np.log10(med(Mc) / res["baseline"]["Mcrit"])),
                                  dlog_G=float(np.log10(med(G) / res["baseline"]["G"])))

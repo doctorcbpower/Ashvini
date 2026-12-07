@@ -16,6 +16,10 @@ The physics is in `ashvini/processes/`, one module per process, as pure function
 
 The order matters: the winds of a step are driven by the stars and black hole growth that the step achieved, so they come after the consumption, and every demand on a reservoir is met from its stock at the start of the sub-step.
 
+## Hot halo reservoir
+
+With `hot_reservoir=None` (the default, the reproduced model) the cold-mode factor multiplies the inflow and the share that is not cold never arrives. With `hot_reservoir='fraction'` or `'cooling_time'` the whole inflow arrives on the halo: the cold fraction (the `'step'` form in halo mass) goes straight to the galaxy, the remainder is stored as hot gas (`gas_hot`), and the hot gas reaches the galaxy by cooling, `M_hot (1 - exp(-dt/t))` per step (`processes.cooling.cooled_mass`). `'fraction'` uses t = t_dyn / `eta_cool` with t_dyn = R_vir / V_vir; `'cooling_time'` uses t = max(t_cool, t_dyn), with t_cool the thermal energy over the cooling rate of uniform gas at T_vir (`hot_gas_cooling_time`, using the rough CIE fit of `hot_halo_correa18` and the metallicity `Z_hot`). Hot gas takes part in the baryon budget and is not removed by the winds. It changes the results, so it is a separate configuration.
+
 ## Units
 
 The model works in CGS: masses in g, times in s, lengths in cm, rates in g/s and 1/s, velocities in cm/s. The inputs of a run

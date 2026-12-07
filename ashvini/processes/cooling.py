@@ -7,7 +7,8 @@ off. The gas stays in its reservoirs and is used once the threshold is passed.
 """
 import numpy as np
 
-from ..constants import Msun_g, m_p, k_B
+from ..constants import Msun_g, m_p, m_H, k_B
+from ..hot_halo_correa18 import MU_HOT, X_H, cooling_function_cie
 from .halo_structure import virial_radius_velocity
 
 def cooling_halo_mass_threshold(halo_mass, z, cosmology, *, T_vir_K=None, mass=None, reionised_below_z=None, T_vir_reionised_K=1.0e4, mu=1.22):
@@ -27,3 +28,47 @@ def cooling_halo_mass_threshold(halo_mass, z, cosmology, *, T_vir_K=None, mass=N
     if reionised_below_z is not None and z < reionised_below_z:
         ok = ok & (T_vir >= T_vir_reionised_K)
     return np.where(ok & (halo_mass > 0), 1.0, 0.0)
+
+
+def hot_gas_cooling_time(hot_gas_mass, R_vir, V_vir, Z_rel=0.1, cooling_function=cooling_function_cie):
+    """
+    Cooling time (s) of hot halo gas of mass ``hot_gas_mass`` (g) spread uniformly inside R_vir (cm), at the virial temperature
+    T_vir = mu m_p V_vir^2 / (2 k_B) of a halo with circular speed V_vir (cm/s):
+
+        t_cool = (3/2) k_B T_vir m_H^2 / (mu m_p X^2 rho_hot Lambda_N),    rho_hot = M_hot / (4 pi R_vir^3 / 3),
+
+    the thermal energy per unit volume over the cooling rate per unit volume n_H^2 Lambda_N, with n_H = X rho_hot / m_H. The
+    cooling function is in erg cm^3 s^-1 (default: the rough CIE fit of ``hot_halo_correa18``); Z_rel is the metallicity in
+    solar units. Returns infinity where there is no hot gas.
+    """
+    T_vir = MU_HOT * m_p * np.asarray(V_vir, dtype=float) ** 2 / (2.0 * k_B)
+    rho_hot = np.asarray(hot_gas_mass, dtype=float) / (4.0 * np.pi / 3.0 * np.asarray(R_vir, dtype=float) ** 3)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = 1.5 * k_B * T_vir * m_H ** 2 / (MU_HOT * m_p * X_H ** 2 * rho_hot * cooling_function(T_vir, Z_rel))
+    return np.where(rho_hot > 0.0, t, np.inf)
+
+
+def cooled_mass(hot_gas_mass, cooling_timescale, dt):
+    """
+    Hot gas (g) that cools in a step dt (s) when it cools on the timescale ``cooling_timescale`` (s):
+    M_hot (1 - exp(-dt / t)). It never exceeds the hot gas present, whatever the step.
+    """
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+        frac = -np.expm1(-dt / np.asarray(cooling_timescale, dtype=float))
+    return np.asarray(hot_gas_mass, dtype=float) * np.where(np.isfinite(frac), frac, 0.0)
+
+
+def hot_gas_cooling_timescale(mode, hot_gas_mass, R_vir, V_vir, eta_cool=1.0, Z_rel=0.1):
+    """
+    Timescale (s) on which the hot halo gas reaches the galaxy, two ways:
+
+    'fraction':      t = t_dyn / eta_cool,  t_dyn = R_vir / V_vir; a fixed fraction eta_cool of the hot gas per halo dynamical time.
+    'cooling_time':  t = max(t_cool, t_dyn) with ``hot_gas_cooling_time``: gas that can cool faster than it can fall in (cold
+                     flows' limit) arrives in a dynamical time, the rest as fast as it radiates.
+    """
+    t_dyn = np.asarray(R_vir, dtype=float) / np.asarray(V_vir, dtype=float)
+    if mode == "fraction":
+        return t_dyn / eta_cool
+    if mode == "cooling_time":
+        return np.maximum(hot_gas_cooling_time(hot_gas_mass, R_vir, V_vir, Z_rel), t_dyn)
+    raise ValueError("mode must be 'fraction' or 'cooling_time'")

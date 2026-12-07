@@ -13,7 +13,7 @@ recorded for the plots. Read ``run`` from top to bottom. One time step does, in 
                       (repeated ``n_sub`` times per step; once by default)
 
 and records the state at the end of the step. The winds of a step are driven by the stars and black hole growth of that step, so
-they come last. A hot-halo reservoir, or metals and dust, would be further calls in this loop.
+they come last. The hot halo reservoir (``hot_reservoir``) is part of step 1; metals and dust would be further calls in this loop.
 
 Units. Inputs and results are in Msun, Gyr and pc (halo masses, seed mass, times, rates in Msun/Gyr). Inside ``run`` everything
 is CGS, as in ``ashvini.processes``; the conversion is done once, at the top and at the bottom.
@@ -33,7 +33,7 @@ from ashvini.paper_reservoir_params import PAPER_PARAMS
 from ashvini.processes import accretion, angular_momentum as amom, black_holes as bh_proc, feedback
 from ashvini.processes import halo_structure as hs
 from ashvini.processes.budget import settle, sharing_factor
-from ashvini.processes.cooling import cooling_halo_mass_threshold
+from ashvini.processes.cooling import cooled_mass, cooling_halo_mass_threshold, hot_gas_cooling_timescale
 from ashvini.processes.free_fall import free_fall_time, inverse_free_fall_time
 from ashvini.processes.star_formation import star_formation_demand
 
@@ -56,6 +56,12 @@ PARAMETERS = dict(
     M_hot=M_HOT_FIDUCIAL,               # step: transition mass
     phi_coldhot=PHI_COLDHOT_FIDUCIAL,   # step: sharpness
     hot_halo_options=None,              # correa18: dict of keywords of hot_halo_correa18.zeta_correa18
+    # hot halo reservoir. None: the cold-mode factor above multiplies the inflow and the rest is lost (the reproduced model).
+    # 'fraction' or 'cooling_time': the share of the inflow that is not cold (1 - the 'step' cold fraction) is stored as hot gas
+    # and reaches the galaxy by cooling, a fixed fraction per dynamical time or on max(t_cool, t_dyn). Needs hot_halo='step'.
+    hot_reservoir=None,
+    eta_cool=1.0,                       # 'fraction': fraction of the hot gas that reaches the galaxy per halo dynamical time
+    Z_hot=0.1,                          # 'cooling_time': metallicity of the hot gas (solar units)
     # star formation
     epsilon_sf=PAPER_PARAMS.epsilon_sf,  # efficiency per free-fall time
     # black hole
@@ -94,6 +100,14 @@ def _check(p: dict) -> None:
         raise ValueError("inflow must be 'conservative' or 'rate'")
     if p["hot_halo"] not in ("step", "correa18"):
         raise ValueError("hot_halo must be 'step' or 'correa18'")
+    if p["hot_reservoir"] not in (None, "fraction", "cooling_time"):
+        raise ValueError("hot_reservoir must be None, 'fraction' or 'cooling_time'")
+    if p["hot_reservoir"] is not None and p["hot_halo"] != "step":
+        raise ValueError("a hot reservoir replaces the cold-mode factor, so it needs hot_halo='step' for the cold fraction")
+    if not p["eta_cool"] > 0.0:
+        raise ValueError("eta_cool must be positive")
+    if not p["Z_hot"] >= 0.0:
+        raise ValueError("Z_hot must be non-negative")
     if not 0.0 <= p["f_deliv"] <= 1.0:
         raise ValueError("f_deliv must lie in [0, 1]")
     if not p["eddington_factor"] > 0.0:
@@ -170,7 +184,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
 
     # ---- what the run keeps ----------------------------------------------------------------------------------------------
     names = ("bh", "gas_gal", "gas_nuc", "gas_un", "stars_gal", "stars_nuc", "mdot_in", "mdot_out", "mdot_out_sn", "A_bh",
-             "sfr_gal", "sfr_nuc", "t_ff_gal", "t_ff_nuc", "wind_demand", "wind_taken_agn", "wind_taken_sn", "transfer_nuc")
+             "sfr_gal", "sfr_nuc", "gas_hot", "mdot_cool", "t_ff_gal", "t_ff_nuc", "wind_demand", "wind_taken_agn", "wind_taken_sn", "transfer_nuc")
     H = {name: np.zeros((N, n)) for name in names}                         # history, one column per node
     limiter_nuc, limiter_gal, wind_cap = (np.zeros((N, n), dtype=bool) for _ in range(3))
     # memory of the gas that has arrived, one column per arrival step (the cohort); see processes.angular_momentum
@@ -192,7 +206,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
         # ---- the halo during this step ----------------------------------------------------------------------------------
         hm = M[:, k]
         has_halo = hm > 0
-        R_vir, _ = hs.virial_radius_velocity(np.where(has_halo, hm, Msun_g), z_mid, halo_cosmology)
+        R_vir, V_vir = hs.virial_radius_velocity(np.where(has_halo, hm, Msun_g), z_mid, halo_cosmology)
         R_gal = hs.galaxy_radius(R_vir, p["n_rd"], p["lam_median"])
         M_dm_gal = hs.nfw_dark_matter_mass(hm, R_gal / R_vir, p["c_nfw"], f_b)               # NFW dark matter inside R_gal
         M_dm_nuc = hs.nfw_dark_matter_mass(hm, R_nuc / R_vir, p["c_nfw"], f_b) if p["dm_nuclear"] else 0.0
@@ -217,13 +231,28 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
         growth_rate, gained, clipped = accretion.halo_growth_this_step(hm, M[:, j], dt, p["inflow"], tabulated)
         halo_gain += gained
         halo_clipped += clipped
-        zeta_cold = accretion.cold_mode_fraction(
-            hm, growth_rate, z_mid, hot_halo=p["hot_halo"], M_hot=p["M_hot"], phi_coldhot=p["phi_coldhot"],
-            correa18_options=p["hot_halo_options"], cosmology=halo_cosmology)
-        inflow_rate = accretion.baryon_inflow_rate(hm, growth_rate, z_mid, f_b, zeta_cold)
+        if p["hot_reservoir"] is None:
+            # the cold-mode factor multiplies the inflow; what is not cold never arrives
+            zeta_cold = accretion.cold_mode_fraction(
+                hm, growth_rate, z_mid, hot_halo=p["hot_halo"], M_hot=p["M_hot"], phi_coldhot=p["phi_coldhot"],
+                correa18_options=p["hot_halo_options"], cosmology=halo_cosmology)
+            inflow_rate = accretion.baryon_inflow_rate(hm, growth_rate, z_mid, f_b, zeta_cold)
+            fresh = inflow_rate * dt                                       # baryons that reach the galaxy this step (g)
+        else:
+            # all the baryons that arrive on the halo; the cold fraction goes straight to the galaxy, the rest is stored as
+            # hot gas, and the gas that was already hot cools on its timescale (from the state at the start of the step)
+            inflow_rate = accretion.baryon_inflow_rate(hm, growth_rate, z_mid, f_b, 1.0)
+            f_cold = accretion.cold_mode_fraction(
+                hm, growth_rate, z_mid, hot_halo="step", M_hot=p["M_hot"], phi_coldhot=p["phi_coldhot"],
+                correa18_options=None, cosmology=halo_cosmology)
+            hot0 = H["gas_hot"][:, k]
+            t_reach = hot_gas_cooling_timescale(p["hot_reservoir"], hot0, R_vir, V_vir, p["eta_cool"], p["Z_hot"])
+            cooled = cooled_mass(hot0, t_reach, dt)
+            H["gas_hot"][:, j] = hot0 + inflow_rate * dt * (1.0 - f_cold) - cooled
+            H["mdot_cool"][:, j] = cooled / dt
+            fresh = inflow_rate * dt * f_cold + cooled
         H["mdot_in"][:, j] = inflow_rate
-        fresh = inflow_rate * dt                                           # baryons delivered this step (g)
-        cum_in += fresh
+        cum_in += inflow_rate * dt
 
         # ---- 2. capture in the galaxy -----------------------------------------------------------------------------------
         # The cohort that arrived this step: the fraction with j below the galaxy threshold is captured, the rest stays in the
@@ -336,7 +365,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     rate = lambda x: x * (Gyr_s / Msun_g)
     time = lambda x: x / Gyr_s
     # baryons: what is in the reservoirs plus what was expelled must equal what arrived
-    baryon_now = (H["gas_gal"][:, -1] + H["gas_nuc"][:, -1] + H["gas_un"][:, -1] + H["stars_gal"][:, -1]
+    baryon_now = (H["gas_gal"][:, -1] + H["gas_nuc"][:, -1] + H["gas_un"][:, -1] + H["gas_hot"][:, -1] + H["stars_gal"][:, -1]
                   + H["stars_nuc"][:, -1] + (H["bh"][:, -1] - seed) + cum_out)
     residual = (baryon_now - cum_in) / np.maximum(cum_in, Msun_g)
     resolved = halo_msun > 0
@@ -350,7 +379,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     return dict(
         transfer_nuc=mass(H["transfer_nuc"]), bh_to_host_baryons=bh_to_host, seed_over_host_baryons_at_formation=seed_at_formation,
         z_first_resolved=np.where(formed, z[first], np.nan),
-        bh_mass=mass(H["bh"]), gas_gal=mass(H["gas_gal"]), gas_nuc=mass(H["gas_nuc"]), gas_unavailable=mass(H["gas_un"]),
+        bh_mass=mass(H["bh"]), gas_gal=mass(H["gas_gal"]), gas_nuc=mass(H["gas_nuc"]), gas_unavailable=mass(H["gas_un"]), gas_hot=mass(H["gas_hot"]), mdot_cool=rate(H["mdot_cool"]),
         stars_gal=mass(H["stars_gal"]), stars_nuc=mass(H["stars_nuc"]),
         gas_mass=mass(H["gas_gal"] + H["gas_nuc"]), stars_mass=mass(H["stars_gal"] + H["stars_nuc"]),
         halo_mass=halo_msun, cosmic_time=t_gyr, redshift=z,

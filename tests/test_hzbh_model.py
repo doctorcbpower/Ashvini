@@ -68,3 +68,52 @@ def test_rate_inflow_needs_a_rate(halos):
     z, M = halos
     with pytest.raises(ValueError):
         model.run(M[:1], z, 1e4, inflow="rate")
+
+
+# ---- the hot halo reservoir -------------------------------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def massive_halo():
+    z = uniform_time_grid(25.0, 5.0, 301, MENON_POWER_2024)
+    t = MENON_POWER_2024.time_at_z(z)
+    return z, (3e12 * (t / t[-1]) ** 6)[None, :]
+
+
+@pytest.mark.parametrize("mode", ["fraction", "cooling_time"])
+@pytest.mark.parametrize("n_sub", [1, 4])
+def test_hot_reservoir_conserves_baryons_and_stores_gas(massive_halo, mode, n_sub):
+    z, M = massive_halo
+    out = model.run(M, z, 1e5, hot_reservoir=mode, n_sub=n_sub)
+    assert np.all(np.abs(out["baryon_residual"]) < 1e-9)
+    assert np.all(out["gas_hot"] >= 0.0)
+    assert out["gas_hot"].max() > 0.0 and out["mdot_cool"].max() > 0.0
+
+
+def test_hot_reservoir_off_stores_nothing(massive_halo):
+    z, M = massive_halo
+    out = model.run(M, z, 1e5)
+    assert np.all(out["gas_hot"] == 0.0) and np.all(out["mdot_cool"] == 0.0)
+
+
+def test_slow_cooling_holds_more_gas_in_the_hot_halo(massive_halo):
+    z, M = massive_halo
+    quick = model.run(M, z, 1e5, hot_reservoir="fraction", eta_cool=10.0)
+    slow = model.run(M, z, 1e5, hot_reservoir="fraction", eta_cool=0.1)
+    assert slow["gas_hot"][0, -1] > quick["gas_hot"][0, -1]
+    assert slow["stars_mass"][0, -1] < quick["stars_mass"][0, -1]
+
+
+def test_cooling_time_scales_as_expected():
+    from ashvini.constants import Msun_g
+    from ashvini.processes import cooling, halo_structure
+    R, V = halo_structure.virial_radius_velocity(1e11 * Msun_g, 6.0, MENON_POWER_2024)
+    t1 = cooling.hot_gas_cooling_time(1e9 * Msun_g, R, V)
+    t2 = cooling.hot_gas_cooling_time(2e9 * Msun_g, R, V)
+    assert np.isclose(t1 / t2, 2.0, rtol=1e-12)            # t_cool is inversely proportional to the density
+    assert np.isinf(cooling.hot_gas_cooling_time(0.0, R, V))
+    assert np.all(cooling.cooled_mass(1.0, 1e-30, 1e9) <= 1.0) and cooling.cooled_mass(1.0, np.inf, 1.0) == 0.0
+
+
+def test_hot_reservoir_needs_the_step_cold_fraction(halos):
+    z, M = halos
+    with pytest.raises(ValueError):
+        model.run(M[:1], z, 1e4, hot_reservoir="fraction", hot_halo="correa18")

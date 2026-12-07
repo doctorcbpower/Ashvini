@@ -15,7 +15,7 @@ import pytest
 from ashvini import reservoir_stock as frozen, utils
 from ashvini.paper_reservoir import grumpy_halo_growth_rate, interpolate_tree_onto_grid
 from ashvini.utils import time_at_z, z_at_time
-from paper_drivers.hzbh.ensemble import run_critical_seed
+from paper_drivers.hzbh.run import run_critical_seed
 from paper_drivers.hzbh.manifest import Run
 from paper_drivers.hzbh.runspec import RunSpec
 from paper_drivers.hzbh.trees import load_trees, tree_key

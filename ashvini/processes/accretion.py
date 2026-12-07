@@ -1,0 +1,45 @@
+"""
+Baryon inflow onto the halo.
+
+The halo brings in baryons at the cosmic fraction, reduced by two factors,
+
+    Mdot_in = zeta_UV(z, M_halo) zeta_cold(M_halo, ...) f_b Mdot_halo.
+
+zeta_UV is the Okamoto et al. (2008) step: haloes below a filtering mass cannot hold on to photoheated gas after reionisation.
+zeta_cold is the fraction of the inflow that reaches the galaxy cold rather than being shocked in a hot halo. Two forms are
+available: a step in halo mass at M_hot, or the Correa et al. (2018) fraction f_cold + f_hot r_cool / R_200.
+
+Mdot_halo is either the tabulated growth rate ('rate') or the mass the halo actually gains on the integration grid
+('conservative'), which makes the cumulative inflow equal f_b times the mass gained, times the suppression, by construction.
+"""
+import numpy as np
+
+from ..hot_halo_correa18 import zeta_correa18
+from ..paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only, virial_radius_velocity
+
+
+def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_rate=None):
+    """
+    Halo growth rate (Msun/Gyr) for one step, with the mass gained and the mass lost on the grid.
+
+    'conservative': the gain is max(M_next - M_now, 0) and the rate is that over dt; a loss of halo mass is counted, not
+    delivered as negative inflow. 'rate': the tabulated rate is used and gain and loss are not tracked (returned as zero).
+    """
+    if scheme == "rate":
+        zeros = np.zeros_like(halo_mass_now)
+        return tabulated_rate, zeros, zeros
+    dM = halo_mass_next - halo_mass_now
+    return np.maximum(dM, 0.0) / dt, np.maximum(dM, 0.0), np.maximum(-dM, 0.0)
+
+
+def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldhot, correa18_options, om, ol, H0):
+    """Fraction of the inflow that arrives cold: the step in halo mass ('step') or the Correa et al. 2018 form ('correa18')."""
+    if hot_halo == "step":
+        return cold_hot_mode_suppression(halo_mass, M_hot=M_hot, phi=phi_coldhot)
+    R_cm, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, 1.0), z, om, ol, H0)
+    return zeta_correa18(halo_mass, growth_rate, R_cm, V_cms, z=z, **(correa18_options or {}))
+
+
+def baryon_inflow_rate(halo_mass, growth_rate, z, f_b, zeta_cold):
+    """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (Msun/Gyr)."""
+    return uv_suppression_mass_only(np.full(halo_mass.shape[0], z), halo_mass) * zeta_cold * f_b * growth_rate

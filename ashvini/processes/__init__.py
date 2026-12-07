@@ -1,6 +1,11 @@
 """
 Physical processes of the reservoir model, one module per process.
 
+Units. Every function here works in CGS: masses in g, times in s, lengths in cm, rates in g/s and 1/s, velocities in cm/s.
+The conversion to and from solar masses, Gyr and parsecs happens once, where a run starts (``reservoir.world``) and where its
+results are returned (``reservoir.model``). A few functions still wrap older helpers that work in Msun and Gyr; each does the
+conversion visibly at the call and says so.
+
 Every function here is a pure function of arrays: it reads its arguments, returns new arrays and keeps no state of its own.
 The equation each one implements is in its docstring. How the processes are ordered within a step, and which reservoir each
 one draws from, is decided in ``ashvini.reservoir`` and not here, so a process can be read, tested and replaced on its own.

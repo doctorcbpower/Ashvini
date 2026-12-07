@@ -7,7 +7,7 @@ off. The gas stays in its reservoirs and is used once the threshold is passed.
 """
 import numpy as np
 
-from ..constants import m_p, k_B
+from ..constants import Msun_g, m_p, k_B
 from .halo_structure import virial_radius_velocity
 
 def cooling_halo_mass_threshold(halo_mass, z, cosmology, *, T_vir_K=None, mass=None, reionised_below_z=None, T_vir_reionised_K=1.0e4, mu=1.22):
@@ -16,7 +16,7 @@ def cooling_halo_mass_threshold(halo_mass, z, cosmology, *, T_vir_K=None, mass=N
     ``mass`` is given, when M_halo >= mass (which replaces the temperature condition). Below ``reionised_below_z`` the further
     condition T_vir >= T_vir_reionised_K applies. Unformed haloes never cool.
     """
-    _, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, 1.0), z, cosmology)
+    _, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, Msun_g), z, cosmology)
     T_vir = mu * m_p * V_cms ** 2 / (2.0 * k_B)
     if mass is not None:
         ok = halo_mass >= mass

@@ -1,21 +1,21 @@
 """Halo structure: the dark matter inside a radius, and the radius that bounds the galaxy."""
 import numpy as np
 
-from ..constants import G, Msun_g
+from ..constants import G
 from ..paper_reservoir_params import PAPER_PARAMS
 
 __all__ = ["virial_radius_velocity", "nfw_dark_matter_mass", "galaxy_radius"]
 
 
-def virial_radius_velocity(halo_mass, z, cosmology, delta_vir=PAPER_PARAMS.delta_vir):
+def virial_radius_velocity(halo_mass_g, z, cosmology, delta_vir=PAPER_PARAMS.delta_vir):
     """
-    R_vir (cm) and V_vir (cm/s) of a halo of mass ``halo_mass`` (Msun) at redshift z, from
+    R_vir (cm) and V_vir (cm/s) of a halo of mass ``halo_mass_g`` (g) at redshift z, from
 
         M = (4 pi / 3) delta_vir rho_crit(z) R_vir^3,     V_vir = sqrt(G M / R_vir),
 
     with delta_vir = 200 times the critical density of ``cosmology`` (see ashvini.cosmology).
     """
-    M_g = np.asarray(halo_mass, dtype=float) * Msun_g
+    M_g = np.asarray(halo_mass_g, dtype=float)
     R_vir_cm = (3.0 * M_g / (4.0 * np.pi * delta_vir * cosmology.rho_crit_cgs(z))) ** (1.0 / 3.0)
     return R_vir_cm, np.sqrt(G * M_g / R_vir_cm)
 

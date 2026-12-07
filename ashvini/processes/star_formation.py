@@ -4,7 +4,7 @@ import numpy as np
 
 def star_formation_demand(gas, t_ff, epsilon, dt):
     """
-    Mass a reservoir would turn into stars in a time dt,
+    Mass a reservoir would turn into stars in a time dt (any consistent units, e.g. g, s),
 
         epsilon_sf M_gas dt / t_ff,
 

@@ -14,6 +14,7 @@ Mdot_halo is either the tabulated growth rate ('rate') or the mass the halo actu
 """
 import numpy as np
 
+from ..constants import Gyr_s, Msun_g
 from ..hot_halo_correa18 import zeta_correa18
 from ..paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only
 from .halo_structure import virial_radius_velocity
@@ -21,7 +22,7 @@ from .halo_structure import virial_radius_velocity
 
 def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_rate=None):
     """
-    Halo growth rate (Msun/Gyr) for one step, with the mass gained and the mass lost on the grid.
+    Halo growth rate (g/s) for one step, with the mass gained and the mass lost on the grid.
 
     'conservative': the gain is max(M_next - M_now, 0) and the rate is that over dt; a loss of halo mass is counted, not
     delivered as negative inflow. 'rate': the tabulated rate is used and gain and loss are not tracked (returned as zero).
@@ -36,11 +37,12 @@ def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_r
 def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldhot, correa18_options, cosmology):
     """Fraction of the inflow that arrives cold: the step in halo mass ('step') or the Correa et al. 2018 form ('correa18')."""
     if hot_halo == "step":
-        return cold_hot_mode_suppression(halo_mass, M_hot=M_hot, phi=phi_coldhot)
-    R_cm, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, 1.0), z, cosmology)
-    return zeta_correa18(halo_mass, growth_rate, R_cm, V_cms, z=z, **(correa18_options or {}))
+        return cold_hot_mode_suppression(halo_mass / Msun_g, M_hot=M_hot, phi=phi_coldhot)      # the step is in Msun
+    R_cm, V_cms = virial_radius_velocity(np.where(halo_mass > 0, halo_mass, Msun_g), z, cosmology)
+    # zeta_correa18 works in Msun and Msun/Gyr
+    return zeta_correa18(halo_mass / Msun_g, growth_rate * Gyr_s / Msun_g, R_cm, V_cms, z=z, **(correa18_options or {}))
 
 
 def baryon_inflow_rate(halo_mass, growth_rate, z, f_b, zeta_cold):
-    """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (Msun/Gyr)."""
-    return uv_suppression_mass_only(np.full(halo_mass.shape[0], z), halo_mass) * zeta_cold * f_b * growth_rate
+    """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (g/s)."""
+    return uv_suppression_mass_only(np.full(halo_mass.shape[0], z), halo_mass / Msun_g) * zeta_cold * f_b * growth_rate

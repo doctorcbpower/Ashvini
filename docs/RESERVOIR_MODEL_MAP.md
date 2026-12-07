@@ -16,6 +16,17 @@ The model is in two packages. `ashvini/processes/` holds the physics, one module
 
 The order matters: the winds of a step are driven by the stars and black hole growth that the step achieved, so they come after the consumption, and every demand on a reservoir is met from its stock at the start of the sub-step.
 
+## Units
+
+The model works in CGS: masses in g, times in s, lengths in cm, rates in g/s and 1/s, velocities in cm/s. The inputs of a run
+(halo masses in Msun, cosmic time in Gyr, `R_nuc_pc` in parsecs, the seed mass in Msun) are converted once in
+`reservoir/world.py`, and the results are converted back in `reservoir/model.py` (`_summary`), so what `run` and
+`run_reservoir_v2` return is in Msun, Gyr, Msun/Gyr and 1/Gyr as it has always been. The conversion factors are named in
+`constants.py` (`Msun_g`, `Gyr_s`, `yr_s`, `pc_cm`, `Mpc_cm`). The torque-feeding fit is written in solar masses, so it converts
+inside `black_holes.torque_supply_rate` and says so; `accretion` and `feedback` convert at the calls to the older helpers
+(`uv_suppression_mass_only`, `zeta_correa18`, `mass_loading_factor`, `velocity_dispersion`) that still take Msun.
+The new model agrees with the old Msun and Gyr loop to round-off (black hole and stellar masses to better than 1e-12), not bit for bit.
+
 ## Settings
 
 Every switch and parameter is a field of `reservoir.config.ReservoirConfig`, grouped as `structure`, `accretion`, `star_formation`, `black_hole`, `feedback`, `cooling` and `numerics`. `ReservoirConfig.from_kwargs(...)` takes the flat names that `run_reservoir_v2` has always taken. `reservoir_stock_v2.run_reservoir_v2` is a thin wrapper over `reservoir.run` with the same signature, defaults and returned dictionary, so scripts and run specifications are unchanged.

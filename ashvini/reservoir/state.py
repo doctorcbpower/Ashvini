@@ -1,7 +1,7 @@
 """
 What the model keeps: the record of the run, and the memory of the gas that has arrived.
 
-Reservoirs in the model (all in Msun, one value per halo)
+Reservoirs in the model (all in g, one value per halo; the model works in CGS and ``run`` converts the results)
     gas_gal      gas captured by the galaxy, outside the nucleus
     gas_nuc      gas in the nucleus (inside R_nuc)
     gas_un       gas that arrived but has too much angular momentum to be captured (it stays in the halo)
@@ -55,7 +55,7 @@ class Cohorts:
 
 
 class Totals:
-    """Running totals over the whole run, per halo (Msun)."""
+    """Running totals over the whole run, per halo (g)."""
 
     def __init__(self, n_halos: int):
         self.inflow = np.zeros(n_halos)          # baryons delivered to the halo

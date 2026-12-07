@@ -8,6 +8,7 @@ once per sub-step and the old once per step, which changes the last bit of some 
 import inspect
 
 import numpy as np
+from ashvini.constants import Msun_g
 from ashvini.cosmology import MENON_POWER_2024
 import pytest
 
@@ -70,22 +71,25 @@ def _compare(a, b, exact, rtol=0.0):
         elif key == "baryon_residual":
             assert np.allclose(x, y, rtol=0, atol=1e-12), key       # a round-off quantity, compared absolutely
         else:
-            assert np.allclose(x, y, rtol=rtol, atol=rtol * max(np.nanmax(np.abs(x)), 1e-300), equal_nan=True), key
+            # round-off in a nearly emptied reservoir is small compared with the baryons that went through the run
+            atol = max(rtol * np.nanmax(np.abs(x)) if np.isfinite(x).any() else 0.0, 1e-12 * float(np.max(a["cum_in"])))
+            assert np.allclose(x, y, rtol=rtol, atol=atol, equal_nan=True), key
 
 
 @pytest.mark.parametrize("seed", [1e3, 3e6])
 @pytest.mark.parametrize("name", list(CONFIGS))
-def test_new_model_equals_original_loop_exactly(halo_sets, name, seed):
+def test_new_model_equals_original_loop(halo_sets, name, seed):
     kw = CONFIGS[name]
     z, M, rate = halo_sets["planck" if kw.get("cosmology", "paper") is None else "paper"]
     original = old.run_reservoir_v2(M, z, seed, halo_growth_rate=rate, **kw)
     new = run(M, z, seed, ReservoirConfig.from_kwargs(**kw), halo_growth_rate=rate)
-    _compare(original, new, exact=True)
+    _compare(original, new, exact=False, rtol=1e-9)    # the new model works in CGS, the old loop in Msun and Gyr: equal to round-off
 
 
 @pytest.mark.parametrize("name", list(SUBSTEPPED))
 def test_substepped_model_equals_original_loop(halo_sets, name):
     kw, rtol = SUBSTEPPED[name]
+    rtol = max(rtol, 1e-9)
     z, M, _ = halo_sets["paper"]
     original = old.run_reservoir_v2(M, z, 1e4, **kw)
     new = run(M, z, 1e4, ReservoirConfig.from_kwargs(**kw))
@@ -104,7 +108,7 @@ def test_wrapper_critical_seed_equals_original(halo_sets):
     new = v2.critical_seed_v2(M, z, n_iter=12)
     original = old.critical_seed_v2(M, z, n_iter=12)
     for a, b in zip(new, original):
-        assert np.array_equal(a, b, equal_nan=True)
+        assert np.allclose(a, b, rtol=1e-6, equal_nan=True)     # the bisection follows the model, which now differs at round-off
 
 
 def test_baryons_are_conserved(halo_sets):
@@ -120,12 +124,14 @@ def test_processes_equal_frozen_functions():
     A = 10 ** rng.uniform(0, 9, 50)
     assert np.array_equal(black_holes.strict_eddington_step(M0, A, 19.9, 0.01), frozen.strict_eddington_step(M0, A, 19.9, 0.01))
     hm = 10 ** rng.uniform(7, 11, 50)
-    assert np.array_equal(angular_momentum.median_specific_angular_momentum(hm, 8.0, MENON_POWER_2024), frozen.median_specific_angular_momentum(hm, 8.0))
+    # the processes take grams, the frozen functions solar masses
+    hm_g = hm * Msun_g
+    assert np.array_equal(angular_momentum.median_specific_angular_momentum(hm_g, 8.0, MENON_POWER_2024), frozen.median_specific_angular_momentum(hm, 8.0))
     assert np.array_equal(halo_structure.nfw_dark_matter_mass(hm, 0.01), frozen.nfw_dark_matter_mass(hm, 0.01))
     enc = 10 ** rng.uniform(3, 9, 50)
-    assert np.array_equal(angular_momentum.ln_jthresh(enc, 3e20), frozen.ln_jthresh(enc, 3e20))
+    assert np.array_equal(angular_momentum.ln_jthresh(enc * Msun_g, 3e20), frozen.ln_jthresh(enc, 3e20))
     assert np.array_equal(star_formation.star_formation_demand(enc, 0.01, 0.015, 0.002), frozen.star_formation_demand(enc, 0.01, 0.015, 0.002))
-    assert np.array_equal(feedback.momentum_agn_wind_rate(A, hm, 8.0, 0.1), frozen.momentum_agn_wind_rate(A, hm, 8.0, 0.1))
+    assert np.allclose(feedback.momentum_agn_wind_rate(A, hm_g, 8.0, 0.1), frozen.momentum_agn_wind_rate(A, hm, 8.0, 0.1), rtol=1e-13, atol=0)
 
 
 def test_nuclear_transfer_equals_frozen():
@@ -169,3 +175,24 @@ def test_invalid_settings_are_refused(bad):
 def test_unknown_setting_is_refused():
     with pytest.raises(TypeError):
         ReservoirConfig.from_kwargs(not_a_setting=1)
+
+
+# ---- the CGS processes against the older functions in solar masses, Gyr and parsecs ------------------------------------------
+def test_cgs_processes_agree_with_the_msun_gyr_functions():
+    from ashvini.black_holes_growth_slimdisk import eddington_rate_std_per_unit_mass, time_freefall_enclosed
+    from ashvini.constants import Gyr_s, pc_cm
+    from ashvini.processes import free_fall
+    rng = np.random.default_rng(3)
+    enc = 10 ** rng.uniform(3, 9, 40)
+    # free-fall time: g and cm in, s out
+    t = free_fall.free_fall_time(enc * Msun_g, 100.0 * pc_cm) / Gyr_s
+    assert np.allclose(t, time_freefall_enclosed(enc, R_nuc_pc=100.0), rtol=1e-13, atol=0)
+    assert np.isinf(free_fall.free_fall_time(np.array([0.0, -1.0]), 1e20)).all()
+    # Eddington rate: 1/s in, 1/Gyr out
+    for eps in (0.05, 0.1, 0.2):
+        assert np.isclose(black_holes.eddington_rate_per_unit_mass(eps) * Gyr_s, eddington_rate_std_per_unit_mass(eps), rtol=1e-13)
+    # torque supply: the compatibility function in Msun, pc and Msun/Gyr must equal the CGS one
+    gas, stars, bh = 10 ** rng.uniform(4, 8, 40), 10 ** rng.uniform(3, 7, 40), 10 ** rng.uniform(3, 7, 40)
+    cgs = black_holes.torque_supply_rate(gas * Msun_g, stars * Msun_g, bh * Msun_g, 100.0 * pc_cm)
+    assert np.allclose(cgs * Gyr_s / Msun_g, v2.torque_supply_rate(gas, stars, bh, 100.0), rtol=1e-13, atol=0)
+    assert np.all(cgs > 0)

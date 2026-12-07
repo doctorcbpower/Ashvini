@@ -8,7 +8,7 @@ not a derivation). CGS; halo mass in Msun. The cosmology is an argument; the one
 """
 import numpy as np
 
-from .constants import m_p, k_B
+from .constants import Msun_g, m_p, k_B
 from .cosmology import PLANCK18
 from .processes.halo_structure import virial_radius_velocity
 
@@ -26,11 +26,11 @@ def rho_crit(z, cosmology=PLANCK18):
 
 
 def r_vir_cm(halo_mass, z, Delta=200.0, cosmology=PLANCK18):
-    return virial_radius_velocity(halo_mass, z, cosmology, Delta)[0]
+    return virial_radius_velocity(np.asarray(halo_mass, dtype=float) * Msun_g, z, cosmology, Delta)[0]
 
 
 def v_circ_cms(halo_mass, z, Delta=200.0, cosmology=PLANCK18):
-    return virial_radius_velocity(halo_mass, z, cosmology, Delta)[1]
+    return virial_radius_velocity(np.asarray(halo_mass, dtype=float) * Msun_g, z, cosmology, Delta)[1]
 
 
 def v_esc_cms(halo_mass, z, Delta=200.0, cosmology=PLANCK18):

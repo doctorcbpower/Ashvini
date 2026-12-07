@@ -1,6 +1,8 @@
 """Gas is conserved: a reservoir cannot give more than it holds."""
 import numpy as np
 
+from ..constants import Msun_g
+
 
 def sharing_factor(total_demand, stock):
     """
@@ -11,7 +13,7 @@ def sharing_factor(total_demand, stock):
 
 
 def settle(x, ref, name):
-    """Zero round-off-level negatives; anything larger is a bug and raises."""
-    if np.any(x < -1e-9 * np.maximum(np.abs(ref), 1.0)):
+    """Zero round-off-level negatives (relative to the reference stock, with a floor of one solar mass); anything larger is a bug and raises."""
+    if np.any(x < -1e-9 * np.maximum(np.abs(ref), Msun_g)):
         raise FloatingPointError(f"negative {name}: min {np.min(x):.3e}")
     return np.maximum(x, 0.0)

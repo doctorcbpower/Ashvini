@@ -20,17 +20,18 @@ from ..constants import G, Msun_g, c
 
 
 def sn_wind_mass(eta_sn_scale, z_mid, halo_mass, stars_formed):
-    """Gas mass the supernova wind demands: eta_sn_scale eta_SN(z, M_halo) times the stars formed in the step."""
-    return eta_sn_scale * sn.mass_loading_factor(z_mid, halo_mass, 0.0) * stars_formed
+    """Gas mass (g) the supernova wind demands: eta_sn_scale eta_SN(z, M_halo) times the stars formed in the step (g)."""
+    return eta_sn_scale * sn.mass_loading_factor(z_mid, halo_mass / Msun_g, 0.0) * stars_formed      # eta_SN takes Msun
 
 
 def momentum_agn_wind_rate(bh_growth_rate, halo_mass, redshift, epsilon, f_mom=1.0):
-    """
+    """(halo_mass in g, rates in g/s)
+    
     Momentum-driven AGN outflow (King 2003): Mdot_out v_out = f_mom L / c with
     L = [epsilon/(1-epsilon)] Mdot_BH c^2 and v_out = sigma (isothermal), so the mass loading is
     f_mom [epsilon/(1-epsilon)] c / sigma. Zero for an unformed halo.
     """
-    sigma = np.asarray(velocity_dispersion(halo_mass, redshift), dtype=float)  # cm/s
+    sigma = np.asarray(velocity_dispersion(halo_mass / Msun_g, redshift), dtype=float)  # cm/s (velocity_dispersion takes Msun)
     valid = sigma > 0
     load = f_mom * epsilon / (1.0 - epsilon) * c / np.where(valid, sigma, 1.0)
     return np.where(valid, load * np.asarray(bh_growth_rate, dtype=float), 0.0)
@@ -38,10 +39,10 @@ def momentum_agn_wind_rate(bh_growth_rate, halo_mass, redshift, epsilon, f_mom=1
 
 def momentum_agn_wind_rate_cosmo(bh_growth_rate, halo_mass, redshift, epsilon, cosmology, f_mom=1.0):
     """Same momentum-driven wind as ``momentum_agn_wind_rate`` with H(z) from ``cosmology``:
-    sigma = [(5 sqrt(2) / 2) G H(z) M_halo]^(1/3), mass loading f_mom [eps / (1 - eps)] c / sigma."""
+    sigma = [(5 sqrt(2) / 2) G H(z) M_halo]^(1/3), mass loading f_mom [eps / (1 - eps)] c / sigma. Halo mass in g, rates in g/s."""
     halo_mass = np.asarray(halo_mass, dtype=float)
     resolved = halo_mass > 0
-    M_g = np.where(resolved, halo_mass, 1.0) * Msun_g
+    M_g = np.where(resolved, halo_mass, Msun_g)
     sigma = (2.5 * np.sqrt(2) * G * cosmology.H_per_s(redshift) * M_g) ** (1.0 / 3.0)
     sigma = np.where(resolved, sigma, 0.0)
     valid = sigma > 0
@@ -51,15 +52,15 @@ def momentum_agn_wind_rate_cosmo(bh_growth_rate, halo_mass, redshift, epsilon, c
 
 def agn_wind_mass(bh_growth_rate, halo_mass, z_mid, dt, *, cosmology, epsilon, f_mom, mode, eps_w):
     """
-    Gas mass the AGN wind demands in a time dt for a black hole growth rate (Msun/Gyr).
+    Gas mass (g) the AGN wind demands in a time dt (s) for a black hole growth rate (g/s); halo mass in g.
     ``mode`` is 'momentum' or 'energy'; ``cosmology`` is a PaperCosmology, or None for the frozen mixed cosmology.
     """
     if cosmology is None:
         w = momentum_agn_wind_rate(bh_growth_rate, halo_mass, z_mid, epsilon, f_mom)
-        sigma = np.asarray(velocity_dispersion(halo_mass, z_mid), dtype=float)       # cm/s
+        sigma = np.asarray(velocity_dispersion(halo_mass / Msun_g, z_mid), dtype=float)       # cm/s (takes Msun)
     else:
         w = momentum_agn_wind_rate_cosmo(bh_growth_rate, halo_mass, z_mid, epsilon, cosmology, f_mom)
-        Mg = np.where(halo_mass > 0, halo_mass, 1.0) * Msun_g
+        Mg = np.where(halo_mass > 0, halo_mass, Msun_g)
         sigma = np.where(halo_mass > 0, (2.5 * np.sqrt(2) * G * cosmology.H_per_s(z_mid) * Mg) ** (1.0 / 3.0), 0.0)
     if mode == "energy":
         ok = sigma > 0

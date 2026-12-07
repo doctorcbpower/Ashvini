@@ -90,7 +90,7 @@ def virial_radius_velocity(M_halo_msun, z, omega_m, omega_lambda, H0_km_s_mpc, d
     via M_halo = (4/3)*pi*delta_vir*rho_crit(z)*R_vir^3 (delta_vir=200,
     relative to the critical density) and V_vir = sqrt(G*M_halo/R_vir).
     """
-    return _shared_virial(M_halo_msun, z, FlatLCDM(omega_m, omega_lambda, H0_km_s_mpc), delta_vir)
+    return _shared_virial(np.asarray(M_halo_msun, dtype=float) * Msun_g, z, FlatLCDM(omega_m, omega_lambda, H0_km_s_mpc), delta_vir)
 
 
 def low_spin_available_fraction(

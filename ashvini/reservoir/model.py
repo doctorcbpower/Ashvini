@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..constants import Gyr_s, Msun_g
 from . import stages
 from .config import ReservoirConfig
 from .state import Cohorts, History, Totals
@@ -22,6 +23,9 @@ def run(halo_mass, redshift, seed_mass, cfg: ReservoirConfig | None = None, halo
     halo_mass : (n_halos, n_nodes) halo mass at each node (Msun); redshift : (n_nodes,) descending; seed_mass : black hole
     seed mass (Msun), one value or one per halo. ``cfg`` holds every switch and parameter (``ReservoirConfig``); the default is
     the revised model of the paper. ``halo_growth_rate`` (Msun/Gyr) is needed only for ``inflow='rate'``.
+
+    The model works internally in CGS (g, s, cm). The inputs are converted when the run starts and the results are converted back
+    here, so everything returned is in Msun (masses), Msun/Gyr (rates), Gyr (times, free-fall times) and 1/Gyr (``kappa_edd``).
 
     Returns a dictionary of arrays: the history of each reservoir (``bh_mass``, ``gas_gal``, ``gas_nuc``, ``gas_unavailable``,
     ``stars_gal``, ``stars_nuc``, and the sums ``gas_mass``, ``stars_mass``), the rates (``mdot_in``, ``mdot_out``,
@@ -77,18 +81,22 @@ def _record_step(hist: History, totals: Totals, cohorts: Cohorts, step: stages.S
 
 
 def _summary(world: World, hist: History, totals: Totals) -> dict:
-    """The returned dictionary: the history and the checks on it."""
+    """The returned dictionary: the history and the checks on it, converted from CGS to Msun, Gyr and Msun/Gyr."""
     N = world.n_halos
+    mass = lambda x: x / Msun_g                      # g -> Msun
+    rate = lambda x: x * (Gyr_s / Msun_g)            # g/s -> Msun/Gyr
+    time = lambda x: x / Gyr_s                       # s -> Gyr
     # baryons: what is in the reservoirs plus what was expelled must equal what arrived
     baryon_now = (hist.gas_gal[:, -1] + hist.gas_nuc[:, -1] + hist.gas_un[:, -1] + hist.stars_gal[:, -1]
                   + hist.stars_nuc[:, -1] + (hist.bh[:, -1] - world.seed_mass) + totals.outflow)
-    residual = (baryon_now - totals.inflow) / np.maximum(totals.inflow, 1.0)
+    residual = (baryon_now - totals.inflow) / np.maximum(totals.inflow, Msun_g)
 
-    halo_mass = world.halo_mass
+    halo_mass = world.halo_mass_msun
+    halo_mass_g = world.halo_mass
     resolved = halo_mass > 0
     first = np.argmax(resolved, axis=1)
     formed = resolved.any(axis=1)
-    host_baryons = world.cfg.structure.f_b * halo_mass
+    host_baryons = world.cfg.structure.f_b * halo_mass_g
     with np.errstate(divide="ignore", invalid="ignore"):
         bh_to_host = np.where(resolved, hist.bh / host_baryons, np.nan)
         seed_at_formation = np.where(formed, hist.bh[:, 0] / host_baryons[np.arange(N), first], np.nan)
@@ -96,15 +104,17 @@ def _summary(world: World, hist: History, totals: Totals) -> dict:
     z_first = np.where(formed, world.redshift[first], np.nan)
 
     return dict(
-        transfer_nuc=hist.transfer_nuc, bh_to_host_baryons=bh_to_host, seed_over_host_baryons_at_formation=seed_at_formation,
+        transfer_nuc=mass(hist.transfer_nuc), bh_to_host_baryons=bh_to_host, seed_over_host_baryons_at_formation=seed_at_formation,
         z_first_resolved=z_first,
-        bh_mass=hist.bh, gas_gal=hist.gas_gal, gas_nuc=hist.gas_nuc, gas_unavailable=hist.gas_un,
-        stars_gal=hist.stars_gal, stars_nuc=hist.stars_nuc,
-        gas_mass=hist.gas_gal + hist.gas_nuc, stars_mass=hist.stars_gal + hist.stars_nuc,
-        halo_mass=halo_mass, cosmic_time=world.cosmic_time, redshift=world.redshift,
-        mdot_in=hist.mdot_in, mdot_out=hist.mdot_out, mdot_out_sn=hist.mdot_out_sn, A_bh=hist.A_bh,
-        sfr_gal=hist.sfr_gal, sfr_nuc=hist.sfr_nuc, t_ff_gal=hist.t_ff_gal, t_ff_nuc=hist.t_ff_nuc, kappa_edd=world.kappa_edd,
-        limiter_nuc=hist.limiter_nuc, limiter_gal=hist.limiter_gal, wind_cap=hist.wind_cap, wind_demand=hist.wind_demand,
-        wind_taken_agn=hist.wind_taken_agn, wind_taken_sn=hist.wind_taken_sn, baryon_residual=residual,
-        cum_in=totals.inflow, halo_gain=totals.halo_gain, halo_decrease_clipped=totals.halo_clipped, budget_ratio=budget_ratio,
+        bh_mass=mass(hist.bh), gas_gal=mass(hist.gas_gal), gas_nuc=mass(hist.gas_nuc), gas_unavailable=mass(hist.gas_un),
+        stars_gal=mass(hist.stars_gal), stars_nuc=mass(hist.stars_nuc),
+        gas_mass=mass(hist.gas_gal + hist.gas_nuc), stars_mass=mass(hist.stars_gal + hist.stars_nuc),
+        halo_mass=halo_mass, cosmic_time=world.cosmic_time_gyr, redshift=world.redshift,
+        mdot_in=rate(hist.mdot_in), mdot_out=rate(hist.mdot_out), mdot_out_sn=rate(hist.mdot_out_sn), A_bh=rate(hist.A_bh),
+        sfr_gal=rate(hist.sfr_gal), sfr_nuc=rate(hist.sfr_nuc), t_ff_gal=time(hist.t_ff_gal), t_ff_nuc=time(hist.t_ff_nuc),
+        kappa_edd=world.kappa_edd * Gyr_s,
+        limiter_nuc=hist.limiter_nuc, limiter_gal=hist.limiter_gal, wind_cap=hist.wind_cap, wind_demand=mass(hist.wind_demand),
+        wind_taken_agn=mass(hist.wind_taken_agn), wind_taken_sn=mass(hist.wind_taken_sn), baryon_residual=residual,
+        cum_in=mass(totals.inflow), halo_gain=mass(totals.halo_gain), halo_decrease_clipped=mass(totals.halo_clipped),
+        budget_ratio=budget_ratio,
     )

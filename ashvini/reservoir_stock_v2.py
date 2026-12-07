@@ -32,10 +32,13 @@ specifications work unchanged; for new code use ``ashvini.reservoir.run`` with a
 in ``ashvini/legacy/reservoir_stock_v2_loop.py`` as the reference for tests/test_reservoir_refactor.py.
 """
 
+import numpy as np
+
 from .paper_reservoir import F_B_FIDUCIAL, M_HOT_FIDUCIAL, PHI_COLDHOT_FIDUCIAL, LAMBDA_MEDIAN_FIDUCIAL
 from .paper_reservoir_params import PAPER_PARAMS
-from .processes.black_holes import strict_eddington_step, torque_supply_rate        # noqa: F401  (names this module has always had)
-from .processes.feedback import momentum_agn_wind_rate_cosmo                       # noqa: F401
+from .constants import Gyr_s, Msun_g, pc_cm
+from .processes import black_holes as _bh, feedback as _fb
+from .processes.black_holes import strict_eddington_step                            # noqa: F401  (any consistent units)
 from .reservoir import ReservoirConfig, run
 from .reservoir import critical_seed as _critical_seed, single_crossing_report as _single_crossing_report
 from .reservoir.cosmology import PaperCosmology, uniform_time_grid                  # noqa: F401
@@ -43,6 +46,20 @@ from .reservoir.cosmology import interpolate_tree_onto_grid as interpolate_tree_
 from .reservoir.critical_seed import target_residual                                # noqa: F401
 
 LEGACY = dict(dm_nuclear=False, inflow="rate", cosmology=None)
+
+
+# The model itself works in CGS. These two keep the Msun, Msun/Gyr and pc interface this module has always had.
+def torque_supply_rate(M_gas, M_star, M_bh, R0_pc, eps_T=0.5, f_d=1.0, eps_rad=0.1):
+    """Torque-driven black hole supply in Msun/Gyr, for masses in Msun and R0 in pc (see processes.black_holes)."""
+    m = lambda x: np.asarray(x, dtype=float) * Msun_g
+    return _bh.torque_supply_rate(m(M_gas), m(M_star), m(M_bh), R0_pc * pc_cm, eps_T, f_d, eps_rad) * (Gyr_s / Msun_g)
+
+
+def momentum_agn_wind_rate_cosmo(bh_growth_rate, halo_mass, redshift, epsilon, cosmology, f_mom=1.0):
+    """Momentum-driven AGN wind in Msun/Gyr, for a growth rate in Msun/Gyr and a halo mass in Msun (see processes.feedback)."""
+    rate_g_s = np.asarray(bh_growth_rate, dtype=float) * (Msun_g / Gyr_s)
+    w = _fb.momentum_agn_wind_rate_cosmo(rate_g_s, np.asarray(halo_mass, dtype=float) * Msun_g, redshift, epsilon, cosmology, f_mom)
+    return w * (Gyr_s / Msun_g)
 
 
 def run_reservoir_v2(

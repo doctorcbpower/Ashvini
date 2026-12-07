@@ -27,7 +27,7 @@ def median_specific_angular_momentum(halo_mass, z, cosmology, lam_median=LAMBDA_
     """j_med = lambda sqrt(2) V_vir R_vir (cm^2/s); 0 where there is no halo."""
     halo_mass = np.asarray(halo_mass, dtype=float)
     has = halo_mass > 0
-    R, V = virial_radius_velocity(np.where(has, halo_mass, 1.0), z, cosmology)
+    R, V = virial_radius_velocity(np.where(has, halo_mass, Msun_g), z, cosmology)
     return np.where(has, lam_median * np.sqrt(2.0) * V * R, 0.0)
 
 
@@ -37,17 +37,17 @@ def ln_median_j(halo_mass, z, lam_median, cosmology):
     return np.log(np.where(j_med > 0, j_med, 1.0))
 
 
-def ln_jthresh(M_enc_msun, R_cm):
+def ln_jthresh(M_enc_g, R_cm):
     """ln sqrt(G M_enc R) (cgs); -inf where M_enc <= 0."""
-    M = np.maximum(np.asarray(M_enc_msun, dtype=float), 0.0)
+    M = np.maximum(np.asarray(M_enc_g, dtype=float), 0.0)
     with np.errstate(divide="ignore"):
-        out = 0.5 * (np.log(G) + np.log(np.where(M > 0, M, 1.0) * Msun_g) + np.log(R_cm))
+        out = 0.5 * (np.log(G) + np.log(np.where(M > 0, M, 1.0)) + np.log(R_cm))
     return np.where(M > 0, out, -np.inf)
 
 
-def ln_j_threshold(M_enc_msun, R_cm, has_halo):
+def ln_j_threshold(M_enc_g, R_cm, has_halo):
     """ln j_th for the mass enclosed within R; -inf where the halo does not exist (nothing is captured)."""
-    return np.where(has_halo, ln_jthresh(M_enc_msun, R_cm), -np.inf)
+    return np.where(has_halo, ln_jthresh(M_enc_g, R_cm), -np.inf)
 
 
 def captured_fraction(ln_j_th, ln_j_med, sigma_lnj, has_halo):

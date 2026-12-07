@@ -24,7 +24,7 @@ def _virial_directly(M, z, om, ol, H0, delta=200.0):
 @pytest.mark.parametrize("z", [0.0, 5.0, 12.5, 25.0])
 def test_virial_scales_match_the_formula_written_out_directly(z):
     M = np.logspace(7, 13, 13)
-    R, V = virial_radius_velocity(M, z, MENON_POWER_2024)
+    R, V = virial_radius_velocity(M * Msun_g, z, MENON_POWER_2024)       # the shared function takes grams
     R0, V0 = _virial_directly(M, z, 0.308, 0.692, 67.8)
     assert np.array_equal(R, R0) and np.array_equal(V, V0)
 
@@ -33,7 +33,7 @@ def test_paper_reservoir_copy_delegates_and_agrees_exactly():
     M = np.logspace(7, 13, 13)
     for z in (3.0, 9.0, 20.0):
         old = pr.virial_radius_velocity(M, z, 0.308, 0.692, 67.8)
-        new = virial_radius_velocity(M, z, MENON_POWER_2024)
+        new = virial_radius_velocity(M * Msun_g, z, MENON_POWER_2024)
         assert np.array_equal(old[0], new[0]) and np.array_equal(old[1], new[1])
 
 

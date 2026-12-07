@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..constants import pc_cm
+from ..constants import Msun_g
 from ..processes import accretion, angular_momentum as amom, black_holes as bh_proc, feedback, halo_structure as hs
 from ..processes.budget import settle, sharing_factor
 from ..processes.cooling import cooling_halo_mass_threshold
@@ -36,14 +36,14 @@ class Step:
     """The halo during one step, from node k to node j = k + 1."""
     j: int
     k: int
-    dt: float                 # Gyr
+    dt: float                 # s
     z_mid: float
-    halo_mass: np.ndarray     # at the start of the step
+    halo_mass: np.ndarray     # g, at the start of the step
     has_halo: np.ndarray
     R_vir_cm: np.ndarray
     R_gal_cm: np.ndarray
-    M_dm_gal: np.ndarray      # NFW dark matter inside the galaxy radius
-    M_dm_nuc: np.ndarray | float   # inside the nuclear radius (0 if the model leaves it out)
+    M_dm_gal: np.ndarray      # g, NFW dark matter inside the galaxy radius
+    M_dm_nuc: np.ndarray | float   # g, inside the nuclear radius (0 if the model leaves it out)
     can_cool: np.ndarray | None   # 1.0 where the halo can cool, 0.0 where not; None when no cooling threshold
 
 
@@ -54,7 +54,7 @@ def describe_step(world: World, j: int) -> Step:
     z_mid = 0.5 * (z[k] + z[j])
     hm = world.halo_mass[:, k]
     has_halo = hm > 0
-    R_vir_cm, _ = hs.virial_radius_velocity(np.where(has_halo, hm, 1.0), z_mid, world.halo_cosmology)
+    R_vir_cm, _ = hs.virial_radius_velocity(np.where(has_halo, hm, Msun_g), z_mid, world.halo_cosmology)
     R_gal_cm = hs.galaxy_radius(R_vir_cm, cfg.structure.n_rd, cfg.structure.lam_median)
     M_dm_gal = hs.nfw_dark_matter_mass(hm, R_gal_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
     M_dm_nuc = (hs.nfw_dark_matter_mass(hm, world.R_nuc_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
@@ -62,7 +62,8 @@ def describe_step(world: World, j: int) -> Step:
     can_cool = None
     if cfg.cooling.active:
         c = cfg.cooling
-        can_cool = cooling_halo_mass_threshold(hm, z_mid, world.halo_cosmology, T_vir_K=c.T_vir_K, mass=c.mass,
+        can_cool = cooling_halo_mass_threshold(hm, z_mid, world.halo_cosmology, T_vir_K=c.T_vir_K,
+                            mass=None if c.mass is None else c.mass * Msun_g,
                             reionised_below_z=c.reionised_below_z, T_vir_reionised_K=c.T_vir_reionised_K, mu=c.mu)
     return Step(j=j, k=k, dt=t[j] - t[k], z_mid=z_mid, halo_mass=hm, has_halo=has_halo, R_vir_cm=R_vir_cm,
                 R_gal_cm=R_gal_cm, M_dm_gal=M_dm_gal, M_dm_nuc=M_dm_nuc, can_cool=can_cool)
@@ -84,7 +85,7 @@ def black_hole_at_start(world: World, hist: History, k: int) -> np.ndarray:
 # 1. Accretion onto the halo
 # ---------------------------------------------------------------------------------------------------------------
 def accrete(world: World, step: Step, hist: History, totals: Totals) -> np.ndarray:
-    """Baryons delivered to the halo in this step (Msun); records the inflow rate and the running totals."""
+    """Baryons delivered to the halo in this step (g); records the inflow rate and the running totals."""
     cfg = world.cfg
     tabulated = None if world.tabulated_growth_rate is None else world.tabulated_growth_rate[:, step.k]
     growth_rate, gained, clipped = accretion.halo_growth_this_step(
@@ -108,7 +109,7 @@ def accrete(world: World, step: Step, hist: History, totals: Totals) -> np.ndarr
 def capture_in_galaxy(world: World, step: Step, hist: History, cohorts: Cohorts, fresh: np.ndarray, bh0, gn0, gg0, sn0, sg0):
     """
     The cohort that arrived this step: the fraction with j below the galaxy threshold is captured, the rest is unavailable.
-    A fraction f_deliv of the captured gas is passed straight to the nucleus. Returns that prompt delivery (Msun).
+    A fraction f_deliv of the captured gas is passed straight to the nucleus. Returns that prompt delivery (g).
     """
     s, k = world.cfg.structure, step.k
     cohorts.ln_jmed[:, k] = amom.ln_median_j(step.halo_mass, step.z_mid, s.lam_median, world.halo_cosmology)
@@ -126,7 +127,7 @@ def capture_in_galaxy(world: World, step: Step, hist: History, cohorts: Cohorts,
 # 3. Transfer to the nucleus
 # ---------------------------------------------------------------------------------------------------------------
 def transfer_to_nucleus(world: World, step: Step, hist: History, cohorts: Cohorts, direct, bh0, gn0, sn0):
-    """Move the galaxy gas that now has low enough j to the nucleus. Returns the nuclear gas after the transfer (Msun)."""
+    """Move the galaxy gas that now has low enough j to the nucleus. Returns the nuclear gas after the transfer (g)."""
     s, k = world.cfg.structure, step.k
     ln_j_nuc = amom.ln_j_threshold(step.M_dm_nuc + bh0 + gn0 + sn0, world.R_nuc_cm, step.has_halo)
     moved = amom.nuclear_transfer(cohorts.m, cohorts.ln_jmed, cohorts.F_up, cohorts.F_cur, cohorts.cut,
@@ -176,8 +177,8 @@ def advance_substep(world: World, step: Step, cohorts: Cohorts, gas: Gas, dts: f
     bh_cfg, fb = cfg.black_hole, cfg.feedback
 
     # a. free-fall times
-    t_ff_nuc = free_fall_time(step.M_dm_nuc + gas.bh + gas.nuc + gas.stars_nuc, cfg.structure.R_nuc_pc)
-    t_ff_gal = free_fall_time(step.M_dm_gal + gas.bh + gas.gal + gas.nuc + gas.stars_nuc + gas.stars_gal, step.R_gal_cm / pc_cm)
+    t_ff_nuc = free_fall_time(step.M_dm_nuc + gas.bh + gas.nuc + gas.stars_nuc, world.R_nuc_cm)
+    t_ff_gal = free_fall_time(step.M_dm_gal + gas.bh + gas.gal + gas.nuc + gas.stars_nuc + gas.stars_gal, step.R_gal_cm)
     if tot.t_ff_nuc is None:
         tot.t_ff_nuc, tot.t_ff_gal = t_ff_nuc, t_ff_gal
 
@@ -185,7 +186,7 @@ def advance_substep(world: World, step: Step, cohorts: Cohorts, gas: Gas, dts: f
     if bh_cfg.feeding == "eta":
         supply = bh_proc.free_fall_supply(gas.nuc, inverse_free_fall_time(t_ff_nuc), bh_cfg.eta_acc)
     else:
-        supply = bh_proc.torque_supply_rate(gas.nuc, gas.stars_nuc, gas.bh, cfg.structure.R_nuc_pc, bh_cfg.eps_T,
+        supply = bh_proc.torque_supply_rate(gas.nuc, gas.stars_nuc, gas.bh, world.R_nuc_cm, bh_cfg.eps_T,
                                             bh_cfg.torque_f_d, world.epsilon)
     if step.can_cool is not None:
         supply = supply * step.can_cool

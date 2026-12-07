@@ -108,11 +108,11 @@ def run_reservoir_v2(
         seed is planted. Before it the black hole has zero mass, so there is no accretion and no AGN wind; it is planted with
         seed_mass in the first step that starts at or below that redshift. Gas is not held back, so the host builds up as usual.
 
-    cooling_T_vir_K, cooling_mass : optional cooling gate (default None = off, which reproduces the frozen behaviour exactly).
+    cooling_T_vir_K, cooling_mass : optional cooling threshold (default None = off, which reproduces the frozen behaviour exactly).
         While the halo is below the threshold (virial temperature mu m_p V_vir^2 / 2k_B >= cooling_T_vir_K, or halo mass >=
         cooling_mass, which replaces the temperature condition) gas still arrives and is cut and transferred as usual, but it
         cannot cool: star formation at both scales and nuclear black hole accretion are switched off. The gas stays in the
-        reservoirs and is used once the gate opens. This is the treatment of the cooling threshold in the Ashvini event
+        reservoirs and is used once the halo can cool. This is the treatment of the cooling threshold in the Ashvini event
         integrator and in Stochastic_Occupation (gas can accumulate but cannot form stars). reionised_below_z and
         cooling_T_vir_reionised_K add, below that redshift, the further condition T_vir >= cooling_T_vir_reionised_K.
         mu_cooling is the mean molecular weight in T_vir (1.22, neutral, as in Stochastic_Occupation).

@@ -44,7 +44,7 @@ class Step:
     R_gal_cm: np.ndarray
     M_dm_gal: np.ndarray      # NFW dark matter inside the galaxy radius
     M_dm_nuc: np.ndarray | float   # inside the nuclear radius (0 if the model leaves it out)
-    gate: np.ndarray | None   # cooling gate, None when off
+    can_cool: np.ndarray | None   # 1.0 where the halo can cool, 0.0 where not; None when no cooling threshold
 
 
 def describe_step(world: World, j: int) -> Step:
@@ -59,13 +59,13 @@ def describe_step(world: World, j: int) -> Step:
     M_dm_gal = hs.nfw_dark_matter_mass(hm, R_gal_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
     M_dm_nuc = (hs.nfw_dark_matter_mass(hm, world.R_nuc_cm / R_vir_cm, cfg.structure.c_nfw, cfg.structure.f_b)
                 if cfg.structure.dm_nuclear else 0.0)
-    gate = None
+    can_cool = None
     if cfg.cooling.active:
         c = cfg.cooling
-        gate = cooling_halo_mass_threshold(hm, z_mid, world.om, world.ol, world.H0, T_vir_K=c.T_vir_K, mass=c.mass,
+        can_cool = cooling_halo_mass_threshold(hm, z_mid, world.om, world.ol, world.H0, T_vir_K=c.T_vir_K, mass=c.mass,
                             reionised_below_z=c.reionised_below_z, T_vir_reionised_K=c.T_vir_reionised_K, mu=c.mu)
     return Step(j=j, k=k, dt=t[j] - t[k], z_mid=z_mid, halo_mass=hm, has_halo=has_halo, R_vir_cm=R_vir_cm,
-                R_gal_cm=R_gal_cm, M_dm_gal=M_dm_gal, M_dm_nuc=M_dm_nuc, gate=gate)
+                R_gal_cm=R_gal_cm, M_dm_gal=M_dm_gal, M_dm_nuc=M_dm_nuc, can_cool=can_cool)
 
 
 def black_hole_at_start(world: World, hist: History, k: int) -> np.ndarray:
@@ -187,14 +187,14 @@ def advance_substep(world: World, step: Step, cohorts: Cohorts, gas: Gas, dts: f
     else:
         supply = bh_proc.torque_supply_rate(gas.nuc, gas.stars_nuc, gas.bh, cfg.structure.R_nuc_pc, bh_cfg.eps_T,
                                             bh_cfg.torque_f_d, world.epsilon)
-    if step.gate is not None:
-        supply = supply * step.gate
+    if step.can_cool is not None:
+        supply = supply * step.can_cool
     tot.supply += supply / cfg.numerics.n_sub
     bh_demand = bh_proc.strict_eddington_step(gas.bh, supply, world.kappa_edd, dts) - gas.bh
     sf_nuc_demand = star_formation_demand(gas.nuc, t_ff_nuc, cfg.star_formation.epsilon_sf, dts)
     sf_gal_demand = star_formation_demand(gas.gal, t_ff_gal, cfg.star_formation.epsilon_sf, dts)
-    if step.gate is not None:
-        sf_nuc_demand, sf_gal_demand = sf_nuc_demand * step.gate, sf_gal_demand * step.gate
+    if step.can_cool is not None:
+        sf_nuc_demand, sf_gal_demand = sf_nuc_demand * step.can_cool, sf_gal_demand * step.can_cool
 
     # c. each reservoir meets its demands, or all of them in the same proportion
     share_nuc = sharing_factor(bh_demand + sf_nuc_demand, gas.nuc)

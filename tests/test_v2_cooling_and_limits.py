@@ -1,8 +1,8 @@
 """
 Two groups of tests of ashvini.reservoir_stock_v2.
 
-1. The cooling gate (new, default off): off means unchanged, a closed gate stops star formation and nuclear accretion without
-   breaking baryon conservation, and the gate opens at the step where the virial temperature (or halo mass) first reaches the
+1. The cooling threshold (new, default off): off means unchanged, a closed threshold stops star formation and nuclear accretion without
+   breaking baryon conservation, and cooling switches on at the step where the virial temperature (or halo mass) first reaches the
    threshold, computed here independently.
 2. Analytic limits: closed-form results that need no knowledge of the code, evaluated with astropy's constants and cosmology
    so that a slip in a unit or a constant in the model shows up as a failure. These are checks of the equations in the paper
@@ -40,12 +40,12 @@ def t_vir_independent(M_msun, z, mu=1.22, delta=200.0):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 1. cooling gate
+# 1. cooling threshold
 # ---------------------------------------------------------------------------------------------------------------------
 KEYS = ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "gas_unavailable", "transfer_nuc")
 
 
-def test_cooling_gate_always_open_or_absent_changes_nothing():
+def test_cooling_threshold_always_open_or_absent_changes_nothing():
     z, t, M = smooth_history(301)
     a = v2.run_reservoir_v2(M, z, 1e3)
     b = v2.run_reservoir_v2(M, z, 1e3, cooling_T_vir_K=1e-3)       # threshold far below any halo: always open
@@ -55,7 +55,7 @@ def test_cooling_gate_always_open_or_absent_changes_nothing():
         assert np.array_equal(a[key], c[key]), key
 
 
-def test_closed_cooling_gate_stops_star_formation_and_accretion_and_keeps_baryons():
+def test_closed_cooling_threshold_stops_star_formation_and_accretion_and_keeps_baryons():
     z, t, M = smooth_history(301)
     r = v2.run_reservoir_v2(M, z, 1e3, cooling_T_vir_K=1e12)
     assert np.all(r["stars_mass"] == 0.0)
@@ -65,7 +65,7 @@ def test_closed_cooling_gate_stops_star_formation_and_accretion_and_keeps_baryon
 
 
 @pytest.mark.parametrize("kind", ["T_vir", "mass"])
-def test_cooling_gate_opens_at_the_independently_computed_crossing(kind):
+def test_cooling_opens_at_the_independently_computed_crossing(kind):
     z, t, M = smooth_history(801)
     T_thr = 1.0e4
     z_mid = 0.5 * (z[1:] + z[:-1])
@@ -82,12 +82,12 @@ def test_cooling_gate_opens_at_the_independently_computed_crossing(kind):
     assert sfr[j_first] > 0.0
 
 
-def test_cooling_gate_delays_star_formation_and_still_finds_one_critical_seed():
+def test_cooling_threshold_delays_star_formation_and_still_finds_one_critical_seed():
     z, t, M = jumpy_history(301, N=4)
-    gated = v2.critical_seed_v2(M, z, n_iter=30, cooling_T_vir_K=1.0e4)[0]
-    assert np.all(np.isfinite(gated))
-    # Until the gate opens a gated halo has formed no stars, so for a while its stellar mass is zero where the ungated halo's is not.
-    # (At z = 5 the gated halo need not have less: gas that has accumulated is not blown out early by feedback, so it can end
+    delayed = v2.critical_seed_v2(M, z, n_iter=30, cooling_T_vir_K=1.0e4)[0]
+    assert np.all(np.isfinite(delayed))
+    # Until the halo can cool it has formed no stars, so for a while its stellar mass is zero where that of the run without a threshold's is not.
+    # (At z = 5 the delayed halo need not have less: gas that has accumulated is not blown out early by feedback, so it can end
     # with more stars.)
     a = v2.run_reservoir_v2(M, z, 1e6)
     b = v2.run_reservoir_v2(M, z, 1e6, cooling_T_vir_K=1.0e4)

@@ -56,7 +56,7 @@ def test_driver_reproduces_a_direct_call_of_the_frozen_model_exactly(frozen_via_
 
 
 def test_revised_model_with_legacy_switches_reproduces_the_frozen_model_through_the_driver(frozen_via_driver, tmp_path):
-    legacy = {"dm_nuclear": False, "inflow": "rate", "cosmology": None, "seed_trigger": "start"}
+    legacy = {"dm_nuclear": False, "inflow": "rate", "cosmology": None, "seed_trigger": "start", "cooling_T_vir_K": None}
     res, _ = _drive(_spec(*V2, model_kwargs=legacy), tmp_path)
     assert np.array_equal(res["M_crit"], frozen_via_driver, equal_nan=True)
 

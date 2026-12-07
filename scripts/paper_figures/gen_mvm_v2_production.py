@@ -47,15 +47,15 @@ import numpy as np
 MASSES = [3.0e10 * 10 ** (0.25 * k) for k in range(13)]
 FIXED_SEEDS = [1e2, 1e3, 2e5, 1e7]
 CONFIGS = {"fiducial": dict(), "accessible_R250": dict(R_nuc_pc=250.0), "high_delivery": dict(sigma_lnj=1.5, R_nuc_pc=300.0)}
-# All variants keep the seed in the first node (seed_trigger='start'), as the ledger of this production did; the model's
-# default now plants the seed after the first nuclear stars.
+# All variants keep the seed in the first node and no cooling threshold, as this production did; the model's
+# defaults now plant the seed after the first nuclear stars and apply the atomic-cooling threshold.
 VARIANTS = {
-    "A_frozen": dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start"),
-    "B_dm_only": dict(dm_nuclear=True, inflow="rate", cosmology=None, seed_trigger="start"),
-    "C_conservative_only": dict(dm_nuclear=False, inflow="conservative", cosmology=None, seed_trigger="start"),
-    "D_conservative_cosmo": dict(dm_nuclear=False, inflow="conservative", cosmology="paper", seed_trigger="start"),
-    "E_full": dict(dm_nuclear=True, inflow="conservative", cosmology="paper", seed_trigger="start"),
-    "F_full_nsub": dict(dm_nuclear=True, inflow="conservative", cosmology="paper", n_sub=8, seed_trigger="start"),
+    "A_frozen": dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None),
+    "B_dm_only": dict(dm_nuclear=True, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None),
+    "C_conservative_only": dict(dm_nuclear=False, inflow="conservative", cosmology=None, seed_trigger="start", cooling_T_vir_K=None),
+    "D_conservative_cosmo": dict(dm_nuclear=False, inflow="conservative", cosmology="paper", seed_trigger="start", cooling_T_vir_K=None),
+    "E_full": dict(dm_nuclear=True, inflow="conservative", cosmology="paper", seed_trigger="start", cooling_T_vir_K=None),
+    "F_full_nsub": dict(dm_nuclear=True, inflow="conservative", cosmology="paper", n_sub=8, seed_trigger="start", cooling_T_vir_K=None),
 }
 FIXED_SEED_VARIANTS = ("A_frozen", "F_full_nsub")
 FINAL_VARIANT = "F_full_nsub"

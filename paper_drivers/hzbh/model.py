@@ -82,9 +82,10 @@ PARAMETERS = dict(
     f_mom=PAPER_PARAMS.f_mom,           # AGN momentum coupling (0 switches the AGN wind off)
     agn_wind="momentum",                # 'momentum' (King 2003) or 'energy' (energy-conserving)
     eps_w=0.05,                         # energy mode: fraction of the luminosity coupled to the wind
-    # cooling threshold: off unless one of the first three is given. Below it gas still arrives and is captured, but there is
-    # no star formation and no black hole accretion.
-    cooling_T_vir_K=None,               # virial temperature threshold (K)
+    # cooling threshold: below it gas still arrives and is captured, but there is no star formation and no black hole
+    # accretion, and the gas is kept until the halo can cool. Off only if cooling_T_vir_K, cooling_mass and reionised_below_z
+    # are all None.
+    cooling_T_vir_K=1.0e4,              # virial temperature threshold (K): atomic cooling. None: no threshold (the earlier behaviour)
     cooling_mass=None,                  # halo mass threshold (Msun); replaces the temperature condition
     reionised_below_z=None,             # below this redshift the further condition T_vir >= cooling_T_vir_reionised_K applies
     cooling_T_vir_reionised_K=1.0e4,

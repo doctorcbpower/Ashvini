@@ -16,6 +16,10 @@ The physics is in `ashvini/processes/`, one module per process, as pure function
 
 The order matters: the winds of a step are driven by the stars and black hole growth that the step achieved, so they come after the consumption, and every demand on a reservoir is met from its stock at the start of the sub-step.
 
+## Cooling threshold
+
+By default (`cooling_T_vir_K = 1e4`) a halo whose virial temperature is below 1e4 K still receives gas, which is captured and transferred as usual, but forms no stars and feeds no black hole; the gas is kept and used once the halo can cool. `cooling_T_vir_K=None` (with `cooling_mass` and `reionised_below_z` also None) removes the threshold, which is how the model behaved until 2026-12-07. `cooling_mass` replaces the temperature condition, and `reionised_below_z` adds the further condition T_vir >= `cooling_T_vir_reionised_K` below that redshift.
+
 ## When the black hole seed is planted
 
 `seed_trigger` sets it. The default, `'first_nuclear_stars'`, plants the seed (mass `seed_mass`) at the start of the first step after the nuclear region has formed stars, halo by halo; before then there is no black hole and no AGN wind. `'redshift'` plants it at `seed_redshift`, and `'start'` puts it in the first node, which is how the model behaved until 2026-12-07 (`tests/reference_outputs/hzbh_smoke_v2_seed_at_start.json` holds those critical seeds). `z_seed_planted` in the results records the redshift of planting per halo.

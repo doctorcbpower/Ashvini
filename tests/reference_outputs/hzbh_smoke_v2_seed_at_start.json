@@ -1,6 +1,6 @@
 {
  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from paper_drivers/hzbh/specs/smoke_fixture_v2_seed_at_start.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m paper_drivers.hzbh.run and copy M_crit and spec_sha256.",
- "spec_sha256": "e1a9c3ffddf7af6e0bfa0babc5195f699da98a7c2db444d1600ba33132c828ea",
+ "spec_sha256": "b83654dee202a394991d9f0d22fe27e1b331881ba8e08467a685359311cee207",
  "M_crit": [
   23083872.173097268,
   21429105.897629395,

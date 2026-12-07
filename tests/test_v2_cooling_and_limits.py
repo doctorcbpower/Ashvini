@@ -48,7 +48,7 @@ KEYS = ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "gas_unavaila
 
 def test_cooling_threshold_always_open_or_absent_changes_nothing():
     z, t, M = smooth_history(301)
-    a = hzbh_model.run(M, z, 1e3)
+    a = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=None)
     b = hzbh_model.run(M, z, 1e3, cooling_T_vir_K=1e-3)       # threshold far below any halo: always open
     c = hzbh_model.run(M, z, 1e3, cooling_mass=1.0)
     for key in KEYS:
@@ -90,7 +90,7 @@ def test_cooling_threshold_delays_star_formation_and_still_finds_one_critical_se
     # Until the halo can cool it has formed no stars, so for a while its stellar mass is zero where the run without a threshold has some.
     # (At z = 5 the delayed halo need not have less: gas that has accumulated is not blown out early by feedback, so it can end
     # with more stars.)
-    a = hzbh_model.run(M, z, 1e6)
+    a = hzbh_model.run(M, z, 1e6, cooling_T_vir_K=None)
     b = hzbh_model.run(M, z, 1e6, cooling_T_vir_K=1.0e4)
     delayed = (b["stars_mass"] == 0.0) & (a["stars_mass"] > 0.0)
     assert delayed.any()

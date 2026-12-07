@@ -39,3 +39,27 @@ installed package version (with a hash of the list); command line, start and fin
 
 `tests/test_hzbh_provenance.py` (14 tests, about 2 s): spec resolution and hashing, rejection of misspelt keywords, the
 dirty-tree rule, manifest contents, output verification, failed runs, no reuse of a run directory.
+
+## What a model call goes through
+
+A specification names `ashvini.reservoir_stock_v2:run_reservoir_v2` (or its critical-seed analysis). That function keeps the flat
+keyword interface the specifications use and passes them to `ashvini.reservoir.run`, which is where the model is. To read the
+model, start at `docs/RESERVOIR_MODEL_MAP.md`: `reservoir/model.py` (the loop), `reservoir/stages.py` (the four stages of a
+step) and `processes/` (one module per physical process, with the equation in each docstring).
+
+* Units. Halo masses, seed masses, times and radii go in as Msun, Gyr and pc and results come back in Msun, Gyr, Msun/Gyr and
+  1/Gyr. Inside the model everything is CGS (`reservoir/world.py` converts on the way in, `reservoir/model.py` on the way out).
+* Constants all come from `ashvini/constants.py` (CODATA 2018 and IAU values). Changing one changes results, which is why the
+  smoke reference below records the commit it was made with.
+* One cosmology. `ashvini/cosmology.py` provides `MENON_POWER_2024` (H0 = 67.8, Omega_m = 0.308, used by the reservoir model and
+  the trees) and `PLANCK18` (the astropy tables used by the one-zone model). Halo scales, cosmic time and H(z) in the AGN wind
+  all use the one the run is given.
+* The earlier single-block implementation is kept as `ashvini/legacy/reservoir_stock_v2_loop.py` and
+  `tests/test_reservoir_refactor.py` checks that the new model agrees with it to round-off for 15 combinations of switches.
+
+## Reference values
+
+`tests/reference_outputs/hzbh_smoke_v2_revised.json` holds the critical seeds of the five fixture haloes made with the
+specification `specs/smoke_fixture_v2_revised.json`; the test fails if the specification hash or the numbers change. It was
+regenerated on 2026-12-07 after the constants were unified (the critical seeds moved by at most 3e-5, relative). Regenerate it
+only for a deliberate change, and note the reason in the file.

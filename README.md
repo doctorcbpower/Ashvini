@@ -88,6 +88,7 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 |---|---|
 | `config.py`, `state.py` | `Config` (the parameter tree; `DEFAULT`, `override`, `validate`) and `State` (the evolving arrays) |
 | `components/` | One piece of physics each: `star_formation`, `inflow`, `delay` (time between a star forming and exploding), `wind_model` (the wind model: how much gas each supernova removes), `gas`, `chemistry`, `blackholes`, `ode` |
+| `chain.py` | `Chain`, `Process` and `Frame`: an ordered list of named physical processes run in turn on the quantities of one interval; both integrators are chains, and a process is replaced, inserted or removed by name (see [docs/PROCESS_CHAIN.md](docs/PROCESS_CHAIN.md)) |
 | `integrators/` | The two time integrators: `grid.py` (`GridIntegrator`: all haloes of a forest, step by step on the tree grid) and `events.py` (`EventIntegrator`: individual supernovae at the moment each explodes, with optional cooling threshold, delayed inflow, gas falling back, stored explosion energy, ...) |
 | `imf.py`, `stellar_lifetimes.py`, `halo.py`, `samplers.py`, `trajectory.py`, `presets.py` | IMF and supernova rate; main-sequence lifetimes (Ekstrom 2012, Georgy 2013); halo scales; random or expected supernovae of a stellar population; the halo history for the event integrator; ready-made parameter sets |
 | `main.py` | Drives the integration: `run1()` (vectorised, fast path), `run1_scalar()` (solve_ivp reference), `run_forest()` (all haloes at once), `run()` (CLI entry point, reads or generates trees, writes HDF5) |

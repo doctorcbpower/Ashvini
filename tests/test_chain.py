@@ -54,7 +54,7 @@ def test_the_grid_integrator_is_a_chain_with_the_documented_order():
     hm, rate, z = _forest()
     g = GridIntegrator()
     chain = g.build_chain(utils.time_at_z(z), hm.shape[0], np.zeros_like(hm))
-    assert chain.names == ["rates", "black_hole", "supernova_delay", "gas_and_stars", "metals", "dust", "floors"]
+    assert chain.names == ["supply", "star_formation", "black_hole", "feedback", "gas_and_stars", "metals", "dust", "floors"]
 
 
 def test_removing_the_dust_process_leaves_the_rest_of_the_grid_run_unchanged():
@@ -74,7 +74,7 @@ def test_replacing_the_black_hole_process_replaces_the_black_hole():
         name = "black_hole"
 
         def __call__(self, f):
-            f.bh_accretion = f.agn_wind = np.zeros(f.gm_prev.shape)
+            f.bh_mass_new = np.zeros(f.gas.shape)
     g = GridIntegrator()
     g.edit_chain = lambda chain: chain.replace("black_hole", NoBlackHole())
     state, _ = g.run(hm, rate, z)
@@ -82,9 +82,26 @@ def test_replacing_the_black_hole_process_replaces_the_black_hole():
     assert run_forest(hm, rate, z)["bh_mass"].max() > 0
 
 
+def test_both_integrators_use_the_same_slots_in_the_same_order():
+    hm, rate, z = _forest()
+    grid = GridIntegrator().build_chain(utils.time_at_z(z), hm.shape[0], np.zeros_like(hm)).names
+    events = EventIntegrator().substep_chain.names
+    shared = ["supply", "star_formation", "black_hole", "feedback", "gas_and_stars", "metals", "dust", "floors"]
+    assert [n for n in events if n in shared] == shared and grid == shared
+
+
+def test_the_shared_processes_are_the_same_objects_classes_in_both_integrators():
+    hm, rate, z = _forest()
+    grid = GridIntegrator().build_chain(utils.time_at_z(z), hm.shape[0], np.zeros_like(hm))
+    events = EventIntegrator().substep_chain
+    for name in ("star_formation", "gas_and_stars", "metals", "dust", "floors"):
+        assert type(grid[name]) is type(events[name])
+
+
 def test_the_event_integrator_has_a_substep_chain_and_an_explosion_chain():
     e = EventIntegrator()
-    assert e.substep_chain.names == ["interval", "supply", "cooling_gate", "gas_and_stars", "metals", "explosion_sampling"]
+    assert e.substep_chain.names == ["supply", "star_formation", "star_formation_gate", "black_hole", "feedback", "gas_and_stars", "metals", "dust",
+                                     "floors", "explosion_sampling"]
     assert e.explosion_chain.names == ["recycling_return", "halo_at_explosion", "yields", "dust_destruction", "wind", "removal",
                                        "recycling_schedule", "stored_energy", "eject"]
 

@@ -32,9 +32,11 @@ import numpy as np
 from .. import halo as halo_scales
 from .. import utils
 from ..chain import Chain, Frame, Process
+from .steps import Dust, Floors, GasAndStars, Metals, StarFormation, start_interval
 from ..config import resolve
 from ..constants import Gyr_s, Msun_g
 from ..reionization_physics import mu_c, s as uv_shape
+from ..components.chemistry import MetalsAndDust
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
 from ..components.star_formation import FreeFallStarFormation
@@ -94,22 +96,6 @@ class _Reservoirs:
 # still works, and the arithmetic is unchanged.
 # ---------------------------------------------------------------------------------------------------------------------
 
-def _deposit(integ, f):
-    """The supply reaches the reservoir and nothing forms: it adds gas and its metals, and the substep ends."""
-    f.res.gas += f.supply
-    f.res.gas_metals += integ.Z_IGM * f.supply
-    f.stop = True
-
-
-class Interval(Process):
-    """End the substep at once if it has no length."""
-    name = "interval"
-
-    def __call__(self, f):
-        if f.t_b - f.t_a <= 0.0:
-            f.stop = True
-
-
 class Supply(Process):
     """Gas mass that reaches the reservoir: halo growth, UV suppression, then the inflow lag and the stored explosion energy."""
     name = "supply"
@@ -118,53 +104,37 @@ class Supply(Process):
         self.integ = integ
 
     def __call__(self, f):
-        f.dt = f.t_b - f.t_a
         supply = self.integ.supply(f.history, f.t_a, f.t_b)
         f.supply = self.integ.lag_and_bank(f.history, f.res, f.t_a, f.dt, supply)
+        f.supply_rate = f.supply / f.dt
 
 
-class CoolingGate(Process):
-    """Gas that cannot yet cool (below the cooling threshold), or an empty reservoir, forms no stars in this substep."""
-    name = "cooling_gate"
-
-    def __init__(self, integ):
-        self.integ = integ
-
-    def __call__(self, f):
-        if not self.integ.can_form_stars(f.history, f.t_a) or f.res.gas + f.supply <= 0.0:
-            _deposit(self.integ, f)
-
-
-class GasAndStars(Process):
-    """Advance the gas exactly over the substep (constant supply, loss proportional to the gas) and form the stars."""
-    name = "gas_and_stars"
+class StarFormationGate(Process):
+    """No stars form in this substep (k = 0) if the gas cannot yet cool (below the cooling threshold) or there is no gas; the supply just arrives."""
+    name = "star_formation_gate"
 
     def __init__(self, integ):
         self.integ = integ
 
     def __call__(self, f):
-        integ, res, history = self.integ, f.res, f.history
-        f.k = float(integ.star_formation.halo_rate_coefficient(history.z_at_t(f.t_a), history.mass_at_t(f.t_a), res.gas))
-        if f.k <= 0.0:                               # the gas is below the critical surface density: no star formation
-            _deposit(integ, f)
-            return
-        gas_b, f.formed, f.offset = exact_substep(res.gas, f.supply, f.k, f.dt)
-        res.gas = gas_b
-        res.stars += f.formed
+        if not self.integ.can_form_stars(f.history, f.t_a) or f.gas + f.supply <= 0.0:
+            f.k = 0.0
 
 
-class Metals(Process):
-    """Metals in the gas follow the same exact substep; the metals of the gas that forms stars are locked in them."""
-    name = "metals"
-
-    def __init__(self, integ):
-        self.integ = integ
+class NoBlackHole(Process):
+    """No black hole in the event integrator yet (see docs/PROCESS_CHAIN.md); the slot is here so that a process can be put in it."""
+    name = "black_hole"
 
     def __call__(self, f):
-        res = f.res
-        metals_b, locked, _ = exact_substep(res.gas_metals, self.integ.Z_IGM * f.supply, f.k, f.dt)
-        res.gas_metals = metals_b
-        res.stars_metals += locked
+        f.bh_accretion = f.agn_wind = 0.0
+
+
+class NoContinuousFeedback(Process):
+    """No continuous wind between explosions: the feedback of the event integrator is the explosion chain, at each explosion's own time."""
+    name = "feedback"
+
+    def __call__(self, f):
+        f.ML, f.wind_sfr, f.feedback_type = 0.0, 0.0, "delayed"
 
 
 class ExplosionSampling(Process):
@@ -172,8 +142,9 @@ class ExplosionSampling(Process):
     name = "explosion_sampling"
 
     def __call__(self, f):
-        if f.formed > 0.0:
-            explosions = f.sampler.sample(f.t_a + f.offset, f.formed)
+        if f.stars_formed > 0.0:
+            _, _, offset = exact_substep(f.gas, f.supply, float(f.k), f.dt)       # the consumption-weighted time of the star formation
+            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed))
             for t_sn, m, w in zip(explosions.t_gyr, explosions.mass_msun, explosions.weight):
                 f.res.push(max(float(t_sn), f.t_b), float(m), float(w))
 
@@ -331,17 +302,20 @@ class EventIntegrator:
         self.Z_IGM = cfg.metals.Z_IGM_Zsun * _z_sun()
         self.yield_Z_per_sn = cfg.metals.Z_yield / self.nu_SN       # Msun of metals per whole supernova
         self.yield_dust_per_sn = cfg.dust.dust_yield / self.nu_SN
+        self.chemistry = MetalsAndDust(cfg)
         self.substep_chain, self.explosion_chain = self.build_chains()
 
     def build_chains(self):
         """
         The two chains of an event run, each a `ashvini.chain.Chain`; edit them on the integrator (``integrator.substep_chain.replace(...)``).
 
-        substep   Frame: ``history, res, sampler, t_a, t_b``; set by the processes: ``dt, supply, k, formed, offset``
+        substep   the slots of integrators/steps.py (shared with the grid integrator) plus ``history, res, sampler, t_a, t_b, supply``
         explosion Frame: ``history, res, t_sn, mass, weight, ret, ret_Z, ret_d, eject``; set by the processes:
                   ``z, M_h, v_esc, wanted, removed, lost_Z, lost_d``
         """
-        substep = Chain([Interval(), Supply(self), CoolingGate(self), GasAndStars(self), Metals(self), ExplosionSampling()])
+        chemistry = self.chemistry
+        substep = Chain([Supply(self), StarFormation(self.star_formation), StarFormationGate(self), NoBlackHole(), NoContinuousFeedback(),
+                         GasAndStars(), Metals(chemistry), Dust(chemistry), Floors(zero_without_gas=False), ExplosionSampling()])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])
         return substep, explosion
@@ -400,7 +374,16 @@ class EventIntegrator:
 
     def advance(self, history, res, rng_sampler, t_a, t_b):
         """Advance from t_a to t_b with no explosion in between (see module docstring): the substep chain."""
-        self.substep_chain(Frame(history=history, res=res, sampler=rng_sampler, t_a=t_a, t_b=t_b))
+        dt = t_b - t_a
+        if dt > 0.0:
+            f = Frame(history=history, res=res, sampler=rng_sampler, t_a=t_a, t_b=t_b, dt=dt,
+                      z=history.z_at_t(t_a), halo_mass=history.mass_at_t(t_a),
+                      gas=res.gas, stars=res.stars, gas_metals=res.gas_metals, stars_metals=res.stars_metals, dust=res.dust,
+                      stellar_metallicity=res.stars_metals / res.stars if res.stars > 0 else 0.0)
+            start_interval(f)
+            self.substep_chain(f)
+            res.gas, res.stars = float(f.gas_new), float(f.stars_new)
+            res.gas_metals, res.stars_metals, res.dust = float(f.gas_metals_new), float(f.stars_metals_new), float(f.dust_new)
         res.t = t_b
 
     def explode(self, history, res, t_sn, mass, weight, ret=None, ret_Z=0.0, ret_d=0.0, eject=None):

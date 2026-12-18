@@ -18,6 +18,7 @@ c_omega are derived from them), so patching PARAMS.reion.gamma/omega is enough.
 
 Defaults from run_params.yaml: gamma=15, omega=2.
 """
+from ashvini.paths import output_dir, foraois_config
 import time as _time
 
 import numpy as np
@@ -31,13 +32,12 @@ from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 
 def _figure_path(name):
-    """Figures go in figures/ at the repository root, not the working directory."""
+    """Figures go under the output root (ASHVINI_OUTPUT_DIR), never into the repository."""
     import os
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
-    os.makedirs(d, exist_ok=True)
+    d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-PYMCTREES_CONFIG = "/Users/00075868/MyCodes/foraois/config/planck2018_camb.yml"
+PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)
 N_HALOS = 1000
 Z0, Z_MAX, DZ = 0.0, 15.0, 0.05

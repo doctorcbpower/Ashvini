@@ -11,6 +11,7 @@ MVM (hash asserted; reservoir_stock.py is NOT modified).
 
 Writes output/c18_saturation_results.json (per-tree final ratios and downsampled trajectories, plus 8 individual trees).
 """
+from ashvini.paths import output_dir
 import sys, json, time
 from pathlib import Path
 from multiprocessing import Pool
@@ -18,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from c17_diagnostics import assert_frozen, generators, trees, grid
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[1] / "output" / "c18_saturation_results.json"
+OUT = output_dir("paper_figures") / "c18_saturation_results.json"
 MASSES = [3e10, 3e11, 3e13]
 NT, STRIDE, N_IND = 100, 4, 8
 HIGH = dict(sigma_lnj=1.5, R_nuc_pc=300.0)

@@ -2,6 +2,7 @@
 MVM Figure 3: M_BH / (f_b M_halo) against redshift for the critical seed. Thick line: representative tree (median
 M_seed,crit); band: 16--84 percentiles over the trees whose host is resolved; the marker is the first resolved step.
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -10,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 

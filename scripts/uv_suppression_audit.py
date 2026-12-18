@@ -12,6 +12,7 @@ Derivation: with M_gas,eq = f_b s(M/M_c) M, d M_gas,eq/dt = f_b s Mdot [(1+X) - 
 dln M_c/dt = eps_true (1+z) H, so the correction term should read X M eps_true (1+z) H / Mdot.
 Usage: python scripts/uv_suppression_audit.py [--n-halos 100]
 """
+from ashvini.paths import output_dir
 import argparse
 import json
 import sys
@@ -99,7 +100,7 @@ def main_cli():
             rate = pa.compute_growth_rates(sm, mg, z)
             dzt[str(m0)][str(dz)] = {v: med_mstar(hm, rate, z, v) for v in VARIANTS}
         print(m0, json.dumps(dzt[str(m0)]), flush=True)
-    json.dump({"table": table, "dz_test": dzt}, open(f"scripts/output/uv_suppression_audit{a.tag}.json", "w"), indent=1)
+    json.dump({"table": table, "dz_test": dzt}, open(output_dir("scripts") / f"uv_suppression_audit{a.tag}.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

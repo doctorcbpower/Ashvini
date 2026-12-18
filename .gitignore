@@ -156,3 +156,17 @@ notebooks/*.png
 scripts/output/shmr_z0/trees/
 scripts/output/shmr_z0/space/*_shard*.npz
 scripts/output/shmr_z0/space/sequence_*.npz
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Outputs never live in the repository. They are written under $ASHVINI_OUTPUT_DIR (default ~/Currentwork/Ashvini; see
+# ashvini/paths.py), and anything worth keeping is archived (Zenodo) and listed in papers/<paper>/data_manifest.json.
+# ---------------------------------------------------------------------------------------------------------------------
+runs/
+output/
+figures/
+*.npz
+*.h5
+*.hdf5
+!tests/fixtures/*.h5
+!tests/fixtures/*.hdf5
+*.out

@@ -30,6 +30,7 @@ halo_mass_threshold) disabled, so no halo ever seeds a black hole -- same
 approach as notebooks/pymctrees_ashvini_demo.ipynb's own bh_on/bh_off
 comparison cells, not a separate/new switch.
 """
+from ashvini.paths import output_dir, foraois_config
 import time as _time
 
 import numpy as np
@@ -40,13 +41,12 @@ from ashvini.run_params import PARAMS
 
 
 def _figure_path(name):
-    """Figures go in figures/ at the repository root, not the working directory."""
+    """Figures go under the output root (ASHVINI_OUTPUT_DIR), never into the repository."""
     import os
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
-    os.makedirs(d, exist_ok=True)
+    d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-PYMCTREES_CONFIG = "/Users/00075868/MyCodes/foraois/config/planck2018_camb.yml"
+PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)  # Msun, at z0=0
 N_HALOS = 1000
 Z0, Z_MAX, DZ = 0.0, 15.0, 0.05

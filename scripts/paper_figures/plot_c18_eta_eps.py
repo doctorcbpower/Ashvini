@@ -1,4 +1,5 @@
 """C18 test 5/6: R = M_BH/M*_tot(z=5) against eta_acc/eps_sf, with the phase-space zero crossing (z<=7)."""
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -7,7 +8,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-HERE = Path(__file__).parent; OUT = HERE / "output"
+HERE = Path(__file__).parent; OUT = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 D = json.load(open(OUT / "c18_eta_eps_results.json"))

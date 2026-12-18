@@ -1,4 +1,5 @@
 """Plots for C18 test 4 (2x2: stellar wind x AGN) and the phase-space diagnostic d ln R/dt vs R. R = M_BH/M*_tot (M*_tot > 1e5 Msun)."""
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -8,7 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 HERE = Path(__file__).parent
-OUT = HERE / "output"
+OUT = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 D = json.load(open(OUT / "c18_test4_phase_results.json"))

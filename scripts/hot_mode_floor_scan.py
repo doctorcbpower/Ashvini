@@ -8,6 +8,7 @@ f = 0 is the MVM's full cutoff; f > 0 lets a fraction of accretion continue abov
 M_hot is fixed in time (a modelling limitation, see the discussion in the session notes). Baseline is the tuned
 general model (mass-only UV, e_ff = 0.05, shipped AGN wind). Same Zhang-Hui CDM trees for every variant.
 """
+from ashvini.paths import output_dir
 import json
 import sys
 
@@ -62,4 +63,4 @@ for name, mh, f in cases:
     res["runs"][name] = med
     print(f"{name:26s}", " ".join(f"{x:+.2f}" for x in lr),
           f"| {np.sqrt(np.mean(lr[sel1]**2)):.2f} | {np.sqrt(np.mean(lr[sel2]**2)):.2f}", flush=True)
-json.dump(res, open("scripts/output/hot_mode_floor_scan.json", "w"), indent=1)
+json.dump(res, open(output_dir("scripts") / "hot_mode_floor_scan.json", "w"), indent=1)

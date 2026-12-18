@@ -25,6 +25,7 @@ redshift is redshifts[] at that index. A halo that never resolves (mass
 at all within z_max) is excluded, same resolved-mask convention used
 throughout the SHMR scripts.
 """
+from ashvini.paths import output_dir, foraois_config
 import warnings
 
 import numpy as np
@@ -34,10 +35,9 @@ from ashvini import pymctrees_adapter
 
 
 def _figure_path(name):
-    """Figures go in figures/ at the repository root, not the working directory."""
+    """Figures go under the output root (ASHVINI_OUTPUT_DIR), never into the repository."""
     import os
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
-    os.makedirs(d, exist_ok=True)
+    d = str(output_dir("figures"))
     return os.path.join(d, name)
 
 # This script deliberately spans the already-documented unconverged
@@ -47,7 +47,7 @@ def _figure_path(name):
 # weakening the warning itself.
 warnings.filterwarnings("ignore", message="build_forest_live: m_res/mass_bin")
 
-PYMCTREES_CONFIG = "/Users/00075868/MyCodes/foraois/config/planck2018_camb.yml"
+PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 12, 9)
 N_HALOS = 1000
 Z0, Z_MAX = 0.0, 30.0  # raised from 15 -- the earlier z_max=15 run pinned formation redshift

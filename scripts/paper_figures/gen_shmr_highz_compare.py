@@ -33,6 +33,7 @@ Caveats carried into any use of the output
 Usage:   python gen_shmr_highz_compare.py [--outdir DIR]
 Output:  DIR/shmr_highz_summary.txt, DIR/fig_shmr_highz.{pdf,png}, DIR/fig_halo_mass_from_mstar.{pdf,png}
 """
+from ashvini.paths import output_dir
 import argparse
 import sys
 from pathlib import Path
@@ -208,7 +209,7 @@ def fig_inverse(outdir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("--outdir", default="output/shmr_highz")
+    ap.add_argument("--outdir", default=str(output_dir("paper_figures", "shmr_highz")))
     args = ap.parse_args()
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)

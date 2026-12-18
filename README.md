@@ -22,22 +22,24 @@ A new process is added only if (a) it can be stated in one physical sentence, (b
 
 ## Installation
 
-Clone the repository:
+Clone the repository and install it with its dependencies (Python >= 3.10):
 
 ```
-git clone https://github.com/Anand-JM97/Ashvini.git
+git clone https://github.com/doctorcbpower/Ashvini.git
 cd Ashvini
-pip install -r requirements.txt
-pip install -e .
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"            # numpy, scipy, astropy, h5py, pyyaml, plus matplotlib, numba and pytest
 ```
 
-Required packages (all pip-installable): `numpy`, `scipy`, `astropy`, `h5py`, `pyyaml`.
+`requirements-lock.txt` lists the exact versions the tests were last run with (`pip install -r requirements-lock.txt` first, to reproduce them).
+Merger trees made on the fly need [foraois](https://github.com/doctorcbpower/foraois), installed from its own checkout (`pip install -e /path/to/foraois`) and
+found by the scripts through `FORAOIS_ROOT`.
 
-For running the test suite, also install the dev requirements:
+### Where results go
 
-```
-pip install -r requirements-dev.txt
-```
+The repository holds source only. Scripts write their results and figures under `$ASHVINI_OUTPUT_DIR` (default `~/Currentwork/Ashvini`; see
+`ashvini/paths.py`), and results worth keeping are archived and listed in `papers/<paper>/data_manifest.json`. See [papers/README.md](papers/README.md)
+for how a paper's figures are rebuilt from a tagged commit.
 
 ## Usage
 

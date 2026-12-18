@@ -5,15 +5,16 @@ from a full N=1000-tree, 25-point merger-tree ensemble spanning
 M_halo(z=5)=3e10-3e13 Msun (the same grid as Figure 1). Tree ensembles are
 built once per halo mass and reused across all three f_BH targets.
 
-Writes fig5_fbhsensitivity_results.json into ./output/. Takes ~10 minutes.
+Writes fig5_fbhsensitivity_results.json into $ASHVINI_OUTPUT_DIR/paper_figures/. Takes ~10 minutes.
 """
+from ashvini.paths import output_dir, foraois_root, foraois_config
 import sys
 import time
 import json
 from pathlib import Path
 
-FORAOIS_SRC = "/Users/00075868/MyCodes/foraois/src"
-FORAOIS_CONFIG = "/Users/00075868/MyCodes/foraois/config/menon_power_2024.yml"
+FORAOIS_SRC = str(foraois_root() / "src")
+FORAOIS_CONFIG = foraois_config("menon_power_2024.yml")
 
 sys.path.insert(0, FORAOIS_SRC)
 import numpy as np
@@ -24,7 +25,7 @@ from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_grow
 from ashvini.paper_reservoir_params import PAPER_PARAMS
 from ashvini.utils import time_at_z, z_at_time
 
-OUTDIR = Path(__file__).parent / "output"
+OUTDIR = output_dir("paper_figures")
 OUTDIR.mkdir(exist_ok=True)
 
 run_params = pymctrees_io.get_params(FORAOIS_CONFIG)

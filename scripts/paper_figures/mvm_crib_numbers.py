@@ -3,12 +3,13 @@ Prints every production-derived number quoted in docs/mvm_numerical_crib_sheet.m
 output/mvm_production_results.json (frozen MVM ensemble). No number in the crib sheet that comes from the
 production run is typed by hand.
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
 
 HERE = Path(__file__).parent
-D = json.load(open(HERE / "output" / "mvm_production_results.json"))
+D = json.load(open(output_dir("paper_figures") / "mvm_production_results.json"))
 meta, R = D["meta"], sorted(D["results"], key=lambda r: r["M0"])
 FBH, FB = meta["f_bh"], meta["fiducial"]["f_b"]
 pc = lambda x, q=(16, 50, 84): np.nanpercentile(np.array(x, dtype=float), q)

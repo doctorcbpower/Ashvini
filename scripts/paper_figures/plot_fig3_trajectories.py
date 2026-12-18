@@ -16,6 +16,7 @@ oscillating region instead of settling into a few wide blocks. Confirmed
 in the paper not to affect M_seed,crit itself (converges to a few percent
 under a 10x step-count refinement).
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -25,7 +26,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 
 plt.style.use(str(HERE / "mnras_science.mplstyle"))
 plt.rcParams["axes.grid"] = False

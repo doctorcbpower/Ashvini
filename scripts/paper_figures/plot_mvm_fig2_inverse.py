@@ -2,6 +2,7 @@
 MVM Figure 2: the inverse question. M_BH(z=5)/M*_tot(z=5) for fixed seeds, fiducial (solid) and a labelled
 delivery experiment (dashed; R_nuc = 250 pc, NOT a candidate fiducial), with the target f_BH lines.
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -11,7 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 

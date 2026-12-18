@@ -18,6 +18,7 @@ written to model_validation_summary.txt. Nothing in the model is modified; the s
 
 Run from the repository root:  python scripts/paper_figures/gen_model_validation.py
 """
+from ashvini.paths import output_dir
 import sys
 from pathlib import Path
 import numpy as np
@@ -37,7 +38,7 @@ from ashvini import cosmology as cosm
 from ashvini.processes.black_holes import strict_eddington_step   # noqa: E402
 from ashvini.paper_reservoir_params import PAPER_PARAMS                       # noqa: E402
 
-OUT = HERE / "output" / "model_validation"
+OUT = output_dir("paper_figures", "model_validation")
 OUT.mkdir(parents=True, exist_ok=True)
 FIXTURE = ROOT / "tests" / "fixtures" / "merger_trees_fixture.h5"
 COS = cosm.MENON_POWER_2024

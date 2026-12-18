@@ -14,6 +14,7 @@ Three blocks, each matching a table or figure of the paper:
 Usage: python gen_mvm_v2_delivery.py --mass-index I --trees-from <dir>/trees_MII.npz --outdir <dir>
 Writes mvm_v2_delivery_M<II>.json.  Cost is a few minutes per mass.
 """
+from ashvini.paths import output_dir
 import argparse
 import json
 import sys
@@ -47,7 +48,7 @@ def main():
     ap.add_argument("--n-steps", type=int, default=801)
     ap.add_argument("--n-sub", type=int, default=8)
     ap.add_argument("--blocks", default="gmap,reach,seeds")
-    ap.add_argument("--outdir", default=str(HERE / "output" / "mvm_v2"))
+    ap.add_argument("--outdir", default=str(output_dir("paper_figures") / "mvm_v2"))
     args = ap.parse_args()
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)

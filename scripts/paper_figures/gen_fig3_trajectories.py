@@ -8,14 +8,15 @@ graded cap (chi_crit=10). Also classifies each timestep into the S
 growth regime from black_holes_growth_slimdisk.bh_growth_step_slimdisk's
 own M1/M2 boundaries, for the background shading.
 
-Writes fig3_trajectories_results.json into ./output/.
+Writes fig3_trajectories_results.json into $ASHVINI_OUTPUT_DIR/paper_figures/.
 """
+from ashvini.paths import output_dir, foraois_root, foraois_config
 import sys
 import json
 from pathlib import Path
 
-FORAOIS_SRC = "/Users/00075868/MyCodes/foraois/src"
-FORAOIS_CONFIG = "/Users/00075868/MyCodes/foraois/config/menon_power_2024.yml"
+FORAOIS_SRC = str(foraois_root() / "src")
+FORAOIS_CONFIG = foraois_config("menon_power_2024.yml")
 
 sys.path.insert(0, FORAOIS_SRC)
 import numpy as np
@@ -29,7 +30,7 @@ from ashvini.paper_reservoir import (
 from ashvini.paper_reservoir_params import PAPER_PARAMS
 from ashvini.utils import time_at_z, z_at_time
 
-OUTDIR = Path(__file__).parent / "output"
+OUTDIR = output_dir("paper_figures")
 OUTDIR.mkdir(exist_ok=True)
 
 run_params = pymctrees_io.get_params(FORAOIS_CONFIG)

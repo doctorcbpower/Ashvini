@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test ladder for the illustrative momentum-to-energy AGN switch (scripts/agn_energy_switch.py) on top of the
 tuned general model (mass-only UV, e_ff = 0.05). Same Zhang-Hui CDM trees for every variant."""
+from ashvini.paths import output_dir
 import json
 import sys
 
@@ -65,4 +66,4 @@ for name, spec in VARIANTS.items():
     out["runs"][name] = res
     lr = np.log10(np.array([r[0] for r in res]) / beh)
     print(f"{name:44s}", " ".join(f"{x:+.2f}" for x in lr), "|", " ".join(f"{r[2]:.1f}" for r in res), "| max budget ratio", f"{max(r[3] for r in res):.2f}", flush=True)
-json.dump(out, open("scripts/output/agn_energy_switch_scan.json", "w"), indent=1)
+json.dump(out, open(output_dir("scripts") / "agn_energy_switch_scan.json", "w"), indent=1)

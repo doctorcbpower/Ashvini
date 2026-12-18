@@ -16,6 +16,7 @@ M_star + M_gas + M_BH <= f_b M_halo.
 
 Usage: python scripts/zh_vs_pch08_mres_scan.py [--n-halos 200] [--out DIR]
 """
+from ashvini.paths import output_dir, foraois_config
 import argparse
 import json
 import os
@@ -26,7 +27,7 @@ import numpy as np
 from ashvini import main, pymctrees_adapter as pa
 from ashvini.utils import time_at_z  # noqa: F401  (imported to fail early if cosmology is broken)
 
-CONFIG = "/Users/00075868/MyCodes/foraois/config/planck2018_camb.yml"
+CONFIG = foraois_config("planck2018_camb.yml")
 MASSES = [1e9, 1e10, 1e11, 1e12]
 MRES_FRACTIONS = [1e-2, 1e-3, 1e-4, 1e-5]
 Z0, Z_MAX, DZ = 0.0, 30.0, 0.01
@@ -78,7 +79,7 @@ def one_case(gen, h, m0, frac, n_halos):
 def main_cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-halos", type=int, default=200)
-    ap.add_argument("--out", default="scripts/output")
+    ap.add_argument("--out", default=str(output_dir("scripts")))
     ap.add_argument("--config", default=CONFIG, help="foraois YAML config (sets the DM model)")
     ap.add_argument("--algos", nargs="*", default=["PCH08", "ZH"], choices=["PCH08", "ZH"])
     ap.add_argument("--tag", default="", help="suffix for the output JSON name")

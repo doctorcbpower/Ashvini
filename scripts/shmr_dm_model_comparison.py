@@ -19,6 +19,7 @@ values here as the best currently-available estimate, not a final
 answer). z_max=30 (not the notebooks' usual 15) specifically to avoid the
 formation-redshift pinning artifact documented there.
 """
+from ashvini.paths import output_dir, foraois_root
 import time as _time
 
 import numpy as np
@@ -28,7 +29,7 @@ from ashvini import main, pymctrees_adapter
 
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
-FORAOIS_CONFIG_DIR = "/Users/00075868/MyCodes/foraois/config"
+FORAOIS_CONFIG_DIR = str(foraois_root() / "config")
 DM_MODELS = {
     "CDM": f"{FORAOIS_CONFIG_DIR}/planck2018_camb.yml",
     "WDM (3 keV thermal relic)": f"{FORAOIS_CONFIG_DIR}/planck2018_wdm.yml",
@@ -110,7 +111,7 @@ def apply_variant(variant):
     the mass-only Okamoto+2008 form (as the MVM uses; docs/UV_SUPPRESSION_AUDIT.md), (2) raises the star-formation
     efficiency e_ff from 0.015 to 0.05, and (3) multiplies the inflow by a cold-to-hot suppression with a residual
     floor, zeta_ch = f + (1 - f)(1 - s(M/M_hot, phi)), M_hot = 2e12 Msun, f = 0.1, phi = 4. All three were chosen by
-    eye against Behroozi+2013 (scripts/output/eff_epsp_scan.json, hot_mode_floor_scan.json). epsilon_p, the SN
+    eye against Behroozi+2013 ($ASHVINI_OUTPUT_DIR/scripts/eff_epsp_scan.json, hot_mode_floor_scan.json). epsilon_p, the SN
     loading and the AGN wind are unchanged."""
     if variant == "tuned":
         from ashvini import reionization, main as ash_main
@@ -143,9 +144,9 @@ def main_():
         results[label] = (median, halo_pts, star_pts)
 
     import json
-    with open(f"scripts/output/shmr_dm_model_comparison_zh{suffix}.json", "w") as f:
+    with open(output_dir("scripts") / f"shmr_dm_model_comparison_zh{suffix}.json", "w") as f:
         json.dump(SUMMARY, f, indent=1)
-    np.savez(f"scripts/output/shmr_dm_model_comparison_zh{suffix}.npz",
+    np.savez(output_dir("scripts") / f"shmr_dm_model_comparison_zh{suffix}.npz",
              **{f"{k}|{name}": v for k, arrs in results.items() for name, v in zip(("median", "halo", "star"), arrs)})
     make_figure(results, variant, suffix)
 
@@ -183,7 +184,7 @@ def make_figure(results, variant, suffix):
 
     if variant == "tuned":
         try:
-            std = [x for x in json.load(open("scripts/output/shmr_dm_model_comparison_zh.json")) if x["config"] == DM_MODELS["CDM"]]
+            std = [x for x in json.load(open(output_dir("scripts") / "shmr_dm_model_comparison_zh.json")) if x["config"] == DM_MODELS["CDM"]]
             sm = np.array([[x["M_halo"], x["median"]] for x in std])
             sm[sm[:, 1] <= 0, 1] = np.nan
             ax.plot(sm[:, 0], sm[:, 1], "-", color=ps.BLUE, lw=0.8, alpha=0.5, label="CDM, untuned")

@@ -20,6 +20,7 @@ Two points that matter when using this to benchmark halo histories selected at z
 
 Paths: FORAOIS_ROOT (default ~/MyCodes/foraois) and CORREA_CONFIG (default <FORAOIS_ROOT>/config/planck2018_camb.yml).
 """
+from ashvini.paths import output_dir
 import json
 import os
 import sys
@@ -34,7 +35,7 @@ sys.path.insert(0, os.path.join(FORAOIS_ROOT, "src"))
 from foraois import cosmo_utils                       # noqa: E402
 from foraois.utils import io as pymctrees_io          # noqa: E402
 
-OUTDIR = Path(__file__).parent / "output"
+OUTDIR = output_dir("paper_figures")
 Z_ANCHOR = 5.0
 
 run_params = pymctrees_io.get_params(FORAOIS_CONFIG)

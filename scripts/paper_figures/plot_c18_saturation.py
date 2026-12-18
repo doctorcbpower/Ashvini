@@ -3,6 +3,7 @@ Plots 1 to 5 of the saturation tests (C18). Reads output/c18_saturation_results.
 M*_tot < 1e5 Msun (undefined before stars exist). Thin lines are individual trees (the same 8 trees in every panel);
 thick lines are the median over 100 paired trees; bands are 16 to 84 per cent.
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -12,7 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 HERE = Path(__file__).parent
-OUT = HERE / "output"
+OUT = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 D = json.load(open(OUT / "c18_saturation_results.json"))

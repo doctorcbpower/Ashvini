@@ -9,14 +9,15 @@ model as published: nuclear-only star formation, AGN wind only) except:
 PAIRED: trees are built once per mass and run with winds off (control) and on (nuclear-driven, extranuclear sink).
 Nothing here is written to the paper directory.
 """
+from ashvini.paths import output_dir, foraois_root, foraois_config
 import sys
 import json
 from pathlib import Path
 
 PK_Z = float(sys.argv[1]) if len(sys.argv) > 1 else 5.0
 
-FORAOIS_SRC = "/Users/00075868/MyCodes/foraois/src"
-FORAOIS_CONFIG = "/Users/00075868/MyCodes/foraois/config/menon_power_2024.yml"
+FORAOIS_SRC = str(foraois_root() / "src")
+FORAOIS_CONFIG = foraois_config("menon_power_2024.yml")
 sys.path.insert(0, FORAOIS_SRC)
 import numpy as np
 import matplotlib
@@ -34,7 +35,7 @@ from ashvini.paper_reservoir_params import PAPER_PARAMS
 from ashvini.utils import time_at_z, z_at_time
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 tag = f"paired_pk{PK_Z:g}"
 
 run_params = pymctrees_io.get_params(FORAOIS_CONFIG)

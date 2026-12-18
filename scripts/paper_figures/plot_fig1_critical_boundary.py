@@ -2,6 +2,7 @@
 Plots Figure 1 (critical seed-mass boundary, with seed-formation-channel
 reference bands) from gen_fig1_critical_boundary.py's output JSON.
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -10,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 
 plt.style.use(str(HERE / "mnras_science.mplstyle"))
 plt.rcParams["axes.grid"] = False

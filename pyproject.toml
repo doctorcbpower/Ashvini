@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ashvini"
+version = "0.2.0"
+description = "Light-weight galaxy formation model: physical processes chained along dark matter merger trees"
+readme = "README.md"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.10"
+authors = [{ name = "Anand Menon" }, { name = "Chris Power" }]
+dependencies = [
+    "numpy",
+    "scipy",
+    "astropy",
+    "h5py",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+# Plots and the paper scripts.
+plots = ["matplotlib", "numba"]
+# Merger trees made on the fly: foraois is installed from its own checkout (see papers/README.md for the commit each paper used).
+#   pip install -e /path/to/foraois
+fit = ["emcee", "corner"]
+dev = ["pytest", "matplotlib", "numba", "emcee", "corner"]
+
+[tool.setuptools.packages.find]
+include = ["ashvini*", "paper_drivers*"]
+
+[tool.setuptools.package-data]
+ashvini = ["data/*.dat"]

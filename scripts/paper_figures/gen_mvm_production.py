@@ -11,6 +11,7 @@ For each of 13 halo masses (3e10 -> 3e13 Msun, 0.25 dex) it records
 Writes output/mvm_production_results.json. Numba tree sampling is not seed-reproducible, so the stored JSON
 is the record of the ensemble.
 """
+from ashvini.paths import output_dir
 import sys
 import json
 import time
@@ -25,7 +26,7 @@ sys.path.insert(0, FORAOIS_SRC)
 import numpy as np
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 OUTDIR.mkdir(exist_ok=True)
 
 N_TREES, N_STEPS, DZ, M_RES = 240, 801, 0.05, 1e4

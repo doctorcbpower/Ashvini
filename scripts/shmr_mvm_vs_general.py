@@ -14,6 +14,7 @@ values at all redshifts, there is no metallicity dependence of the stellar outfl
 reionisation-era gas heating beyond zeta_UV. The black hole is a 1e3 Msun seed at the first grid step;
 it hardly grows and its AGN wind is negligible at this seed (checked via bh_final/seed in the output).
 """
+from ashvini.paths import output_dir, foraois_config
 import argparse
 import json
 import os
@@ -24,7 +25,7 @@ import numpy as np
 from ashvini import main, pymctrees_adapter as pa, reservoir_stock as mvm
 from ashvini.paper_reservoir import grumpy_halo_growth_rate
 
-CONFIG = "/Users/00075868/MyCodes/foraois/config/planck2018_camb.yml"
+CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)
 Z0, Z_MAX, DZ = 0.0, 30.0, 0.05
 M_RES_FRACTION = 1e-4
@@ -93,7 +94,7 @@ def main_cli():
     ap.add_argument("--config", default=CONFIG)
     ap.add_argument("--tag", default="")
     ap.add_argument("--masses", type=float, nargs="*", default=list(MASS_BINS))
-    ap.add_argument("--out", default="scripts/output")
+    ap.add_argument("--out", default=str(output_dir("scripts")))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     h, gen = build_trees(a.n_halos, a.dz, M_RES_FRACTION, a.config)

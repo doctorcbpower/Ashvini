@@ -30,6 +30,7 @@ Usage (from the repository root, FORAOIS_ROOT set; see docs/PRODUCTION_PROVENANC
     python scripts/paper_figures/gen_mvm_v2_production.py --mass-index 0 --outdir /fred/oz009/cpower/Ashvini/mvm_v2
     options: --n-trees 240 --n-steps 801 --dz 0.05 --m-res 1e4 --crossing-grid 33 --no-fixed-seeds --trees-from FILE.npz
 """
+from ashvini.paths import output_dir
 import argparse
 import datetime
 import hashlib
@@ -180,7 +181,7 @@ def main():
     ap.add_argument("--trees-from", default=None, help="reuse the trees stored in this npz instead of sampling")
     ap.add_argument("--variants", default=",".join(VARIANTS), help="comma-separated subset of the variants")
     ap.add_argument("--final-n-sub", type=int, default=8, help="sub-steps of the final variant")
-    ap.add_argument("--outdir", default=str(HERE / "output" / "mvm_v2"))
+    ap.add_argument("--outdir", default=str(output_dir("paper_figures") / "mvm_v2"))
     args = ap.parse_args()
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)

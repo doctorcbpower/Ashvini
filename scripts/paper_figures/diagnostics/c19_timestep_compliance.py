@@ -20,6 +20,7 @@ contains expected_eps_splits_per_step (the commit that added it, or later); FORA
 Usage: python c19_timestep_compliance.py   (about 10 minutes on 8 cores; prints the log to stdout, writes
 output/c19_timestep_compliance_results.json)
 """
+from ashvini.paths import output_dir
 import sys, json, time, subprocess, platform, datetime
 from pathlib import Path
 from multiprocessing import Pool
@@ -28,7 +29,7 @@ from c17_diagnostics import assert_frozen, generators, grid
 from foraois_paths import FORAOIS_ROOT
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[1] / "output" / "c19_timestep_compliance_results.json"
+OUT = output_dir("paper_figures") / "c19_timestep_compliance_results.json"
 DZ0, M_RES, Z_MAX = 0.05, 1e4, 25.0
 # mass -> (k values, number of tree sets, trees per set)
 PLAN = {

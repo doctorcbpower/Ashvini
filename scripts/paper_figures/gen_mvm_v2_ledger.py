@@ -20,6 +20,7 @@ a factor of two about the fiducial value.
 
 Usage: python gen_mvm_v2_ledger.py --mass-index I --trees-from <dir>/trees_MII.npz --outdir <dir> [--n-trees 60] [--only name,...]
 """
+from ashvini.paths import output_dir
 import argparse
 import json
 import sys
@@ -80,7 +81,7 @@ def main():
     ap.add_argument("--n-iter", type=int, default=30)
     ap.add_argument("--n-boot", type=int, default=400)
     ap.add_argument("--only", default="")
-    ap.add_argument("--outdir", default=str(HERE / "output" / "mvm_v2"))
+    ap.add_argument("--outdir", default=str(output_dir("paper_figures") / "mvm_v2"))
     a = ap.parse_args()
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)

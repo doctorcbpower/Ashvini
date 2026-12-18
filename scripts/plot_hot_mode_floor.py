@@ -1,3 +1,4 @@
+from ashvini.paths import output_dir
 import json, sys
 import numpy as np
 import matplotlib
@@ -8,13 +9,12 @@ from stellar_to_halo_mass_relation import behroozi2013_mstar as B
 
 
 def _figure_path(name):
-    """Figures go in figures/ at the repository root, not the working directory."""
+    """Figures go under the output root (ASHVINI_OUTPUT_DIR), never into the repository."""
     import os
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
-    os.makedirs(d, exist_ok=True)
+    d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-d = json.load(open("scripts/output/hot_mode_floor_scan.json"))
+d = json.load(open(output_dir("scripts") / "hot_mode_floor_scan.json"))
 m = np.array(d["masses"]); grid = np.logspace(9.8, 14.2, 100)
 sel = [("none (baseline)", "tuned baseline (no hot-mode term)", "#1f77b4", "-"),
        ("M_hot=4e+11 floor=0.0", r"$M_{\rm hot}=4\times10^{11}$, floor 0 (MVM-like cutoff)", "#2ca02c", "--"),

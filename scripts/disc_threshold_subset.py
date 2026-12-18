@@ -5,13 +5,14 @@ For a small subset of haloes (the first three of each mass bin of the test trees
 integrator with and without the disc option, over a range of its parameters, and compare with a cooling threshold
 (the halo must reach a virial temperature before gas forms stars) on the same haloes. Output: for each variant the
 median over the haloes of (stellar mass, gas metallicity, redshift of the first star) relative to the plain model, and
-the lowest and highest of the haloes. Writes scripts/output/disc_threshold_subset.csv.
+the lowest and highest of the haloes. Writes $ASHVINI_OUTPUT_DIR/scripts/disc_threshold_subset.csv.
 
 The growth-rate column of the test trees does not match their mass history (they were thinned in redshift), so the
 supply is taken from the mass history for both integrators.
 
 Usage: python scripts/disc_threshold_subset.py
 """
+from ashvini.paths import output_dir
 import csv
 import os
 import sys
@@ -87,7 +88,7 @@ def main():
                              "Mstar_ratio_median": np.nanmedian(ratio_s), "Mstar_ratio_min": np.nanmin(ratio_s), "Mstar_ratio_max": np.nanmax(ratio_s),
                              "Zgas_ratio_median": np.nanmedian(ratio_z), "Zgas_ratio_min": np.nanmin(ratio_z), "Zgas_ratio_max": np.nanmax(ratio_z),
                              "first_star_dz_median": np.nanmedian(dz_first), "n_halos_without_stars": int(np.sum(~(v[:, 0] > 0)))})
-    os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "output"), exist_ok=True)
+    os.makedirs(str(output_dir("scripts")), exist_ok=True)
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "disc_threshold_subset.csv")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

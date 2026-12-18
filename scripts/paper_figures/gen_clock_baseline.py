@@ -33,6 +33,7 @@ Output:  DIR/clock_efolds_grid.txt       N_avail on the (z_start, z_obs, eps) gr
          DIR/clock_summary.txt           the checks, and the cases where one e-fold of margin changes the verdict
          DIR/fig_clock_baseline.{pdf,png}, fig_clock_all_targets.{pdf,png}, fig_clock_duty_g.{pdf,png}
 """
+from ashvini.paths import output_dir
 import argparse
 import csv
 import sys
@@ -336,7 +337,7 @@ def fig_duty_g(outdir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
-    ap.add_argument("--outdir", default="output/clock_baseline")
+    ap.add_argument("--outdir", default=str(output_dir("paper_figures", "clock_baseline")))
     args = ap.parse_args()
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)

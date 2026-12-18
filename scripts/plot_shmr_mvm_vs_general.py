@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plot the z=0 SHMR from the general model and from the MVM on the same Zhang-Hui CDM trees
-(data: scripts/output/shmr_mvm_vs_general_cdm_dz0.005.json, made by scripts/shmr_mvm_vs_general.py)."""
+(data: $ASHVINI_OUTPUT_DIR/scripts/shmr_mvm_vs_general_cdm_dz0.005.json, made by scripts/shmr_mvm_vs_general.py)."""
+from ashvini.paths import output_dir
 import json
 import numpy as np
 import matplotlib.pyplot as plt
@@ -8,13 +9,12 @@ from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 
 def _figure_path(name):
-    """Figures go in figures/ at the repository root, not the working directory."""
+    """Figures go under the output root (ASHVINI_OUTPUT_DIR), never into the repository."""
     import os
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
-    os.makedirs(d, exist_ok=True)
+    d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-rows = [r for r in json.load(open("scripts/output/shmr_mvm_vs_general_cdm_dz0.005.json")) if "error" not in r]
+rows = [r for r in json.load(open(output_dir("scripts") / "shmr_mvm_vs_general_cdm_dz0.005.json")) if "error" not in r]
 mh = np.array([r["M0"] for r in rows])
 grid = np.logspace(7.8, 14.2, 200)
 

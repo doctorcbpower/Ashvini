@@ -2,6 +2,7 @@
 MVM Figure 1: critical seed boundary M_seed,crit(M_halo) and its ratio to the target f_BH M*_tot (= 1/G_BH).
 Reads output/mvm_production_results.json (gen_mvm_production.py).
 """
+from ashvini.paths import output_dir
 from pathlib import Path
 import json
 import numpy as np
@@ -10,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = Path(__file__).parent
-OUTDIR = HERE / "output"
+OUTDIR = output_dir("paper_figures")
 import paper_style
 paper_style.apply()
 

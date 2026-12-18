@@ -11,6 +11,7 @@ Main-progenitor growth of a halo of M0 = 3e12 Msun anchored at z = 5, in each sc
 
 Usage: FORAOIS_ROOT=... CORREA_CONFIG=... python gen_halo_growth_schemes.py --trees-dir DIR --out growth_schemes.png
 """
+from ashvini.paths import output_dir
 import argparse
 import os
 import sys
@@ -74,7 +75,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--m0", type=float, default=3.0e12, help="halo mass at z = 5 [Msun]")
     ap.add_argument("--trees-dir", default=None, help="production trees (only for M0 >= 3e10)")
-    ap.add_argument("--out", default="growth_schemes.png")
+    ap.add_argument("--out", default=str(output_dir("paper_figures") / "growth_schemes.png"))
     ap.add_argument("--n-trees", type=int, default=60)
     a = ap.parse_args()
     M0 = a.m0

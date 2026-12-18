@@ -5,13 +5,14 @@ Usage: python scripts/paper_figures/merge_mvm_v2_production.py [DIR]     (DIR de
 Writes DIR/mvm_v2_production_results.json (same 'results' layout as a list over masses) and prints, per mass, the median
 critical seed of each variant and its ratio to variant A (the frozen model) on the same trees, with the paired scatter.
 """
+from ashvini.paths import output_dir
 import json
 import sys
 from pathlib import Path
 
 import numpy as np
 
-d = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "output" / "mvm_v2"
+d = Path(sys.argv[1]) if len(sys.argv) > 1 else output_dir("paper_figures", "mvm_v2")
 files = sorted(d.glob("mvm_v2_M??.json"))
 if not files:
     sys.exit(f"no mvm_v2_M??.json in {d}")

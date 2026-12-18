@@ -9,6 +9,7 @@ Frozen MVM (hash asserted, module unmodified); high delivery sigma_j = 1.5, R_nu
            R and its derivative are only defined where M*_tot > 1e5 Msun.
 Writes output/c18_test4_phase_results.json.
 """
+from ashvini.paths import output_dir
 import sys, json, time
 from pathlib import Path
 from multiprocessing import Pool
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from c17_diagnostics import assert_frozen, generators, trees, grid
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[1] / "output" / "c18_test4_phase_results.json"
+OUT = output_dir("paper_figures") / "c18_test4_phase_results.json"
 MASSES = [3e10, 3e11]
 HIGH = dict(sigma_lnj=1.5, R_nuc_pc=300.0)
 FID = dict(sigma_lnj=0.5, R_nuc_pc=100.0)

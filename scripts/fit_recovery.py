@@ -5,13 +5,14 @@ Mock recovery on the real Model (docs/FIT_AUDIT.md, section 7 test 4 and section
     python scripts/fit_recovery.py trees [--n-trees 1000]                                     # only builds and stores the two tree samples (no fit)
     python scripts/fit_recovery.py report                                                      # table of the finished cases
 
-Output goes to $SHMR_OUT, else /fred/oz009/cpower/Ashvini if that directory exists (OzSTAR), else scripts/output/shmr_z0; trees are cached in
+Output goes to $SHMR_OUT, else /fred/oz009/cpower/Ashvini if that directory exists (OzSTAR), else $ASHVINI_OUTPUT_DIR/shmr_z0; trees are cached in
 <out>/tree_cache.
 Free knobs: bh_accretion_eff (the one a M_BH-M* relation constrains, with the star formation efficiency fixed at the preset) and bh_feedback_coupling
 (eta_agn, which section 10 found to change nothing, so it should come back as its prior). Plus the intrinsic scatter s_int.
 Cases 0-2: truths in the preset's neighbourhood, at the preset, and near the lower bound of the accretion efficiency. Cases 3-5: the same truths with
 the mock generated from an independent tree realisation (seed 2) while the fit uses seed 1 (design choice A4).
 """
+from ashvini.paths import output_dir
 import argparse
 import glob
 import json
@@ -27,7 +28,7 @@ from ashvini.model import Model
 from ashvini.tree_sample import TreeSample
 
 CLUSTER_OUT = "/fred/oz009/cpower/Ashvini"          # OzSTAR project storage: used when it exists, unless SHMR_OUT says otherwise
-LOCAL_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "shmr_z0")
+LOCAL_OUT = str(output_dir("shmr_z0"))
 BASE = os.environ.get("SHMR_OUT") or (CLUSTER_OUT if os.path.isdir(CLUSTER_OUT) else LOCAL_OUT)
 OUT = os.path.join(BASE, "fit_recovery")
 FREE = ["bh_accretion_eff", "bh_feedback_coupling"]

@@ -6,6 +6,7 @@ Frozen MVM (hash asserted; unmodified). High delivery (sigma_j = 1.5, R_nuc = 30
 1e2, 1e3, 1e5, 1e7 pooled for the phase-space zero crossing (z <= 7 band).
 Prediction under test: R_floor ~ c * eta_acc / eps_sf (c of order 0.3 to 1), a function of the ratio only.
 """
+from ashvini.paths import output_dir
 import sys, json, time
 from pathlib import Path
 from multiprocessing import Pool
@@ -14,7 +15,7 @@ from c17_diagnostics import assert_frozen, generators, trees, grid
 from c18_test4_phase import phase, bin_stats, crossings
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[1] / "output" / "c18_eta_eps_results.json"
+OUT = output_dir("paper_figures") / "c18_eta_eps_results.json"
 MASSES = [3e10, 3e11]
 ETAS, EPSS = (0.001, 0.005, 0.02), (0.0075, 0.015, 0.03)
 HIGH = dict(sigma_lnj=1.5, R_nuc_pc=300.0)

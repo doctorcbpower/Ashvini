@@ -9,6 +9,7 @@ unless ashvini/reservoir_stock.py has the sha256 recorded in the production JSON
 
 Usage: python c17_diagnostics.py <test>
 """
+from ashvini.paths import output_dir
 import sys, json, time, hashlib
 from pathlib import Path
 from multiprocessing import Pool
@@ -19,7 +20,7 @@ sys.path.insert(0, FORAOIS_SRC)
 import numpy as np
 
 CONFIG = FORAOIS_CONFIG
-PROD = Path(__file__).resolve().parents[1] / "output" / "mvm_production_results.json"
+PROD = output_dir("paper_figures") / "mvm_production_results.json"
 N_STEPS0 = 801
 
 

@@ -7,7 +7,7 @@ else is the same, so it is the same code. Both build an interval chain from thes
 
     supply          gas that reaches the reservoir                          integrator's own  (sets supply_rate)
     star_formation  the star formation coefficient k                        shared            (sets k)
-    black_hole      seed, grow, AGN wind                                     grid; none in events yet  (sets bh_accretion, agn_wind)
+    black_hole      seed, grow, AGN wind                                     the same component in both  (sets bh_mass_new, bh_accretion, agn_wind)
     feedback        the continuous wind                                      integrator's own  (sets ML, wind_sfr, feedback_type)
     gas_and_stars   advance the gas, form the stars                          shared
     metals          metals in gas and locked in stars                        shared
@@ -17,13 +17,13 @@ else is the same, so it is the same code. Both build an interval chain from thes
 The Frame fields. The integrator fills the state at the start of the interval before the chain runs and stores the new values after:
 
     dt, z, halo_mass                         interval length (Gyr), redshift and halo mass used for the rates
-    gas, stars, gas_metals, stars_metals, dust, stellar_metallicity      reservoirs at the start (arrays of shape (N,) in the
+    gas, stars, gas_metals, stars_metals, dust, bh_mass, stellar_metallicity      reservoirs at the start (arrays of shape (N,) in the
                                              grid integrator, floats in the event integrator)
     supply_rate                              Msun/Gyr reaching the reservoir                 (supply)
     k                                        star formation coefficient, 1/Gyr               (star_formation)
     bh_accretion, agn_wind                   Msun/Gyr removed by the black hole              (black_hole)
     ML, wind_sfr, feedback_type              mass loading, the star formation rate that drives the wind, and how it acts  (feedback)
-    gas_new, stars_new, gas_metals_new, stars_metals_new, dust_new, stellar_metallicity_new    the reservoirs at the end
+    gas_new, stars_new, gas_metals_new, stars_metals_new, dust_new, bh_mass_new, stellar_metallicity_new    the reservoirs at the end
 
 A new process goes between two of these and reads and writes the same names.
 """
@@ -42,6 +42,7 @@ def start_interval(f):
     f.gas_new, f.stars_new, f.gas_metals_new, f.stars_metals_new, f.dust_new = f.gas, f.stars, f.gas_metals, f.stars_metals, f.dust
     f.stellar_metallicity_new = f.stellar_metallicity
     f.bh_accretion = f.agn_wind = 0.0
+    f.bh_mass_new = f.bh_mass
     f.ML, f.wind_sfr, f.feedback_type = 0.0, 0.0, "no"
     f.stars_formed = 0.0
 

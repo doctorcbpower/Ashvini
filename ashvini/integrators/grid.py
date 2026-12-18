@@ -144,7 +144,6 @@ class GridIntegrator:
             f.dust, f.bh_mass = state.dust_mass[:, j - 1], state.bh_mass[:, j - 1]
             f.stellar_metallicity = state.stellar_metallicity[:, j - 1]
             start_interval(f)
-            f.bh_mass_new = f.bh_mass
 
             chain(f)
 

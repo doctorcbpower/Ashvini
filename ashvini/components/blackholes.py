@@ -79,14 +79,22 @@ class _BlackHole:
             return self.growth_rate_history[:, self.agn_delay_idx[j]]
         return np.zeros(self.n_halos)
 
-    def step(self, j, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col):
-        """Returns (bh_mass_new, bh_accretion_rate, agn_wind_rate), the rates in Msun/Gyr."""
+    def advance(self, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col):
+        """
+        Seed, then grow over dt, from the state at the start of the interval. Returns (bh_new, growth_rate, mid): the new mass, the
+        accretion rate (Msun/Gyr, this interval's own, whatever delay the wind has) and the mid-interval mass the wind uses.
+        Nothing here depends on how time is divided into intervals, so the grid and the event integrator both use it.
+        """
         bh_prev = self.seed(hm_prev, z_prev, gas_metallicity_prev, bh_mass_prev_col)
         bh_new, mid = self.grow(dt, z_mid, hm_prev, gm_prev, sm_prev, bh_prev)
         bh_new = np.maximum(bh_new, 0.0)
         # Instantaneous: this step's own accretion, always -- the mass leaves the gas reservoir when
         # it is actually accreted, regardless of whether the *wind* it powers is delayed.
-        growth_rate = (bh_new - bh_prev) / dt
+        return bh_new, (bh_new - bh_prev) / dt, mid
+
+    def step(self, j, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col):
+        """Grid step j. Returns (bh_mass_new, bh_accretion_rate, agn_wind_rate), the rates in Msun/Gyr."""
+        bh_new, growth_rate, mid = self.advance(dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col)
         self.growth_rate_history[:, j] = growth_rate
         wind = self.wind(self.delayed_growth_rate(j), mid, z_mid, hm_prev)
         return bh_new, growth_rate, wind
@@ -165,3 +173,37 @@ def make_black_hole(growth_model, cfg, config, cosmic_time, n_halos, **slimdisk_
     if growth_model == "hobbs_slimdisk":
         return SlimDiscBlackHole(cfg, config, cosmic_time, n_halos, **slimdisk_overrides)
     return PZNK11BlackHole(cfg, config, cosmic_time, n_halos)
+
+
+class EventBlackHole:
+    """
+    The black hole of the event integrator: the same seeding, growth and AGN wind as the grid integrator's (it uses the same
+    component, ``advance`` and ``wind``), applied over each substep between explosions.
+
+    The substeps are irregular, so the delayed AGN wind (cfg.bh.feedback_delay_time) looks up the accretion rate of the most recent
+    substep that ended at least one delay ago, the same rule as the grid's lookback by node; with no delay it is the substep's own.
+    The history belongs to one halo, so it is kept on the halo's reservoirs (``res.bh_times``, ``res.bh_rates``), not here.
+    """
+
+    def __init__(self, core, delay_gyr):
+        self.core, self.delay = core, delay_gyr
+
+    def step(self, res, t_a, t_b, z_prev, z_mid, hm, gm, sm, gas_metals):
+        """Returns (bh_mass_new, bh_accretion_rate, agn_wind_rate) for the substep t_a to t_b, the rates in Msun/Gyr."""
+        one = lambda x: np.atleast_1d(np.asarray(x, dtype=float))
+        gas_metallicity = gas_metals / gm if gm > 0 else 0.0
+        bh_new, rate, mid = self.core.advance(t_b - t_a, one(z_prev), one(z_mid), one(hm), one(gm), one(sm),
+                                              one(gas_metallicity), one(res.bh))
+        rate = float(rate[0])
+        res.bh_times.append(t_b)
+        res.bh_rates.append(rate)
+        k = np.searchsorted(res.bh_times, t_b - self.delay, side="right") - 1
+        delayed = res.bh_rates[k] if k >= 0 else 0.0
+        wind = self.core.wind(one(delayed), None if mid is None else mid, one(z_mid), one(hm))
+        return float(bh_new[0]), rate, float(wind[0])
+
+
+def make_event_black_hole(growth_model, cfg, config, **slimdisk_overrides):
+    """The black hole for the event integrator, with the growth model of cfg.bh.growth_model (or the given override)."""
+    core = make_black_hole(growth_model, cfg, config, np.array([0.0, 1.0]), 1, **slimdisk_overrides)
+    return EventBlackHole(core, cfg.bh.feedback_delay_time)

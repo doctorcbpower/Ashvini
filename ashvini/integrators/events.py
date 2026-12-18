@@ -16,7 +16,8 @@ What it does:
   chemistry   metals follow the same exact substep; each explosion adds its yield of metals and dust, destroys
               dust (weight * m_swept * M_d/M_g * f_gas, at most the dust present), and carries off metals and
               dust in proportion to the gas it removes
-Not in this time integrator: black holes and AGN winds (bh_mass is zero). Optional, all off by default (Config section `events`):
+Black holes: seeded, grown and driving an AGN wind over each substep with the grid integrator's component (components/blackholes.py), so
+the seeding channels of Config section `bh` decide whether one forms. Optional, all off by default (Config section `events`):
 the cooling threshold for star formation, inflow lag, recycling, stored explosion energy, reachable gas fraction, change of coupling above a halo mass, wind travel time.
 
 The substep and the explosion are each a chain of named processes (ashvini.chain; `integrator.substep_chain`, `integrator.explosion_chain`), the same
@@ -36,6 +37,7 @@ from .steps import Dust, Floors, GasAndStars, Metals, StarFormation, start_inter
 from ..config import resolve
 from ..constants import Gyr_s, Msun_g
 from ..reionization_physics import mu_c, s as uv_shape
+from ..components.blackholes import make_event_black_hole
 from ..components.chemistry import MetalsAndDust
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
@@ -79,6 +81,8 @@ class _Reservoirs:
         self.queue, self._count = [], itertools.count()
         self.n_explosions = 0
         self.bank = 0.0               # erg, explosion energy kept for unbinding later gas (events.stored_energy_loss_time_myr)
+        self.bh = 0.0                 # Msun, central black hole
+        self.bh_times, self.bh_rates = [], []     # end time and accretion rate of every substep, for the delayed AGN wind
         self.in_transit = 0.0         # gas on its way to the reservoir (events.inflow_delay_in_crossing_times)
 
     def push(self, t, mass, weight, ret=None, ret_Z=0.0, ret_d=0.0, eject=None):
@@ -121,12 +125,18 @@ class StarFormationThreshold(Process):
             f.k = 0.0
 
 
-class NoBlackHole(Process):
-    """No black hole in the event integrator yet (see docs/PROCESS_CHAIN.md); the slot is here so that a process can be put in it."""
+class BlackHoleStep(Process):
+    """Seed, grow and drive the AGN wind of the central black hole over the substep (the grid integrator's component, see components/blackholes.py)."""
     name = "black_hole"
 
+    def __init__(self, black_hole):
+        self.black_hole = black_hole
+
     def __call__(self, f):
-        f.bh_accretion = f.agn_wind = 0.0
+        z_mid = f.history.z_at_t(0.5 * (f.t_a + f.t_b))
+        f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
+            f.res, f.t_a, f.t_b, f.z, z_mid, f.halo_mass, f.gas, f.stars, f.gas_metals)
+        f.res.ejected += f.agn_wind * f.dt          # the AGN wind carries gas out of the halo, like an explosion's
 
 
 class NoContinuousFeedback(Process):
@@ -286,7 +296,7 @@ class Eject(Process):
 
 class EventIntegrator:
     def __init__(self, config=None, sampler="smooth", seed=None, sampler_kwargs=None,
-                 sf_dt_max_myr=1.0, step_cap_factor=0.1):
+                 sf_dt_max_myr=1.0, step_cap_factor=0.1, growth_model=None, **slimdisk_overrides):
         self.config = config
         self.cfg = cfg = resolve(config)
         self.sampler_kind, self.seed = sampler, seed
@@ -303,6 +313,8 @@ class EventIntegrator:
         self.yield_Z_per_sn = cfg.metals.Z_yield / self.nu_SN       # Msun of metals per whole supernova
         self.yield_dust_per_sn = cfg.dust.dust_yield / self.nu_SN
         self.chemistry = MetalsAndDust(cfg)
+        self.growth_model = growth_model if growth_model is not None else cfg.bh.growth_model
+        self.black_hole = make_event_black_hole(self.growth_model, cfg, config, **slimdisk_overrides)
         self.substep_chain, self.explosion_chain = self.build_chains()
 
     def build_chains(self):
@@ -314,7 +326,7 @@ class EventIntegrator:
                   ``z, M_h, v_esc, wanted, removed, lost_Z, lost_d``
         """
         chemistry = self.chemistry
-        substep = Chain([Supply(self), StarFormation(self.star_formation), StarFormationThreshold(self), NoBlackHole(), NoContinuousFeedback(),
+        substep = Chain([Supply(self), StarFormation(self.star_formation), StarFormationThreshold(self), BlackHoleStep(self.black_hole), NoContinuousFeedback(),
                          GasAndStars(), Metals(chemistry), Dust(chemistry), Floors(zero_without_gas=False), ExplosionSampling()])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])
@@ -378,11 +390,11 @@ class EventIntegrator:
         if dt > 0.0:
             f = Frame(history=history, res=res, sampler=rng_sampler, t_a=t_a, t_b=t_b, dt=dt,
                       z=history.z_at_t(t_a), halo_mass=history.mass_at_t(t_a),
-                      gas=res.gas, stars=res.stars, gas_metals=res.gas_metals, stars_metals=res.stars_metals, dust=res.dust,
+                      bh_mass=res.bh, gas=res.gas, stars=res.stars, gas_metals=res.gas_metals, stars_metals=res.stars_metals, dust=res.dust,
                       stellar_metallicity=res.stars_metals / res.stars if res.stars > 0 else 0.0)
             start_interval(f)
             self.substep_chain(f)
-            res.gas, res.stars = float(f.gas_new), float(f.stars_new)
+            res.gas, res.stars, res.bh = float(f.gas_new), float(f.stars_new), float(f.bh_mass_new)
             res.gas_metals, res.stars_metals, res.dust = float(f.gas_metals_new), float(f.stars_metals_new), float(f.dust_new)
         res.t = t_b
 
@@ -440,6 +452,7 @@ class EventIntegrator:
                 state.gas_metals[i, j] = res.gas_metals
                 state.stars_metals[i, j] = res.stars_metals
                 state.dust_mass[i, j] = res.dust
+                state.bh_mass[i, j] = res.bh
                 state.stellar_metallicity[i, j] = res.stars_metals / res.stars if res.stars > 0 else 0.0
                 self.ejected[i, j] = res.ejected
                 self.returned[i, j] = res.returned

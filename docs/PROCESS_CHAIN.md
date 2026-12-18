@@ -11,7 +11,7 @@ clock, and the feedback.
 | `supply` | accretion rate on to the galaxy | mass reaching the reservoir; inflow lag, stored explosion energy |
 | `star_formation` | **shared** (`integrators/steps.py`) | **shared** |
 | `star_formation_threshold` | none | no stars while the gas cannot cool, or with no gas |
-| `black_hole` | seed, grow, AGN wind | none yet (a placeholder, so the slot can be filled) |
+| `black_hole` | seed, grow, AGN wind | **the same component** (`components/blackholes.py`), over each substep |
 | `feedback` | the continuous wind: mass loading, delayed star formation | none between explosions (the explosions are the feedback, below) |
 | `gas_and_stars` | **shared** | **shared** |
 | `metals` | **shared** | **shared** |
@@ -53,7 +53,8 @@ need, and can end the interval early with `frame.stop = True`. Process names in 
   event integrator takes the supply from the halo mass history with the equilibrium form of Okamoto et al. (2008).
 - **Metals in an empty reservoir.** The grid integrator discards them; the event integrator keeps the yield of an explosion in an
   empty reservoir for the gas that arrives later (`floors(zero_without_gas=...)`).
-- **Black holes.** Grid only; see below.
+- **The AGN wind delay** (`black_holes.feedback_delay_time`). The grid looks back by node; the event integrator looks back by time, to
+  the accretion rate of the latest substep that ended at least one delay ago (the same rule, on irregular substeps).
 
 ## What was checked
 
@@ -61,7 +62,8 @@ The refactor onto shared processes changed:
 
 - the **grid integrator**: nothing. 187 arrays (five feedback and delay settings, both black-hole growth models, and the event
   options below) are bit-identical before and after.
-- the **event integrator**: roundoff. In seven of the eight option sets (plain, cooling threshold, inflow lag, recycling, reachable
+- the **event integrator**: roundoff (compared with black-hole seeding switched off, the only configuration in which the old and new
+  event integrators solve the same problem). In seven of the eight option sets (plain, cooling threshold, inflow lag, recycling, reachable
   fraction, coupling change, disc star formation law; smooth and stochastic sampling) the results agree with the previous code to
   better than 1e-8, and the explosion counts are identical. In the stored-energy and wind-travel-time cases, where an explosion
   is regulating a nearly empty reservoir, they differ by up to 1e-4. A 1e-13 change to the old code's supply moves the same case by
@@ -73,11 +75,21 @@ The refactor onto shared processes changed:
   scipy versions (`tests/test_reference_outputs.py` already fails by about 2e-6 under current versions, with or without the chain).
   `tests/test_chain.py` tests the chain API and that both integrators use the same slots and the same shared classes.
 
-## Next: black holes in the event integrator
+## Black holes in the event integrator
 
-The `black_hole` slot is in both chains, but only the grid fills it. The grid component (`components/blackholes.py`) seeds and looks
-back at delayed growth by node index `j`, and its accretion and AGN wind are forcing terms frozen over a step, which is the form
-the shared `gas_and_stars` takes. In the event integrator the substep is shorter than a grid step and the gas is advanced exactly
-with a constant supply, so the black hole can be advanced over each substep from the gas at its start and its accretion and wind
-passed to `gas_and_stars` as constant forcing (operator splitting). What it needs is a decision on seeding inside the event loop,
-and a test against the grid integrator in the smooth limit.
+The event integrator uses the grid integrator's black-hole component: `_BlackHole.advance` (seed, grow, accretion rate) and `wind` are the
+same code, and `EventBlackHole` applies them over each substep between explosions. The black hole is advanced operator-split: it grows
+over the substep from the gas at the start, and its accretion and AGN wind enter `gas_and_stars` as constant forcing, as in the grid
+integrator. Substeps are at most 1 Myr. A seed forms at the start of the first substep in which a channel of Config section `bh.seeding`
+is satisfied. The AGN wind's gas is counted in `ejected_mass` with the explosions', so `gas + stars + ejected - returned + (M_BH -
+M_seed)` equals the gas supplied (checked to 1e-5 in `tests/test_event_black_hole.py`).
+
+**This changes the default.** The seeding channels are on by default (`run_params.yaml`), so an event run with the default Config now
+forms a black hole where the grid integrator does, and the gas it accretes and the wind it drives change the galaxy. To get the
+previous event results, switch the three channels off (`bh.seeding.pop3.enabled`, `bh.seeding.direct_collapse.enabled`,
+`bh.seeding.halo_mass_threshold.enabled` = False), which is what `tests/stochocc_comparison.py` does. With them off, results are those
+of the event integrator before black holes were added.
+
+What was not checked: that a long event run and a grid run of the same halo agree on the black hole mass. They cannot be expected to,
+because the two integrators have different gas supply and feedback (above), and the default seed (1e3 Msun, at 1e10 Msun) barely grows.
+The tests check the step against the grid's, the delay lookup, the gas budget and the slim-disc model.

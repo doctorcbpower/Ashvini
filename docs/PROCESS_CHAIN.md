@@ -10,7 +10,7 @@ clock, and the feedback.
 |---|---|---|
 | `supply` | accretion rate on to the galaxy | mass reaching the reservoir; inflow lag, stored explosion energy |
 | `star_formation` | **shared** (`integrators/steps.py`) | **shared** |
-| `star_formation_gate` | none | no stars while the gas cannot cool, or with no gas |
+| `star_formation_threshold` | none | no stars while the gas cannot cool, or with no gas |
 | `black_hole` | seed, grow, AGN wind | none yet (a placeholder, so the slot can be filled) |
 | `feedback` | the continuous wind: mass loading, delayed star formation | none between explosions (the explosions are the feedback, below) |
 | `gas_and_stars` | **shared** | **shared** |

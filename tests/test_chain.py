@@ -100,7 +100,7 @@ def test_the_shared_processes_are_the_same_objects_classes_in_both_integrators()
 
 def test_the_event_integrator_has_a_substep_chain_and_an_explosion_chain():
     e = EventIntegrator()
-    assert e.substep_chain.names == ["supply", "star_formation", "star_formation_gate", "black_hole", "feedback", "gas_and_stars", "metals", "dust",
+    assert e.substep_chain.names == ["supply", "star_formation", "star_formation_threshold", "black_hole", "feedback", "gas_and_stars", "metals", "dust",
                                      "floors", "explosion_sampling"]
     assert e.explosion_chain.names == ["recycling_return", "halo_at_explosion", "yields", "dust_destruction", "wind", "removal",
                                        "recycling_schedule", "stored_energy", "eject"]

@@ -109,9 +109,9 @@ class Supply(Process):
         f.supply_rate = f.supply / f.dt
 
 
-class StarFormationGate(Process):
-    """No stars form in this substep (k = 0) if the gas cannot yet cool (below the cooling threshold) or there is no gas; the supply just arrives."""
-    name = "star_formation_gate"
+class StarFormationThreshold(Process):
+    """No stars form in this substep (k = 0) while the halo is below the cooling threshold (events.cooling_T_vir_K or cooling_mass) or there is no gas; the supply just arrives."""
+    name = "star_formation_threshold"
 
     def __init__(self, integ):
         self.integ = integ
@@ -314,7 +314,7 @@ class EventIntegrator:
                   ``z, M_h, v_esc, wanted, removed, lost_Z, lost_d``
         """
         chemistry = self.chemistry
-        substep = Chain([Supply(self), StarFormation(self.star_formation), StarFormationGate(self), NoBlackHole(), NoContinuousFeedback(),
+        substep = Chain([Supply(self), StarFormation(self.star_formation), StarFormationThreshold(self), NoBlackHole(), NoContinuousFeedback(),
                          GasAndStars(), Metals(chemistry), Dust(chemistry), Floors(zero_without_gas=False), ExplosionSampling()])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])

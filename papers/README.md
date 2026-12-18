@@ -24,8 +24,7 @@ papers/<paper>/
 |---|---|---|---|
 | Fig. 1 | `python scripts/paper_figures/plot_fig1_critical_boundary.py` | `paper_figures/fig1_critical_boundary_results.json` | `paper_figures/fig1_critical_boundary.pdf` |
 
-Rules that keep it honest:
-- A paper's numbers come from a run made on a **clean, committed tree**. `paper_drivers/hzbh/manifest.py` records the commits, source and
-  output hashes of a run and refuses to run in production mode from a dirty tree.
-- Everything stochastic is seeded and the seed is in the spec, not in the code.
-- Large or slow results are archived (Zenodo) and listed with checksums, not committed. Small inputs a test needs live in `tests/`.
+Requirements:
+- A paper's numbers come from a run made on a **clean, committed tree**. `paper_drivers/hzbh/manifest.py` records the commits, source, and output hashes of a run, and refuses to run in production mode from a dirty tree.
+- Everything stochastic is seeded and the seed is in the specification, not in the code.
+- Large or slow results are archived (Zenodo) and listed with checksums, and is not committed. Small inputs a test needs live in `tests/`.

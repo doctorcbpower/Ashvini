@@ -1,5 +1,6 @@
 """
-The processes both time integrators run, one class each, on the same Frame fields.
+The processes of the interval chain, in chain order: one section per slot, with the grid integrator's and the event integrator's
+versions of a slot next to each other, and the processes they share once.
 
 The grid integrator (integrators/grid.py) and the event integrator (integrators/events.py) differ in how time advances and in how
 feedback acts: a continuous wind driven by the lagged star formation rate, or discrete explosions at their own times. Everything
@@ -26,11 +27,16 @@ The Frame fields. The integrator fills the state at the start of the interval be
     gas_new, stars_new, gas_metals_new, stars_metals_new, dust_new, bh_mass_new, stellar_metallicity_new    the reservoirs at the end
 
 A new process goes between two of these and reads and writes the same names.
+
+Reading one integrator against the other: ``GridIntegrator.build_chain`` (grid.py) and ``EventIntegrator.build_chains`` (events.py) list the
+slots in this order, so each slot's section below is what to look at. Slots that are in one chain only say so. The event integrator's
+discrete feedback, the explosion chain, is in explosions.py.
 """
 import numpy as np
 
 from ..chain import Process
 from ..components.gas import gas_and_stars_step
+from ..components.ode import exact_substep
 
 
 def start_interval(f):
@@ -53,6 +59,40 @@ def _has_gas(gas):
     return has, np.where(has, gas, 1.0)
 
 
+# -------------------------------------------------------------------------------------------------------------------
+# supply        (grid and event integrators each have their own)
+# -------------------------------------------------------------------------------------------------------------------
+
+
+class GridSupply(Process):
+    """Gas accretion rate on to the galaxy, from the halo accretion rate and the UV suppression (computed for the whole run)."""
+    name = "supply"
+
+    def __init__(self, inflow_rate):
+        self.inflow_rate = inflow_rate
+
+    def __call__(self, f):
+        f.supply_rate = self.inflow_rate[:, f.j - 1]
+
+
+class EventSupply(Process):
+    """Gas mass that reaches the reservoir: halo growth, UV suppression, then the inflow lag and the stored explosion energy."""
+    name = "supply"
+
+    def __init__(self, integ):
+        self.integ = integ
+
+    def __call__(self, f):
+        supply = self.integ.supply(f.history, f.t_a, f.t_b)
+        f.supply = self.integ.lag_and_bank(f.history, f.res, f.t_a, f.dt, supply)
+        f.supply_rate = f.supply / f.dt
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# star_formation        (shared)
+# -------------------------------------------------------------------------------------------------------------------
+
+
 class StarFormation(Process):
     """The star formation coefficient k (1/Gyr) of the star formation law, from the halo mass and the gas at the start of the interval."""
     name = "star_formation"
@@ -63,6 +103,88 @@ class StarFormation(Process):
     def __call__(self, f):
         # a single value shared by every halo, unless the law depends on the halo (disc: one value per halo)
         f.k = self.star_formation.halo_rate_coefficient(f.z, f.halo_mass, f.gas)
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# star_formation_threshold        (event integrator only: the grid's star formation has no cooling threshold)
+# -------------------------------------------------------------------------------------------------------------------
+
+
+class StarFormationThreshold(Process):
+    """No stars form in this substep (k = 0) while the halo is below the cooling threshold (events.cooling_T_vir_K or cooling_mass) or there is no gas; the supply just arrives."""
+    name = "star_formation_threshold"
+
+    def __init__(self, integ):
+        self.integ = integ
+
+    def __call__(self, f):
+        if not self.integ.can_form_stars(f.history, f.t_a) or f.gas + f.supply <= 0.0:
+            f.k = 0.0
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# black_hole        (the same component in both, called with each integrator's own state)
+# -------------------------------------------------------------------------------------------------------------------
+
+
+class GridBlackHoleStep(Process):
+    """Seed, grow and drive the AGN wind of the central black hole; the gas equation needs this step's accretion and wind."""
+    name = "black_hole"
+
+    def __init__(self, black_hole):
+        self.black_hole = black_hole
+
+    def __call__(self, f):
+        has_gas = f.gas > 0
+        gas_metallicity_prev = np.where(has_gas, f.gas_metals / np.where(has_gas, f.gas, 1.0), 0.0)
+        f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
+            f.j, f.dt, f.redshift_prev, f.z, f.halo_mass, f.gas, f.stars, gas_metallicity_prev, f.bh_mass,
+        )
+
+
+class EventBlackHoleStep(Process):
+    """Seed, grow and drive the AGN wind of the central black hole over the substep (the grid integrator's component, see components/blackholes.py)."""
+    name = "black_hole"
+
+    def __init__(self, black_hole):
+        self.black_hole = black_hole
+
+    def __call__(self, f):
+        z_mid = f.history.z_at_t(0.5 * (f.t_a + f.t_b))
+        f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
+            f.res, f.t_a, f.t_b, f.z, z_mid, f.halo_mass, f.gas, f.stars, f.gas_metals)
+        f.res.ejected += f.agn_wind * f.dt          # the AGN wind carries gas out of the halo, like an explosion's
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# feedback        (the continuous wind of the grid integrator; the event integrator's feedback is the explosion chain, explosions.py)
+# -------------------------------------------------------------------------------------------------------------------
+
+
+class GridFeedback(Process):
+    """The continuous supernova wind: mass loading, and which earlier star formation drives it (none, present or delayed)."""
+    name = "feedback"
+
+    def __init__(self, wind_model, delay):
+        self.wind_model, self.delay = wind_model, delay
+
+    def __call__(self, f):
+        f.feedback_type = self.delay.feedback_type(f.j)
+        f.ML = self.wind_model.mass_loading(f.z, f.halo_mass, f.stellar_metallicity, f.stars)     # shape (N,)
+        f.wind_sfr = self.delay.wind_sfr(f.j, f.feedback_type, f.k, f.gas, f.state)
+
+
+class EventFeedback(Process):
+    """No continuous wind between explosions: the feedback of the event integrator is the explosion chain, at each explosion's own time."""
+    name = "feedback"
+
+    def __call__(self, f):
+        f.ML, f.wind_sfr, f.feedback_type = 0.0, 0.0, "delayed"
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# gas_and_stars, metals, dust, floors        (shared)
+# -------------------------------------------------------------------------------------------------------------------
 
 
 class GasAndStars(Process):
@@ -129,3 +251,20 @@ class Floors(Process):
         has_stars = f.stars_new > 0
         f.stellar_metallicity_new = np.where(has_stars, f.stars_metals_new / np.where(has_stars, f.stars_new, 1.0), 0.0)
         f.stars_metals_new = np.where(has_stars, f.stars_metals_new, 0.0)
+
+
+# -------------------------------------------------------------------------------------------------------------------
+# explosion_sampling        (event integrator only)
+# -------------------------------------------------------------------------------------------------------------------
+
+
+class ExplosionSampling(Process):
+    """The stars formed in this substep will explode: sample when, and queue the explosions."""
+    name = "explosion_sampling"
+
+    def __call__(self, f):
+        if f.stars_formed > 0.0:
+            _, _, offset = exact_substep(f.gas, f.supply, float(f.k), f.dt)       # the consumption-weighted time of the star formation
+            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed))
+            for t_sn, m, w in zip(explosions.t_gyr, explosions.mass_msun, explosions.weight):
+                f.res.push(max(float(t_sn), f.t_b), float(m), float(w))

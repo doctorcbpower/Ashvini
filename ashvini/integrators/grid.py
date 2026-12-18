@@ -1,10 +1,26 @@
+"""
+The grid integrator: follows N haloes at once, one step of the merger tree's redshift grid at a time. Rates are frozen at the start of
+the step and each reservoir is advanced by the closed-form solution of its linear ODE. Its counterpart for individual supernovae, one
+halo at a time, is integrators/events.py; the two share their processes (integrators/steps.py) and differ in the clock (this file's
+`run`) and in the feedback (a continuous wind here, discrete explosions there).
+
+The chain of one step (see ashvini.chain; each slot is described in integrators/steps.py):
+  supply          gas accretion rate on to the galaxy, from the halo accretion rate and the UV suppression
+  star_formation  the star formation coefficient
+  black_hole      seed, grow, AGN wind
+  feedback        the continuous supernova wind, driven by the star formation rate a delay ago
+  gas_and_stars   advance the gas, form the stars
+  metals, dust    chemistry
+  floors          non-negative masses
+
+Times are in Gyr, masses in Msun.
+"""
 import warnings
 
 import numpy as np
 
 from .. import utils
-from ..chain import Chain, Frame, Process
-from .steps import Dust, Floors, GasAndStars, Metals, StarFormation, start_interval
+from ..chain import Chain, Frame
 from ..config import resolve
 from ..state import State
 from ..components.blackholes import make_black_hole
@@ -13,51 +29,8 @@ from ..components.wind_model import make_wind_model
 from ..components.delay import make_delay
 from ..components.inflow import CosmicInflow
 from ..components.disc import make_star_formation
-from ..components.star_formation import FreeFallStarFormation
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# The processes that are the grid integrator's own. The others (star_formation, gas_and_stars, metals, dust, floors) are shared
-# with the event integrator and live in integrators/steps.py, which also lists the Frame fields.
-# ---------------------------------------------------------------------------------------------------------------------
-
-class Supply(Process):
-    """Gas accretion rate on to the galaxy, from the halo accretion rate and the UV suppression (computed for the whole run)."""
-    name = "supply"
-
-    def __init__(self, inflow_rate):
-        self.inflow_rate = inflow_rate
-
-    def __call__(self, f):
-        f.supply_rate = self.inflow_rate[:, f.j - 1]
-
-
-class BlackHoleStep(Process):
-    """Seed, grow and drive the AGN wind of the central black hole; the gas equation needs this step's accretion and wind."""
-    name = "black_hole"
-
-    def __init__(self, black_hole):
-        self.black_hole = black_hole
-
-    def __call__(self, f):
-        has_gas = f.gas > 0
-        gas_metallicity_prev = np.where(has_gas, f.gas_metals / np.where(has_gas, f.gas, 1.0), 0.0)
-        f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
-            f.j, f.dt, f.redshift_prev, f.z, f.halo_mass, f.gas, f.stars, gas_metallicity_prev, f.bh_mass,
-        )
-
-
-class Feedback(Process):
-    """The continuous supernova wind: mass loading, and which earlier star formation drives it (none, present or delayed)."""
-    name = "feedback"
-
-    def __init__(self, wind_model, delay):
-        self.wind_model, self.delay = wind_model, delay
-
-    def __call__(self, f):
-        f.feedback_type = self.delay.feedback_type(f.j)
-        f.ML = self.wind_model.mass_loading(f.z, f.halo_mass, f.stellar_metallicity, f.stars)     # shape (N,)
-        f.wind_sfr = self.delay.wind_sfr(f.j, f.feedback_type, f.k, f.gas, f.state)
+from .steps import (Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation,
+                    start_interval)
 
 
 class GridIntegrator:
@@ -104,10 +77,10 @@ class GridIntegrator:
         delay = delay if delay is not None else self.delay_factory(cosmic_time)
         black_hole = black_hole if black_hole is not None else self.black_hole_factory(cosmic_time, n_halos)
         chain = Chain([
-            Supply(inflow_rate),
+            GridSupply(inflow_rate),
             StarFormation(self.star_formation),
-            BlackHoleStep(black_hole),
-            Feedback(self.wind_model, delay),
+            GridBlackHoleStep(black_hole),
+            GridFeedback(self.wind_model, delay),
             GasAndStars(),
             Metals(self.chemistry),
             Dust(self.chemistry),

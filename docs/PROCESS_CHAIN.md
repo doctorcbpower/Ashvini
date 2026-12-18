@@ -3,6 +3,21 @@
 Ashvini's model is physical processes chained together in a loop. A time integrator decides **how time advances**; a `Chain`
 (`ashvini/chain.py`) says **what happens in that interval**, as an ordered list of named processes acting on a `Frame`.
 
+## Where things are
+
+```
+ashvini/chain.py                 Chain, Process, Frame
+ashvini/integrators/steps.py     the processes of the interval chain, one section per slot, in chain order: the shared ones once, and the grid's
+                                 and the event integrator's versions of a slot next to each other
+ashvini/integrators/explosions.py   the event integrator's feedback: the explosion chain
+ashvini/integrators/grid.py      GridIntegrator: its components, build_chain, and the clock (run)
+ashvini/integrators/events.py    EventIntegrator: its components, build_chains, and the clock (evolve)
+ashvini/integrators/reservoirs.py   one halo's masses and queue of pending explosions (event integrator)
+```
+
+`grid.py` and `events.py` have the same layout (module docstring listing the chain, then the integrator class), and the slot names in
+their docstrings are the section headings of `steps.py`. To compare the two, read their docstrings, then the slot's section.
+
 Both integrators run the same slots, in the same order, with the same Frame field names. They differ in two places only: the
 clock, and the feedback.
 

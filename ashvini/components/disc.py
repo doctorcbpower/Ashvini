@@ -31,15 +31,14 @@ import numpy as np
 
 from .. import halo
 from ..components.star_formation import FreeFallStarFormation
-
-KPC_CM = 3.0857e21
+from ..constants import kpc_cm
 
 
 def scale_length_kpc(halo_mass, redshift, cfg):
     """Disc scale length R_d in kpc; 0 for a halo with no mass."""
     d = cfg.disc
     halo_mass = np.asarray(halo_mass, dtype=float)
-    r_vir_kpc = halo.r_vir_cm(np.where(halo_mass > 0, halo_mass, 1.0), redshift) / KPC_CM
+    r_vir_kpc = halo.r_vir_cm(np.where(halo_mass > 0, halo_mass, 1.0), redshift) / kpc_cm
     return np.where(halo_mass > 0, d.angular_momentum_ratio * d.spin_parameter * r_vir_kpc / np.sqrt(2.0), 0.0)
 
 

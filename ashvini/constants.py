@@ -34,9 +34,14 @@ k_B = 1.380649e-16         # Boltzmann constant, erg/K (exact)
 Gyr_s = 3.15576e16              # seconds per Gyr (Julian year, IAU)
 Msun_g = 1.98841e33             # grams per solar mass (IAU 2015 nominal GM_sun / CODATA 2018 G)
 pc_cm = 3.0856775814913673e18   # cm per parsec (IAU 2015, exact)
+kpc_cm = 1.0e3 * pc_cm          # cm per kiloparsec
 Mpc_cm = 1.0e6 * pc_cm          # cm per megaparsec
 yr_s = Gyr_s / 1.0e9            # seconds per Julian year
 
 # Solar metallicity as a mass fraction. Every metallicity in run_params.yaml carries its unit in its
 # name (..._Zsun); the code works in absolute mass fractions and converts once, here.
 Z_SUN = 0.015
+
+# Constants of the model rather than of physics. They are here for the same reason: one value, imported everywhere it is used.
+FREEFALL_IN_HUBBLE_TIMES = 0.141   # the free-fall time of star formation and black hole growth, t_ff = 0.141 t_Hubble(z) (Menon et al 2024, Eq. 2)
+MU_NEUTRAL = 1.22                  # mean molecular weight of neutral primordial gas (virial temperature, cooling threshold)

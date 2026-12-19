@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ashvini.constants import Gyr_s, Msun_g, pc_cm
+from ashvini.constants import Gyr_s, MU_NEUTRAL, Msun_g, pc_cm
 from ashvini.cosmology import MENON_POWER_2024, PLANCK18
 from ashvini.paper_reservoir import F_B_FIDUCIAL, LAMBDA_MEDIAN_FIDUCIAL, M_HOT_FIDUCIAL, PHI_COLDHOT_FIDUCIAL
 from ashvini.paper_reservoir_params import PAPER_PARAMS
@@ -89,7 +89,7 @@ PARAMETERS = dict(
     cooling_mass=None,                  # halo mass threshold (Msun); replaces the temperature condition
     reionised_below_z=None,             # below this redshift the further condition T_vir >= cooling_T_vir_reionised_K applies
     cooling_T_vir_reionised_K=1.0e4,
-    mu_cooling=1.22,                    # mean molecular weight in T_vir (neutral gas)
+    mu_cooling=MU_NEUTRAL,              # mean molecular weight in T_vir (neutral gas)
     # numerics and cosmology
     n_sub=1,                            # sub-steps of the consumption and feedback part of each step
     cosmology="menon_power_2024",       # 'menon_power_2024' (one flat cosmology throughout), None (Planck18 tables for time and

@@ -5,12 +5,13 @@ to see exactly which parameters it changes.
 import numpy as np
 
 from .config import DEFAULT, override
+from .constants import FREEFALL_IN_HUBBLE_TIMES
 
 # Stochastic_Occupation's star formation time is t_dyn = 1 / sqrt(G * 200 * rho_crit(z)) = sqrt(pi / 75) / H(z)
 # (0.2047 / H); Ashvini's is 0.141 / H. SFR = eps_ff M_gas / time, so the same star formation rate needs
 # Ashvini's efficiency = eps_ff * 0.141 / (sqrt(pi / 75) / H * H).
 STOCHOCC_DYNAMICAL_TIME_IN_HUBBLE_TIMES = float(np.sqrt(np.pi / 75.0))
-ASHVINI_FREEFALL_IN_HUBBLE_TIMES = 0.141
+ASHVINI_FREEFALL_IN_HUBBLE_TIMES = FREEFALL_IN_HUBBLE_TIMES
 
 
 def ashvini_efficiency_for_stochocc(eps_ff):

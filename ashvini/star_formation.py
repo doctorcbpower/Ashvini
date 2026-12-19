@@ -2,11 +2,12 @@ import numpy as np
 
 from .utils import Hubble_time, z_at_time
 from .config import resolve
+from .constants import FREEFALL_IN_HUBBLE_TIMES
 
 
 def time_freefall(redshift):
-    """Free-fall time 0.141 t_Hubble(z) in Gyr, shared by star formation and black hole growth."""
-    return 0.141 * Hubble_time(redshift)
+    """Free-fall time FREEFALL_IN_HUBBLE_TIMES (0.141) t_Hubble(z) in Gyr, shared by star formation and black hole growth."""
+    return FREEFALL_IN_HUBBLE_TIMES * Hubble_time(redshift)
 
 
 def star_formation_rate(

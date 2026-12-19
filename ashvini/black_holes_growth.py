@@ -3,6 +3,7 @@ import numpy as np
 from .utils import Hubble_time, z_at_time, h_of_z
 
 from .config import resolve
+from .star_formation import time_freefall   # the one free-fall time, shared with star formation
 from .constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, Z_SUN
 
 # Black hole growth parameters (efficiency, Eddington multiplier, sigma-feedback options, seeding) are read
@@ -10,10 +11,6 @@ from .constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, Z_SUN
 # e_bh, black_holes.eddington_multiplier the Eddington factor f_Edd, and black_holes.sigma_feedback holds
 # f_g, kappa_es (None = the physical sigma_thomson/m_p, an electron-scattering opacity in cm^2/g, a different
 # quantity from the Eddington rate per unit mass below) and growth_cap_enabled.
-
-
-def time_freefall(redshift):
-    return 0.141 * Hubble_time(redshift)
 
 
 def eddington_bh_growth(M_BH):

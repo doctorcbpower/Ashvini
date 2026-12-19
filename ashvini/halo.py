@@ -8,11 +8,10 @@ not a derivation). CGS; halo mass in Msun. The cosmology is an argument; the one
 """
 import numpy as np
 
-from .constants import Msun_g, m_p, k_B
+from .constants import Msun_g, m_p, k_B, MU_NEUTRAL
 from .cosmology import PLANCK18
 from .processes.halo_structure import virial_radius_velocity
 
-MU_NEUTRAL = 1.22        # mean molecular weight of neutral primordial gas
 
 
 def hubble_s(z, cosmology=PLANCK18):

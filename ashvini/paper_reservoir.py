@@ -63,7 +63,7 @@ from . import black_holes_growth_slimdisk as bh_slimdisk
 from . import reionization as reion
 from . import supernovae_feedback as sn
 from .constants import G, Msun_g, pc_cm
-from .cosmology import FlatLCDM, interpolate_tree_onto_grid as _shared_interpolate
+from .cosmology import FlatLCDM, MENON_POWER_2024, interpolate_tree_onto_grid as _shared_interpolate
 from .processes.halo_structure import virial_radius_velocity as _shared_virial
 from .reionization import s as _okamoto_step
 from .spin import epsilon_from_spin
@@ -95,7 +95,7 @@ def virial_radius_velocity(M_halo_msun, z, omega_m, omega_lambda, H0_km_s_mpc, d
 
 def low_spin_available_fraction(
     M_enc_msun, M_halo_msun, z, R_nuc_pc=100.0, lam_median=LAMBDA_MEDIAN_FIDUCIAL, sigma_lnj=0.5,
-    omega_m=None, omega_lambda=None, H0_km_s_mpc=67.8,
+    omega_m=None, omega_lambda=None, H0_km_s_mpc=MENON_POWER_2024.H0_km_s_mpc,
 ):
     """
     f_avail(M_enc, M_halo, z): the fraction of a galaxy's gas whose

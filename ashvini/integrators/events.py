@@ -50,6 +50,7 @@ from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
 from ..imf import nu_SN
 from ..samplers import make_sampler
+from ..star_formation import time_freefall
 from ..state import State
 from ..trajectory import HaloHistory
 
@@ -173,7 +174,7 @@ class EventIntegrator:
     def evolve(self, history, res, rng_sampler, t_end):
         """Evolve a halo's reservoirs to t_end, processing every explosion at its own time."""
         while res.t < t_end - 1.0e-9 * (t_end - history.t_min + 1.0e-30):
-            t_ff = 0.141 * utils.Hubble_time(history.z_at_t(res.t))   # Gyr
+            t_ff = time_freefall(history.z_at_t(res.t))   # Gyr
             step = min(self.step_cap_factor * t_ff, self.sf_dt_max)
             if self.cfg.disc.enabled:                  # star formation that depends on the disc can be much faster than the free-fall time
                 k = float(self.star_formation.halo_rate_coefficient(history.z_at_t(res.t), history.mass_at_t(res.t), res.gas))

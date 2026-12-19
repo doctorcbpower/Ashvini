@@ -2,6 +2,8 @@ from pathlib import Path
 from dataclasses import dataclass, asdict
 import yaml
 
+from .cosmology import MENON_POWER_2024
+
 
 @dataclass
 class PaperReservoirParams:
@@ -24,8 +26,8 @@ class PaperReservoirParams:
     # Cosmology / halo structure
     f_b: float = 0.156               # cosmic baryon fraction
     delta_vir: float = 200.0         # overdensity (relative to rho_crit) defining R_vir
-    omega_m: float = 0.308
-    omega_lambda: float = 0.692
+    omega_m: float = MENON_POWER_2024.omega_m                # the cosmology of the merger trees (ashvini/cosmology.py)
+    omega_lambda: float = MENON_POWER_2024.omega_lambda
 
     # Cold/hot-mode and angular-momentum selection (Eq. coldhot, low_spin_available_fraction)
     M_hot: float = 4.0e11            # Msun; cold/hot-mode transition mass

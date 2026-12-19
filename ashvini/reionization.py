@@ -1,7 +1,7 @@
 """
 UV-background suppression of gas accretion onto haloes (Okamoto, Gnedin & Frenk 2008).
 
-reionization_physics.py contains the pure equilibrium prescription (M_c, mu_c, s, beta, c_omega,
+processes/reionization.py contains the pure equilibrium prescription (M_c, mu_c, s, beta, c_omega,
 each a function of its explicit physical arguments only); this module contains Ashvini's
 configuration-bound wrapper around that prescription (z_rei, gamma and omega are read from the Config
 passed as `cfg`, or from config.DEFAULT; beta and c_omega are derived from them on each call) plus Ashvini's own rate-dependent correction on top of it (X, epsilon, and uv_suppression's
@@ -14,7 +14,7 @@ import astropy.units as u
 from astropy.cosmology import Planck15 as cosmo
 
 from .config import resolve
-from . import reionization_physics as _physics
+from .processes import reionization as _physics
 
 H_0 = cosmo.H0  # in km / (Mpc s)
 H_0 = cosmo.H0.to(u.Gyr ** (-1))  # in 1/Gyr
@@ -39,7 +39,7 @@ def s(x, y):
     Suppression shape function (Okamoto, Gnedin & Frenk 2008): s(mu_c, omega) is the equilibrium
     fraction of the universal baryon accretion rate a halo retains.
 
-    Delegates to reionization_physics.s -- see that module for the definition.
+    Delegates to processes.reionization.s -- see that module for the definition.
     """
     return _physics.s(x, y)
 
@@ -55,7 +55,7 @@ def M_c(z, cfg=None):
 
 
 def mu_c(z, m_halo, cfg=None):
-    """m_halo / M_c(z). Delegates to reionization_physics.mu_c."""
+    """m_halo / M_c(z). Delegates to processes.reionization.mu_c."""
     z_rei, gamma, *_ = _shape(cfg)
     return _physics.mu_c(z, m_halo, z_rei, gamma)
 
@@ -83,17 +83,11 @@ def uv_suppression_equilibrium(z_val, m_halo, cfg=None):
     """
     Fraction of the cosmological baryon accretion a halo of mass m_halo keeps at redshift z_val: the equilibrium suppression
     s(M / M_c(z), omega) of Okamoto, Gnedin & Frenk (2008), a function of mass and redshift only (1 above z = 10, 0 for a
-    halo with no mass). No dependence on the growth rate, so it does not depend on the time step of the trees.
+    halo with no mass). No dependence on the growth rate, so it does not depend on the time step of the trees. The shape
+    parameters come from the configuration; the function is processes.reionization.uv_suppression_equilibrium.
     """
-    z_val = np.asarray(z_val, dtype=float)
-    m_halo = np.asarray(m_halo, dtype=float)
-    suppression = np.ones_like(z_val)
-    mask = z_val <= 10
-    mh = m_halo[mask]
-    resolved = mh > 0
-    values = s(mu_c(z_val[mask], np.where(resolved, mh, 1.0), cfg), _shape(cfg)[2])
-    suppression[mask] = np.where(resolved, values, 0.0)
-    return suppression
+    z_rei, gamma, omega, *_ = _shape(cfg)
+    return _physics.uv_suppression_equilibrium(z_val, m_halo, z_rei, gamma, omega)
 
 
 def uv_suppression(z_val, m_halo, mdot_halo, cfg=None):

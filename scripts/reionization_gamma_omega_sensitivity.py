@@ -25,7 +25,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from ashvini import main, pymctrees_adapter, reionization as reion
-from ashvini import reionization_physics as reion_physics
+from ashvini.processes import reionization as reion_physics
 from ashvini.run_params import PARAMS
 
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar

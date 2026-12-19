@@ -79,7 +79,7 @@ Effect on the 1e10 Msun fixture halo at the last step: gas +1.4%, stars +0.5%, g
 ashvini/
   config.py            Config dataclass tree + loaders (yaml, dict); replaces PARAMS/configure.set_params
   state.py             State dataclass (arrays), event queue for the event integrator
-  constants.py  utils.py  imf.py  reionization_physics.py     (shared, already exist)
+  constants.py  utils.py  imf.py  processes/reionization.py   (shared, already exist)
   components/
     star_formation.py  SFLaw: rate(state, t) -> dM*/dt per halo; presets "ashvini" (0.141/H), "dyn200" (0.2047/H)
     inflow.py          Inflow: mass supply per step; wraps a UVSuppression

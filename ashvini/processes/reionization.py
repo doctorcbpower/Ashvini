@@ -1,13 +1,12 @@
 """
-Equilibrium UV-suppression physics (Okamoto, Gnedin & Frenk 2008), extracted so it can be reused
-outside Ashvini (Stochastic_Occupation is the first such consumer) without pulling in `run_params`,
-`run_params.yaml`, the filesystem layout, or any of Ashvini's galaxy-formation configuration.
+UV-background suppression of gas accretion, equilibrium form (Okamoto, Gnedin & Frenk 2008). Pure functions of explicit
+arguments, so it can be reused outside Ashvini (Stochastic_Occupation is a consumer) without any of Ashvini's configuration.
 
 This module contains ONLY the equilibrium filtering-mass building blocks -- the characteristic mass
-`M_c(z)`, the mass ratio `mu_c`, and the suppression shape function `s`. Ashvini's own rate-dependent
+`M_c(z)`, the mass ratio `mu_c`, the suppression shape function `s`, and the suppression of a halo of given mass and redshift. Ashvini's own rate-dependent
 correction (`X`, `epsilon`, and `uv_suppression`'s `mdot_halo`/`H(z)` terms) is NOT here: it is a
 different, non-equilibrium physical model, not just a different implementation of the same one, and
-stays in `ashvini/reionization.py` where it already lives, unchanged. See that module's own
+stays in `ashvini/reionization.py`, which also binds these functions to a Config. See that module's own
 docstring for why (its own audit found the rate-dependent form behaves problematically at low mass).
 
 Every function here takes its physical parameters explicitly (`z_rei`, `gamma`, `omega`) -- none of
@@ -17,8 +16,7 @@ calling into this module (see `ashvini/pymctrees_adapter.py`).
 
 Mathematical definitions are copied verbatim from the pre-extraction `ashvini/reionization.py`
 (module-level `beta`/`c_omega` derivation, and the bodies of `M_c`, `mu_c`, `s`); see
-`tests/test_reionization.py` for the regression values pinned before this extraction and
-`tests/test_reionization_physics.py` for direct tests of this module.
+`tests/test_reionization.py` for the regression values and `tests/test_reionization_physics.py` for direct tests of this module.
 """
 import numpy as np
 
@@ -64,3 +62,20 @@ def s(x, omega):
     """
     c = c_omega(omega)
     return (1 + c * (x ** (-omega))) ** (-3 / omega)
+
+
+def uv_suppression_equilibrium(z, m_halo, z_rei, gamma, omega):
+    """
+    Fraction of the cosmological baryon accretion a halo of mass m_halo (physical Msun) keeps at redshift z: the equilibrium
+    suppression s(M / M_c(z), omega), a function of mass and redshift only (1 above z = 10, 0 for a halo with no mass). It does
+    not depend on the growth rate, so it does not depend on the time step of the trees. Rate-dependent form: ashvini.reionization.
+    """
+    z = np.asarray(z, dtype=float)
+    m_halo = np.asarray(m_halo, dtype=float)
+    suppression = np.ones_like(z)
+    mask = z <= 10
+    mh = m_halo[mask]
+    resolved = mh > 0
+    values = s(mu_c(z[mask], np.where(resolved, mh, 1.0), z_rei, gamma), omega)
+    suppression[mask] = np.where(resolved, values, 0.0)
+    return suppression

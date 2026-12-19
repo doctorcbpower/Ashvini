@@ -16,7 +16,9 @@ import numpy as np
 
 from ..constants import Gyr_s, Msun_g
 from ..hot_halo_correa18 import zeta_correa18
-from ..paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only
+from ..paper_reservoir_params import PAPER_PARAMS
+from ..reionization import uv_suppression_equilibrium
+from . import reionization
 from .halo_structure import virial_radius_velocity
 
 
@@ -34,6 +36,24 @@ def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_r
     return np.maximum(dM, 0.0) / dt, np.maximum(dM, 0.0), np.maximum(-dM, 0.0)
 
 
+def cold_hot_mode_suppression(M_halo_msun, M_hot=PAPER_PARAMS.M_hot, phi=PAPER_PARAMS.phi_coldhot):
+    """
+    zeta_ch(M_halo) = 1 - s(M_halo/M_hot, phi) -- Eq. coldhot: the soft
+    step-function suppression of baryonic inflow once the halo grows
+    massive enough to sustain a virial shock and transition from cold- to
+    hot-mode accretion (Birnboim & Dekel 2003; Keres et al. 2005, 2009;
+    Dekel & Birnboim 2006; Dekel et al. 2009), reusing the same step
+    function s(x,y) already implemented for UV suppression
+    (processes.reionization.s) rather than a second, independent formula (cf.
+    Kravtsov & Manwadkar 2022). M_hot=4e11 Msun lies within this paper's
+    own 3e10-3e13 Msun halo-mass grid, so this term is expected to matter
+    mainly for the more massive halos in the sample.
+    """
+    M_halo_msun = np.asarray(M_halo_msun, dtype=float)
+    mu_hot = np.where(M_halo_msun > 0, M_halo_msun / M_hot, 1e-30)
+    return 1.0 - reionization.s(mu_hot, phi)
+
+
 def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldhot, correa18_options, cosmology):
     """Fraction of the inflow that arrives cold: the step in halo mass ('step') or the Correa et al. 2018 form ('correa18')."""
     if hot_halo == "step":
@@ -45,4 +65,4 @@ def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldho
 
 def baryon_inflow_rate(halo_mass, growth_rate, z, f_b, zeta_cold):
     """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (g/s)."""
-    return uv_suppression_mass_only(np.full(halo_mass.shape[0], z), halo_mass / Msun_g) * zeta_cold * f_b * growth_rate
+    return uv_suppression_equilibrium(np.full(halo_mass.shape[0], z), halo_mass / Msun_g) * zeta_cold * f_b * growth_rate

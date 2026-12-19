@@ -1,12 +1,12 @@
 """
-Direct tests of ashvini.reionization_physics -- the extracted, PARAMS-independent equilibrium
+Direct tests of ashvini.processes.reionization -- the extracted, PARAMS-independent equilibrium
 UV-suppression physics (Okamoto, Gnedin & Frenk 2008). Complements test_reionization.py's
 regression tests of the wrapped, global-bound API in ashvini.reionization.
 """
 import numpy as np
 import pytest
 
-from ashvini import reionization_physics as phys
+from ashvini.processes import reionization as phys
 
 
 def test_no_import_time_dependency_on_run_params():
@@ -20,7 +20,7 @@ def test_no_import_time_dependency_on_run_params():
     venv_python = repo_root / ".venv" / "bin" / "python"
     result = subprocess.run(
         [str(venv_python), "-c",
-         "import sys; import ashvini.reionization_physics; "
+         "import sys; import ashvini.processes.reionization; "
          "print('ashvini.run_params' in sys.modules)"],
         capture_output=True, text=True, cwd=str(repo_root),
     )

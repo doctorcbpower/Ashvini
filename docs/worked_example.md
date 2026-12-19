@@ -266,7 +266,7 @@ M_halo   = 3.8017874e9 Msun
 Mdot_halo = 1.1536088e9 Msun/Gyr
 ```
 
-### 5.1 Equilibrium prescription (shared `ashvini.reionization_physics`)
+### 5.1 Equilibrium prescription (shared `ashvini.processes.reionization`)
 
 ```
 beta(z_rei=7, gamma=15)          = 6.498426
@@ -339,7 +339,7 @@ for every step below z~6.5 in this example: **all** baryon accretion is
 cut off for this halo from z~6.5 onward, produced entirely by the
 rate-dependent correction term, not by the physical UV-filtering-mass
 mechanism it augments. This matches a pre-existing, already-disclosed
-finding (`ashvini/reionization_physics.py`'s own module docstring notes
+finding (`ashvini/processes/reionization.py`'s own module docstring notes
 "its own audit found the rate-dependent form behaves problematically at
 low mass") -- this section gives it one concrete numerical instance from
 this halo's actual history. Not corrected here.
@@ -521,7 +521,7 @@ not do. This is noted as a gap, not fixed here.
 import numpy as np
 from ashvini import utils, configure
 from ashvini.main import run1
-from ashvini import reionization_physics as rp
+from ashvini.processes import reionization as rp
 from ashvini.run_params import PARAMS
 
 halo_masses, halo_mass_rates, redshift = utils.read_trees(

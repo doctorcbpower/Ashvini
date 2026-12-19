@@ -42,7 +42,7 @@ from .steps import (Dust, EventBlackHoleStep, EventFeedback, EventSupply, Explos
                     StarFormation, StarFormationThreshold, start_interval)
 from ..config import resolve
 from ..constants import Gyr_s, Msun_g
-from ..reionization_physics import mu_c, s as uv_shape
+from ..processes.reionization import mu_c, s as uv_shape
 from ..components.blackholes import make_event_black_hole
 from ..components.chemistry import MetalsAndDust
 from ..components.ode import exact_substep  # noqa: F401  (re-exported: tests and older code import it from here)

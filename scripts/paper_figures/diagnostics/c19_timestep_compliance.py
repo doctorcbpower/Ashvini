@@ -25,7 +25,7 @@ import sys, json, time, subprocess, platform, datetime
 from pathlib import Path
 from multiprocessing import Pool
 sys.path.insert(0, str(Path(__file__).parent))
-from c17_diagnostics import assert_frozen, generators, grid
+from c17_diagnostics import generators, grid
 from foraois_paths import FORAOIS_ROOT
 import numpy as np
 
@@ -46,10 +46,10 @@ def checkpoint_indices(n_nodes, k):
 
 def worker(a):
     M0, k, s, N, seed = a
-    assert_frozen()
     from ashvini import pymctrees_adapter
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-    from ashvini import reservoir_stock as mvm
+    from ashvini.cosmology import interpolate_tree_onto_grid
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+    from ashvini.models import nuclear_reservoir
     h, zh, _ = generators()
     t0 = time.time()
     hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(zh, M0, h, N, z0=5.0, z_max=Z_MAX, m_res_msun=M_RES, dz=DZ0 / k,
@@ -62,7 +62,7 @@ def worker(a):
     tz = grid(25.0)
     Mh = interpolate_tree_onto_grid(hm, zz, tz)
     rate = grumpy_halo_growth_rate(hm, zz, tz)
-    Mc, never, above = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate)
+    Mc, never, above = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
     return dict(M0=M0, k=k, set=s, N=N, seed=seed, dz=DZ0 / k, fine_nodes=int(n_fine), Mc=[float(x) for x in Mc],
                 bad=int(never.sum() + above.sum()), seconds=round(time.time() - t0, 1))
 
@@ -92,7 +92,6 @@ def git(*a):
 
 
 if __name__ == "__main__":
-    assert_frozen()
     import numba, scipy
     print("C19: tree-builder timestep compliance vs M_seed,crit (frozen MVM, production pipeline; trees built at dz = 0.05/k, "
           "recorded at the production dz = 0.05 checkpoints)")

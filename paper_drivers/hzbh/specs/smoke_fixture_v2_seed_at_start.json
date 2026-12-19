@@ -1,12 +1,12 @@
 {
   "name": "smoke_fixture_v2_seed_at_start",
   "purpose": "Smoke test: the revised model with the seed in the first node and no cooling threshold (the behaviour of the production runs before 2026-12-07)",
-  "model": "paper_drivers.hzbh.model:run",
+  "model": "ashvini.models.nuclear_reservoir:run",
   "model_kwargs": {
     "seed_trigger": "start",
     "cooling_T_vir_K": null
   },
-  "analysis": "paper_drivers.hzbh.critical_seed:critical_seed",
+  "analysis": "ashvini.models.nuclear_reservoir:critical_seed",
   "analysis_kwargs": {
     "n_iter": 40
   },

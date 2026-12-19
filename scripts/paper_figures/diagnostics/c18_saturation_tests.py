@@ -1,7 +1,7 @@
 """
 C18: is the 0.1 to 0.2 M_BH/M*_tot scale a real, seed-independent outcome, and what does it depend on?
-Tests 1 to 3 of the agreed ranking, on paired identical trees (100 per halo mass, 801-step dt), branching from the frozen
-MVM (hash asserted; reservoir_stock.py is NOT modified).
+Tests 1 to 3 of the agreed ranking, on paired identical trees (100 per halo mass, 801-step dt), branching from the first version
+of the model (ashvini.models.nuclear_reservoir with its LEGACY switches).
 
   1. seed memory : seeds 1e2, 1e3, 1e5, 1e7 Msun at a high-delivery configuration (sigma_j = 1.5, R_nuc = 300 pc),
                    plus the fiducial (sigma_j = 0.5, R_nuc = 100 pc) as reference.
@@ -16,7 +16,7 @@ import sys, json, time
 from pathlib import Path
 from multiprocessing import Pool
 sys.path.insert(0, str(Path(__file__).parent))
-from c17_diagnostics import assert_frozen, generators, trees, grid
+from c17_diagnostics import generators, trees, grid
 import numpy as np
 
 OUT = output_dir("paper_figures") / "c18_saturation_results.json"
@@ -34,13 +34,13 @@ def all_transfer(m, ln_jmed, F_up, F_cur, cut, ln_jt_nuc, sigma_lnj, n_active):
 
 
 def run(mvm, Mh, tz, rate, seed, all_access=False, **kw):
-    orig = mvm.nuclear_transfer
+    orig = mvm.amom.nuclear_transfer
     if all_access:
-        mvm.nuclear_transfer = all_transfer
+        mvm.amom.nuclear_transfer = all_transfer
     try:
-        o = mvm.run_reservoir_stock(Mh, tz, np.full(Mh.shape[0], float(seed)), halo_growth_rate=rate, **kw)
+        o = mvm.run(Mh, tz, np.full(Mh.shape[0], float(seed)), halo_growth_rate=rate, **kw, **mvm.LEGACY)
     finally:
-        mvm.nuclear_transfer = orig
+        mvm.amom.nuclear_transfer = orig
     N = Mh.shape[0]
     Ms, bh = o["stars_mass"], o["bh_mass"]
     R = np.where(Ms > 1e5, bh / np.where(Ms > 0, Ms, 1.0), np.nan)          # ratio only where stars exist (M* > 1e5 Msun)
@@ -58,9 +58,9 @@ def run(mvm, Mh, tz, rate, seed, all_access=False, **kw):
 
 def worker(a):
     i, M0 = a
-    assert_frozen()
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-    from ashvini import reservoir_stock as mvm
+    from ashvini.cosmology import interpolate_tree_onto_grid
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+    from ashvini.models import nuclear_reservoir as mvm
     h, zh, _ = generators()
     hm, zz = trees(zh, h, M0, NT, 25.0, 7000 + i)
     tz = grid(25.0)
@@ -82,7 +82,7 @@ def q(x): return np.nanpercentile(np.array(x, dtype=float), [16, 50, 84])
 
 
 if __name__ == "__main__":
-    assert_frozen(); t0 = time.time()
+    t0 = time.time()
     with Pool(3) as p:
         R = p.map(worker, list(enumerate(MASSES)), chunksize=1)
     json.dump(R, open(OUT, "w"))

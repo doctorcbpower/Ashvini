@@ -1,4 +1,4 @@
-"""Tests of the Minimal Viable Model (ashvini.reservoir_stock) against its specification."""
+"""Tests of the nuclear reservoir model (ashvini.models.nuclear_reservoir, first-version switches) against its specification."""
 import inspect
 
 import numpy as np
@@ -8,11 +8,23 @@ from scipy.special import ndtr
 
 from ashvini import black_holes_growth_slimdisk as bs
 from ashvini.constants import G, Msun_g, pc_cm
-from ashvini.reservoir_stock import (
-    critical_seed_stock, median_specific_angular_momentum, nfw_dark_matter_mass, nuclear_transfer,
-    run_reservoir_stock, star_formation_demand, strict_eddington_step, target_residual,
-)
+from ashvini.cosmology import MENON_POWER_2024
+from ashvini.models import nuclear_reservoir
+from ashvini.models.nuclear_reservoir import target_residual
+from ashvini.processes.angular_momentum import median_specific_angular_momentum, nuclear_transfer
+from ashvini.processes.black_holes import strict_eddington_step
+from ashvini.processes.halo_structure import nfw_dark_matter_mass
+from ashvini.processes.star_formation import star_formation_demand
 from ashvini.utils import time_at_z, z_at_time
+
+
+def run_reservoir_stock(*args, **kw):
+    """The model with the switches of its first version, which is what these tests specify."""
+    return nuclear_reservoir.run(*args, **{**nuclear_reservoir.LEGACY, **kw})
+
+
+def critical_seed_stock(*args, **kw):
+    return nuclear_reservoir.critical_seed(*args, **{**nuclear_reservoir.LEGACY, **kw})
 
 
 def _grid(n=201, z0=25.0):
@@ -82,8 +94,8 @@ def test_nuclear_transfer_keeps_history_and_releases_gas_when_the_threshold_rise
 
 # ---------------------------------------------------------------- MVM structure
 def test_mvm_has_no_removed_options():
-    params = set(inspect.signature(run_reservoir_stock).parameters)
-    for gone in ("R_nuc_rd", "dm_nuclear", "epsilon_sf_ext", "sf_ext_timescale", "wind_mode", "wind_driver",
+    params = set(nuclear_reservoir.PARAMETERS)
+    for gone in ("R_nuc_rd", "epsilon_sf_ext", "sf_ext_timescale", "wind_mode", "wind_driver",
                  "agn_wind_type", "agn_wind_sink", "epsilon_f", "chi_crit", "compaction_boost", "gas_mass0",
                  "stars_mass0", "a_star"):
         assert gone not in params
@@ -95,9 +107,9 @@ def test_empty_start_and_two_evolved_reservoirs():
     m, z = _halo()
     out = run_reservoir_stock(m, z, 1e5)
     assert out["gas_gal"][0, 0] == 0.0 and out["gas_nuc"][0, 0] == 0.0
-    assert out["stars_gal"][0, 0] == 0.0 and out["stars_nuc"][0, 0] == 0.0 and out["bh_mass"][0, 0] == 1e5
-    assert np.array_equal(out["gas_mass"], out["gas_gal"] + out["gas_nuc"])
-    assert np.array_equal(out["stars_mass"], out["stars_gal"] + out["stars_nuc"])
+    assert out["stars_gal"][0, 0] == 0.0 and out["stars_nuc"][0, 0] == 0.0 and np.isclose(out["bh_mass"][0, 0], 1e5, rtol=1e-12, atol=0)
+    assert np.allclose(out["gas_mass"], out["gas_gal"] + out["gas_nuc"], rtol=1e-14, atol=0)
+    assert np.allclose(out["stars_mass"], out["stars_gal"] + out["stars_nuc"], rtol=1e-14, atol=0)
 
 
 def test_galaxy_cut_is_memoryless_lognormal_fraction_and_rest_is_unavailable():
@@ -181,7 +193,7 @@ def test_feedback_can_consume_the_whole_reservoir_without_negative_mass():
 def test_wind_is_removed_in_proportion_to_gas_mass_from_the_two_reservoirs():
     # An uncapped wind leaves the ratio gas_nuc / gas_gal unchanged relative to the same step without wind.
     z = _grid(61); hm = np.full((1, len(z)), 1e10); rate = np.full((1, len(z)), 2e9)
-    lam = 0.035 * np.sqrt(G * 1e9 * Msun_g * 100 * pc_cm) / median_specific_angular_momentum(1e10, 0.5 * (z[0] + z[1]), 0.035)
+    lam = 0.035 * np.sqrt(G * 1e9 * Msun_g * 100 * pc_cm) / median_specific_angular_momentum(1e10 * Msun_g, 0.5 * (z[0] + z[1]), MENON_POWER_2024, 0.035)
     kw = dict(halo_growth_rate=rate, eta_acc=0.0, epsilon_sf=0.0, lam_median=lam, n_rd=1e4)
     off = run_reservoir_stock(hm, z, 1e9, eta_sn_scale=0.0, **kw)
     on = run_reservoir_stock(hm, z, 1e9, eta_sn_scale=1.0, **kw)
@@ -217,7 +229,7 @@ def test_unformed_halo_is_inert():
     m[:, :60] = 0.0
     out = run_reservoir_stock(m, z, 1e5)
     assert np.all(out["gas_gal"][:, :61] == 0.0) and np.all(out["gas_nuc"][:, :61] == 0.0)
-    assert np.all(out["bh_mass"][:, :61] == 1e5) and np.all(out["mdot_out"][:, :61] == 0.0)
+    assert np.allclose(out["bh_mass"][:, :61], 1e5, rtol=1e-12, atol=0) and np.all(out["mdot_out"][:, :61] == 0.0)
 
 
 def test_timestep_convergence_on_a_smooth_halo():

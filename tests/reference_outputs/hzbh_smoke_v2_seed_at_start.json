@@ -1,13 +1,13 @@
 {
- "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from paper_drivers/hzbh/specs/smoke_fixture_v2_seed_at_start.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m paper_drivers.hzbh.run and copy M_crit and spec_sha256.",
- "spec_sha256": "b83654dee202a394991d9f0d22fe27e1b331881ba8e08467a685359311cee207",
- "M_crit": [
-  23083872.173097268,
-  21429105.897629395,
-  22245507.538728684,
-  21325373.628492698,
-  22332603.201415356
- ],
- "created_with_commit": "bc2305774743517c25d6beba4487f04feecc2682",
- "note": "The critical seeds the revised model gave before 2026-12-07, when the default placed the seed in the first node (seed_trigger='start'). Equal to the earlier reference to round-off; kept so the numbers in the first draft stay reproducible."
+  "M_crit": [
+    23083872.173097268,
+    21429105.897629395,
+    22245507.538728684,
+    21325373.628492698,
+    22332603.201415356
+  ],
+  "created_with_commit": "bc2305774743517c25d6beba4487f04feecc2682",
+  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from paper_drivers/hzbh/specs/smoke_fixture_v2_seed_at_start.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m paper_drivers.hzbh.run and copy M_crit and spec_sha256.",
+  "note": "The critical seeds the revised model gave before 2026-12-07, when the default placed the seed in the first node (seed_trigger='start'). Equal to the earlier reference to round-off; kept so the numbers in the first draft stay reproducible.",
+  "spec_sha256": "40d685fcd8ad4d6ac521763bce61bb0c22f0195c1a06fac09528988e4fd758ca"
 }

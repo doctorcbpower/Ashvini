@@ -21,7 +21,6 @@ FIXTURE = os.path.join(HERE, "fixtures", "merger_trees_fixture.h5")
 GOLDEN_DIR = os.path.join(HERE, "reference_outputs")
 MASS_BINS = (1e8, 1e10, 1e11)
 KEYS = ("gas_mass", "stars_mass", "gas_metals", "stars_metals", "dust_mass", "bh_mass", "sfr")
-MVM_SHA256 = "31c701dd8f298d4b7bfc2bfb4d74f90fbe77106c817670a1432563b86d255f63"
 
 # --- the cases -------------------------------------------------------------------------------------------
 CASES = {}
@@ -80,24 +79,19 @@ def run_scalar_reference():
     return {k: {"final": [float(res[k][-1])], "sum": float(np.sum(res[k]))} for k in KEYS}
 
 
-# --- the frozen MVM -------------------------------------------------------------------------------------
+# --- the nuclear reservoir model (first-version switches) -------------------------------------------------------------------------------------
 MVM_KEYS = ("bh_mass", "gas_gal", "gas_nuc", "gas_unavailable", "stars_gal", "stars_nuc", "mdot_in", "mdot_out", "A_bh")
 
 
 def run_mvm():
-    from ashvini.reservoir_stock import run_reservoir_stock, critical_seed_stock
+    from ashvini.models import nuclear_reservoir
     halo_mass, _, z = read_bin(1e10)
-    res = run_reservoir_stock(halo_mass, z, 1.0e3)
+    res = nuclear_reservoir.run(halo_mass, z, 1.0e3, **nuclear_reservoir.LEGACY)
     out = {k: {"final": res[k][:, -1].tolist(), "sum": float(np.sum(res[k]))} for k in MVM_KEYS}
     out["baryon_residual"] = {"final": res["baryon_residual"].tolist(), "sum": 0.0}
-    crit, never, above = critical_seed_stock(halo_mass, z, n_iter=25)
+    crit, never, above = nuclear_reservoir.critical_seed(halo_mass, z, n_iter=25, **nuclear_reservoir.LEGACY)
     out["critical_seed"] = {"final": [None if np.isnan(c) else float(c) for c in crit], "sum": 0.0}
     return out
-
-
-def mvm_sha256():
-    path = os.path.join(os.path.dirname(HERE), "ashvini", "reservoir_stock.py")
-    return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 
 def regenerate():

@@ -4,8 +4,9 @@ import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
 from ashvini import pymctrees_adapter
-from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-from ashvini import reservoir_stock as mvm
+from ashvini.cosmology import interpolate_tree_onto_grid
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+from ashvini.models import nuclear_reservoir
 from ashvini.utils import time_at_z, z_at_time
 M0 = float(sys.argv[1]); i0 = int(sys.argv[2]); NS = [int(x) for x in sys.argv[3].split(",")]; NT = int(sys.argv[4])
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
@@ -16,8 +17,8 @@ q = lambda x, p: np.nanpercentile(x, p)
 T0 = time.time()
 for n in NS:
     tz = grid(n); Mh = interpolate_tree_onto_grid(hm, zz, tz); rate = grumpy_halo_growth_rate(hm, zz, tz); zc = 0.5 * (tz[1:] + tz[:-1])
-    Mm, never, above, F = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True)
-    o = mvm.run_reservoir_stock(Mh, tz, Mm, halo_growth_rate=rate)
+    Mm, never, above, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True, **nuclear_reservoir.LEGACY)
+    o = nuclear_reservoir.run(Mh, tz, Mm, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
     ms = o["stars_mass"][:, -1]; bh = o["bh_mass"][:, -1]
     print(f"\n===== M0={M0:.0e}, {NT} trees, {n} steps  [{time.time()-T0:.0f}s] =====")
     print(f" M_seed,crit: median {np.nanmedian(Mm):.3e}  [16,84]=[{q(Mm,16):.2e}, {q(Mm,84):.2e}]  (bracket failures: never {int(never.sum())}, above {int(above.sum())}; max|F|={np.nanmax(np.abs(F)):.0e})")
@@ -36,6 +37,6 @@ for n in NS:
     if n == NS[-1]:
         seeds = np.logspace(0, np.log10(2 * 0.5 * 0.156 * Mh[0, -1]), 25)
         sub = slice(0, 40)
-        Fg = np.array([mvm.target_residual(mvm.run_reservoir_stock(Mh[sub], tz, s, halo_growth_rate=rate[sub]), 0.5) for s in seeds])
+        Fg = np.array([nuclear_reservoir.target_residual(nuclear_reservoir.run(Mh[sub], tz, s, halo_growth_rate=rate[sub], **nuclear_reservoir.LEGACY), 0.5) for s in seeds])
         nchg = (np.diff(np.sign(Fg), axis=0) != 0).sum(axis=0)
         print(f" F(seed) sign changes per tree (40 trees, 25-seed grid): {np.bincount(nchg, minlength=4)[:4]} trees with 0/1/2/3")

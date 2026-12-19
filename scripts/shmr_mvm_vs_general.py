@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-How does the Minimal Viable Model (ashvini.reservoir_stock, the high-z black-hole model) change the
+How does the Minimal Viable Model (ashvini.models.nuclear_reservoir, the high-z black-hole model) change the
 z=0 stellar-to-halo mass relation relative to Ashvini's general model (main.run_forest)?
 
 Both models are run on the SAME Zhang-Hui CDM trees (z0 = 0, z_max = 30). Three variants per halo mass:
@@ -22,8 +22,9 @@ import time
 
 import numpy as np
 
-from ashvini import main, pymctrees_adapter as pa, reservoir_stock as mvm
-from ashvini.paper_reservoir import grumpy_halo_growth_rate
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+from ashvini.models import nuclear_reservoir
+from ashvini import main, pymctrees_adapter as pa
 
 CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)
@@ -51,7 +52,7 @@ def run_bin(gen, h, m0, n_halos, dz, m_res_frac, seed=42):
     out["general"] = g["stars_mass"][:, -1]
     out["t_general"] = time.time() - t
     t = time.time()
-    r = mvm.run_reservoir_stock(hm, z, SEED_BH, halo_growth_rate=rate)
+    r = nuclear_reservoir.run(hm, z, SEED_BH, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
     out["mvm"] = r["stars_mass"][:, -1]
     out["mvm_bh_growth"] = r["bh_mass"][:, -1] / SEED_BH
     out["mvm_gas"] = r["gas_mass"][:, -1]
@@ -62,7 +63,7 @@ def run_bin(gen, h, m0, n_halos, dz, m_res_frac, seed=42):
     out["t_mvm"] = time.time() - t
     try:
         gr = grumpy_halo_growth_rate(hm, z, z)
-        out["mvm_grumpy"] = mvm.run_reservoir_stock(hm, z, SEED_BH, halo_growth_rate=gr)["stars_mass"][:, -1]
+        out["mvm_grumpy"] = nuclear_reservoir.run(hm, z, SEED_BH, halo_growth_rate=gr, **nuclear_reservoir.LEGACY)["stars_mass"][:, -1]
     except Exception as exc:  # keep going; recorded below
         out["mvm_grumpy_error"] = repr(exc)
     out["halo_final"] = hm[:, -1]

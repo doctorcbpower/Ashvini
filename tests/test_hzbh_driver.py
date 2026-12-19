@@ -1,10 +1,9 @@
 """
 Tests of the paper driver (paper_drivers.hzbh) against direct calls to Ashvini, on the five-halo fixture.
 
-The central tests say that the driver adds nothing to the physics: its critical seeds are identical, bit for bit, to those of
-a direct call that follows what gen_mvm_production.py does, and the revised model with its legacy switches reproduces the
-frozen model through the driver exactly as it does directly (tests/test_reservoir_stock_v2.py). A committed reference pins the
-revised model's smoke result and the hash of its fully resolved specification.
+The central test says that the driver adds nothing to the physics: its critical seeds are identical, bit for bit, to those of a
+direct call of the model on the same grid. A committed reference pins the revised model's smoke result and the hash of its fully
+resolved specification.
 """
 import json
 from pathlib import Path
@@ -12,9 +11,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ashvini import reservoir_stock as frozen, utils
-from ashvini.paper_reservoir import grumpy_halo_growth_rate, interpolate_tree_onto_grid
-from ashvini.utils import time_at_z, z_at_time
+from ashvini import utils
+from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time_grid
+from ashvini.models import nuclear_reservoir
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from paper_drivers.hzbh.run import run_critical_seed
 from paper_drivers.hzbh.manifest import Run
 from paper_drivers.hzbh.runspec import RunSpec
@@ -37,28 +37,17 @@ def _drive(spec, tmp_path):
     return np.load(run.path("results.npz")), run
 
 
-FROZEN = ("ashvini.reservoir_stock:run_reservoir_stock", "ashvini.reservoir_stock:critical_seed_stock")
-V2 = ("paper_drivers.hzbh.model:run", "paper_drivers.hzbh.critical_seed:critical_seed")
+V2 = ("ashvini.models.nuclear_reservoir:run", "ashvini.models.nuclear_reservoir:critical_seed")
 
 
-@pytest.fixture(scope="module")
-def frozen_via_driver(tmp_path_factory):
-    return _drive(_spec(*FROZEN), tmp_path_factory.mktemp("frozen"))[0]["M_crit"]
-
-
-def test_driver_reproduces_a_direct_call_of_the_frozen_model_exactly(frozen_via_driver):
+def test_driver_reproduces_a_direct_call_of_the_model_exactly(tmp_path):
+    res, _ = _drive(_spec(*V2, model_kwargs=nuclear_reservoir.LEGACY), tmp_path)
     hm, _, zz = utils.read_trees(str(ROOT / FIXTURE["path"]), mass_bin=FIXTURE["mass_bin"])
-    tz = z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], N_STEPS))
-    Mh = interpolate_tree_onto_grid(hm, zz, tz)
+    tz = uniform_time_grid(25.0, 5.0, N_STEPS, PLANCK18)
+    Mh = interpolate_tree_onto_grid(hm, zz, tz, PLANCK18)
     rate = grumpy_halo_growth_rate(hm, zz, tz)
-    direct, *_ = frozen.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True)
-    assert np.array_equal(frozen_via_driver, direct, equal_nan=True)
-
-
-def test_revised_model_with_legacy_switches_reproduces_the_frozen_model_through_the_driver(frozen_via_driver, tmp_path):
-    legacy = {"dm_nuclear": False, "inflow": "rate", "cosmology": None, "seed_trigger": "start", "cooling_T_vir_K": None}
-    res, _ = _drive(_spec(*V2, model_kwargs=legacy), tmp_path)
-    assert np.array_equal(res["M_crit"], frozen_via_driver, equal_nan=True)
+    direct, *_ = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True, **nuclear_reservoir.LEGACY)
+    assert np.array_equal(res["M_crit"], direct, equal_nan=True)
 
 
 SMOKE = {"smoke_fixture_v2_revised": "hzbh_smoke_v2_revised.json", "smoke_fixture_v2_seed_at_start": "hzbh_smoke_v2_seed_at_start.json"}

@@ -1,14 +1,13 @@
 """
-The shared cosmology and halo-scale functions: one implementation, and the older copies reproduce it exactly.
+The shared cosmology and halo-scale functions: one implementation.
 """
 import numpy as np
 import pytest
 
-from ashvini import halo, paper_reservoir as pr
+from ashvini import halo
 from ashvini.constants import G, Msun_g, pc_cm
 from ashvini.cosmology import FlatLCDM, MENON_POWER_2024, PLANCK18, interpolate_tree_onto_grid
 from ashvini.processes.halo_structure import virial_radius_velocity
-from ashvini.cosmology import MENON_POWER_2024
 from ashvini.utils import h_of_z, time_at_z
 
 
@@ -27,14 +26,6 @@ def test_virial_scales_match_the_formula_written_out_directly(z):
     R, V = virial_radius_velocity(M * Msun_g, z, MENON_POWER_2024)       # the shared function takes grams
     R0, V0 = _virial_directly(M, z, 0.308, 0.692, 67.8)
     assert np.array_equal(R, R0) and np.array_equal(V, V0)
-
-
-def test_paper_reservoir_copy_delegates_and_agrees_exactly():
-    M = np.logspace(7, 13, 13)
-    for z in (3.0, 9.0, 20.0):
-        old = pr.virial_radius_velocity(M, z, 0.308, 0.692, 67.8)
-        new = virial_radius_velocity(M * Msun_g, z, MENON_POWER_2024)
-        assert np.array_equal(old[0], new[0]) and np.array_equal(old[1], new[1])
 
 
 def test_one_zone_halo_scales_use_the_planck18_tables():
@@ -62,10 +53,3 @@ def test_flat_lcdm_rejects_a_curved_cosmology():
 def test_planck18_tables_agree_with_the_utils_tables():
     z = np.array([5.0, 12.0, 25.0])
     assert np.array_equal(PLANCK18.time_at_z(z), time_at_z(z))
-
-
-def test_tree_interpolation_agrees_between_the_old_and_new_copies():
-    z_tree = np.linspace(25.0, 5.0, 40)
-    m = np.vstack([np.linspace(1e8, 1e11, 40), np.linspace(2e8, 5e10, 40)])
-    target = np.linspace(20.0, 6.0, 15)
-    assert np.array_equal(pr.interpolate_tree_onto_grid(m, z_tree, target), interpolate_tree_onto_grid(m, z_tree, target))

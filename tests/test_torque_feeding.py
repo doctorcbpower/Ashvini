@@ -1,7 +1,7 @@
 """Tests of feeding='torque' in run_reservoir_v2 (Hopkins & Quataert 2011 torque inflow as used by Angles-Alcazar+2013, 2015, 2017)."""
 import numpy as np
 import pytest
-from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 
 C = cosm.MENON_POWER_2024
@@ -18,7 +18,7 @@ def tq(M_gas, M_star, M_bh, R0_pc, eps_T=0.5, f_d=1.0, eps_rad=0.1):
 def _run(n_sub=8, seed=1e5, **kw):
     z = cosm.uniform_time_grid(20.0, 5.0, 401, C)
     t = C.time_at_z(z)
-    return hzbh_model.run(1e12 * (t / t[-1]) ** 3, z, seed, cosmology=C, f_deliv=0.1, n_sub=n_sub, **kw)
+    return nuclear_reservoir.run(1e12 * (t / t[-1]) ** 3, z, seed, cosmology=C, f_deliv=0.1, n_sub=n_sub, **kw)
 
 
 def test_default_feeding_is_unchanged():

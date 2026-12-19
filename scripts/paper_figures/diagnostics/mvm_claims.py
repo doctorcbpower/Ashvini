@@ -4,8 +4,9 @@ import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
 from ashvini import pymctrees_adapter
-from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-from ashvini import reservoir_stock as mvm
+from ashvini.cosmology import interpolate_tree_onto_grid
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+from ashvini.models import nuclear_reservoir
 from ashvini.utils import time_at_z, z_at_time
 M0 = float(sys.argv[1]); i0 = int(sys.argv[2])
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
@@ -14,12 +15,12 @@ tz = z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5
 hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(tg, M0, h, 60, z0=5.0, z_max=25.0, m_res_msun=1e4, dz=0.05, backend="numba", rng_seed=i0)
 Mh = interpolate_tree_onto_grid(hm, zz, tz); rate = grumpy_halo_growth_rate(hm, zz, tz)
 def crit(**kw):
-    Mm, *_ = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, **kw); return Mm
+    Mm, *_ = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, **kw, **nuclear_reservoir.LEGACY); return Mm
 base = crit()
 print(f"##### M0={M0:.0e}: base median M_seed,crit = {np.nanmedian(base):.3e}")
 # ---- (a) is the Eddington limit binding? ----
 def regime(seed, label, **kw):
-    o = mvm.run_reservoir_stock(Mh, tz, seed, halo_growth_rate=rate, **kw)
+    o = nuclear_reservoir.run(Mh, tz, seed, halo_growth_rate=rate, **kw, **nuclear_reservoir.LEGACY)
     kap = o["kappa_edd"]; bh = o["bh_mass"]; A = o["A_bh"][:, 1:]; dt = np.diff(o["cosmic_time"])
     edd = (kap * bh[:, :-1] < A) & (A > 0)          # supply exceeds kappa*M: Eddington-limited
     grow = np.diff(bh, axis=1)

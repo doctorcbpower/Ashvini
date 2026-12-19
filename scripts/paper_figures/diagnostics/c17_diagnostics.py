@@ -1,6 +1,6 @@
 """
-C17 diagnostics branching from the frozen MVM (695b114). The frozen module is NOT modified: the script refuses to run
-unless ashvini/reservoir_stock.py has the sha256 recorded in the production JSON.
+C17 diagnostics branching from the first version of the MVM, run with the first-version switches of
+ashvini.models.nuclear_reservoir (nuclear_reservoir.LEGACY).
 
   zseed : z_seed in {15, 20, 25, 30, 35} at fixed time step (the production dt); one tree set per mass (z_max = 40), paired.
   mhot  : M_hot x0.5, x1, x2 across 7 halo masses; paired trees.
@@ -22,14 +22,6 @@ import numpy as np
 CONFIG = FORAOIS_CONFIG
 PROD = output_dir("paper_figures") / "mvm_production_results.json"
 N_STEPS0 = 801
-
-
-def assert_frozen():
-    import ashvini.reservoir_stock as m
-    sha = hashlib.sha256(Path(m.__file__).read_bytes()).hexdigest()
-    frozen = json.load(open(PROD))["meta"]["module_sha256"]
-    if sha != frozen:
-        raise SystemExit(f"reservoir_stock.py has changed since the frozen production run ({sha[:12]} != {frozen[:12]})")
 
 
 def generators():
@@ -57,12 +49,13 @@ def trees(gen, h, M0, N, z_max, seed, dz=0.05, mres=1e4):
 
 
 def solve(hm, zz, tz, **kw):
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-    from ashvini import reservoir_stock as mvm
+    from ashvini.cosmology import interpolate_tree_onto_grid
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+    from ashvini.models import nuclear_reservoir
     Mh = interpolate_tree_onto_grid(hm, zz, tz)
     rate = grumpy_halo_growth_rate(hm, zz, tz)
-    Mc, never, above = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, **kw)
-    o = mvm.run_reservoir_stock(Mh, tz, Mc, halo_growth_rate=rate, **{k: v for k, v in kw.items() if k != "f_bh"})
+    Mc, never, above = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, **kw, **nuclear_reservoir.LEGACY)
+    o = nuclear_reservoir.run(Mh, tz, Mc, halo_growth_rate=rate, **{k: v for k, v in kw.items() if k != "f_bh"}, **nuclear_reservoir.LEGACY)
     cum_in = (o["mdot_in"][:, 1:] * np.diff(o["cosmic_time"])).sum(axis=1)
     return dict(Mc=Mc, Mstar=o["stars_mass"][:, -1], G=o["bh_mass"][:, -1] / Mc, Mh=Mh, tz=tz,
                 acc=cum_in / (0.156 * Mh[:, -1]), bad=int(never.sum() + above.sum()))
@@ -75,7 +68,7 @@ def q(x): return np.nanpercentile(x, [16, 84])
 # ------------------------------------------------------------------ workers
 def w_zseed(a):
     i, M0 = a
-    assert_frozen(); h, zh, _ = generators()
+    h, zh, _ = generators()
     hm, zz = trees(zh, h, M0, 100, 40.0, 2000 + i)
     out = {}
     for zs in (15, 20, 25, 30, 35):
@@ -85,7 +78,7 @@ def w_zseed(a):
 
 def w_mhot(a):
     i, M0 = a
-    assert_frozen(); h, zh, _ = generators()
+    h, zh, _ = generators()
     hm, zz = trees(zh, h, M0, 100, 25.0, 3000 + i)
     out = {}
     for f in (0.5, 1.0, 2.0):
@@ -95,7 +88,7 @@ def w_mhot(a):
 
 def w_nrd(a):
     i, M0 = a
-    assert_frozen(); h, zh, _ = generators()
+    h, zh, _ = generators()
     hm, zz = trees(zh, h, M0, 100, 25.0, 4000 + i)
     out = {}
     for n in (5.0, 10.0, 20.0):
@@ -105,7 +98,7 @@ def w_nrd(a):
 
 def w_trees(a):
     i, M0, which = a
-    assert_frozen(); h, zh, pch = generators()
+    h, zh, pch = generators()
     hm, zz = trees(zh if which == "ZH" else pch, h, M0, 240, 25.0, 5000 + i + (100 if which == "PCH" else 0))
     return M0, which, solve(hm, zz, grid(25.0))
 
@@ -161,7 +154,6 @@ def rep_trees(res):
 
 if __name__ == "__main__":
     test = sys.argv[1]
-    assert_frozen()
     t0 = time.time()
     masses = {"zseed": [3e10, 3e11, 3e13], "nrd": [3e10, 3e11, 3e13],
               "mhot": [3e10 * 10 ** (0.25 * k) for k in range(0, 13, 2)]}

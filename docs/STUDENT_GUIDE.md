@@ -45,7 +45,7 @@ Note: the growth-rate column of the test fixture does not integrate to its mass 
 | Components | `components/` | One piece of physics each: `star_formation`, `inflow`, `delay` (how long after formation stars explode), `wind_model` (the wind model: how much gas each supernova removes), `gas` (the gas and stellar mass balance), `chemistry` (metals, dust), `blackholes`, `ode` (the exact solution of a linear equation over a step). |
 | Time integrators | `integrators/grid.py`, `integrators/events.py` | Apply the components in order and advance in time. |
 | Supporting | `imf.py`, `stellar_lifetimes.py`, `halo.py`, `samplers.py`, `trajectory.py`, `presets.py` | The IMF and supernova rate, the lifetime tables, halo scales (virial radius, escape speed, T_vir), the random or expected supernovae of a stellar population, the halo history for the event integrator, ready-made parameter sets. |
-| Frozen | `reservoir_stock*.py`, `paper_reservoir*.py` | Models of the 2026 papers. Do not edit them; see `docs/RESERVOIRS.md`. |
+| Processes and models | `processes/`, `models/` | The physical processes as pure functions, one module per process, and the complete models built from them (`models/nuclear_reservoir.py`). See `docs/RESERVOIRS.md`. |
 
 Rule of thumb: **physics goes in a component, parameters in the Config, the order of operations in the time integrator**. If you find yourself editing the integrator to change an equation, the equation probably wants to be a component.
 

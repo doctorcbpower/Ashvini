@@ -1,5 +1,5 @@
 """
-Nuclear-delivery experiments of the black hole paper, redone with the revised model (paper_drivers.hzbh.model defaults:
+Nuclear-delivery experiments of the black hole paper, redone with the revised model (ashvini.models.nuclear_reservoir defaults:
 nuclear dark matter, conservative inflow, one cosmology, sub-stepping) on the stored production trees.
 
 One halo mass per invocation (--mass-index 0 for 3e10, 4 for 3e11, 12 for 3e13 Msun), reading the trees that
@@ -54,7 +54,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     idx = args.mass_index
     M0 = MASSES[idx]
-    from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+    from ashvini.models import nuclear_reservoir
     from ashvini import cosmology as cosm
 
     d = np.load(args.trees_from)
@@ -75,7 +75,7 @@ def main():
         for s in SIGMA_GRID:
             row = []
             for R in RNUC_GRID:
-                r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], 1e3), sigma_lnj=s, R_nuc_pc=R, **base)
+                r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], 1e3), sigma_lnj=s, R_nuc_pc=R, **base)
                 row.append(pct(r["bh_mass"][:, -1] / 1e3))
             res["gmap"]["G_p16_p50_p84"].append(row)
         print(f"gmap done [{time.time()-t0:.0f}s]", flush=True)
@@ -85,10 +85,10 @@ def main():
         res["reach"] = dict(n_trees=int(Mh.shape[0]), cells=[])
         for s, R in REACH_CELLS:
             kw = dict(base, sigma_lnj=s, R_nuc_pc=R)
-            Mc, never, above, F = hzbh_seed.critical_seed(Mh, tz, n_iter=40, return_F=True, **kw)
+            Mc, never, above, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, return_F=True, **kw)
             cell = dict(sigma_lnj=s, R_nuc_pc=R, Mcrit=Mc.tolist(), bracket_fail=int(never.sum() + above.sum()), ratio={})
             for sd in REACH_SEEDS:
-                r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], sd), **kw)
+                r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], sd), **kw)
                 cell["ratio"][str(sd)] = (r["bh_mass"][:, -1] / r["stars_mass"][:, -1]).tolist()
             res["reach"]["cells"].append(cell)
             print(f"reach ({s}, {R:.0f}) median Mcrit {np.nanmedian(Mc):.3e} [{time.time()-t0:.0f}s]", flush=True)
@@ -99,7 +99,7 @@ def main():
         for name, (s, R) in SEED_CELLS.items():
             res["seeds"]["cells"][name] = dict(sigma_lnj=s, R_nuc_pc=R, by_seed={})
             for sd in SEED_SET:
-                r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], sd), sigma_lnj=s, R_nuc_pc=R, **base)
+                r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], sd), sigma_lnj=s, R_nuc_pc=R, **base)
                 with np.errstate(all="ignore"):
                     ratio = r["bh_mass"] / r["stars_mass"]
                     good = (r["stars_mass"] > 1e5).sum(axis=0) >= 20      # plot only where M_* > 1e5 Msun, as in the paper

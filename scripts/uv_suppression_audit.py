@@ -5,7 +5,7 @@ Audit of the UV-suppression term in the general model (main.run_forest via gas_e
 Variants, all on identical Zhang-Hui CDM trees (z0=0, z_max=30, M_res=1e-4 M0):
   current      reionization.uv_suppression as shipped: s(mu)[(1+X) - 2 eps_code M X (1+z) H / Mdot], z <= 10
   true_eps     same form with eps = -dln M_c/dz evaluated exactly (the shipped eps_code differs for z >~ 5.5)
-  mass_only    s(mu, omega) only, z <= 10 (the form the MVM uses; paper_reservoir.uv_suppression_mass_only)
+  mass_only    s(mu, omega) only, z <= 10 (the form the MVM uses; reionization.uv_suppression_equilibrium)
   off          no suppression
 
 Derivation: with M_gas,eq = f_b s(M/M_c) M, d M_gas,eq/dt = f_b s Mdot [(1+X) - X M (dln M_c/dt)/Mdot], and
@@ -23,7 +23,8 @@ from scipy.special import expit
 sys.path.insert(0, "scripts")
 from ashvini import main, pymctrees_adapter as pa, reionization as R  # noqa: E402
 import shmr_mvm_vs_general as S  # noqa: E402
-from ashvini.paper_reservoir import uv_suppression_mass_only  # noqa: E402
+from ashvini.reionization import uv_suppression_equilibrium
+  # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar  # noqa: E402
 
 _ORIG = R.uv_suppression
@@ -53,7 +54,7 @@ def uv_off(z_val, m_halo, mdot_halo):
 
 
 def uv_mass_only(z_val, m_halo, mdot_halo):
-    return uv_suppression_mass_only(np.asarray(z_val, dtype=float), np.asarray(m_halo, dtype=float))
+    return uv_suppression_equilibrium(np.asarray(z_val, dtype=float), np.asarray(m_halo, dtype=float))
 
 
 VARIANTS = {"current": _ORIG, "true_eps": uv_true_eps, "mass_only": uv_mass_only, "off": uv_off}

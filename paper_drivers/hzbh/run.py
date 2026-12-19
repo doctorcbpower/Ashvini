@@ -14,6 +14,10 @@ import sys
 
 import numpy as np
 
+from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time_grid
+from ashvini.models.nuclear_reservoir import _cosmology
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+
 from .manifest import DirtyTreeError, Run
 from .runspec import RunSpec
 from .trees import load_trees
@@ -23,10 +27,10 @@ from .trees import load_trees
 # The critical-seed ensemble: the calls to Ashvini that the paper's boundary results rest on.
 # ``run_critical_seed`` takes a ``Run`` (which holds the resolved specification) and a ``TreeSet`` and does, in order:
 #
-#   1. put the halo histories on a time grid uniform in cosmic time (v2: in the model's own cosmology; frozen model: Planck18
+#   1. put the halo histories on a time grid uniform in cosmic time (in the model's own cosmology; with cosmology=None: Planck18
 #      tables, as ``gen_mvm_production.py`` does);
 #   2. if the model uses the rate scheme for inflow (always, for the frozen model), estimate the halo growth rate from the
-#      tree with ``paper_reservoir.grumpy_halo_growth_rate``;
+#      tree with ``processes.halo_growth.grumpy_halo_growth_rate``;
 #   3. find the critical seed of every tree with the analysis function named in the specification (a bisection on
 #      F = M_BH / (f_BH M_star) - 1 at the last node);
 #   4. rerun the model once at each critical seed to collect the final state;
@@ -37,18 +41,11 @@ from .trees import load_trees
 
 
 def _grid_and_masses(kw: dict, trees, grid: dict):
-    """Time grid (as redshifts) and halo masses on it, built as the production script does for the chosen model."""
+    """Time grid (as redshifts) and halo masses on it, in the cosmology of the model (``cosmology=None``: the Planck18 tables)."""
     z_start, z_end, n = grid["z_start"], grid["z_end"], int(grid["n_steps"])
-    if "cosmology" in kw:                                     # revised model (v2)
-        from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time_grid
-        from .model import _cosmology
-        cos = _cosmology(kw["cosmology"]) or PLANCK18          # None is the frozen mixture: Planck18 tables for time
-        tz = uniform_time_grid(z_start, z_end, n, cos)
-        return tz, interpolate_tree_onto_grid(trees.halo_masses, trees.redshifts, tz, cos)
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid       # frozen model
-    from ashvini.utils import time_at_z, z_at_time
-    tz = z_at_time(np.linspace(time_at_z(np.array([z_start]))[0], time_at_z(np.array([z_end]))[0], n))
-    return tz, interpolate_tree_onto_grid(trees.halo_masses, trees.redshifts, tz)
+    cos = _cosmology(kw["cosmology"]) or PLANCK18
+    tz = uniform_time_grid(z_start, z_end, n, cos)
+    return tz, interpolate_tree_onto_grid(trees.halo_masses, trees.redshifts, tz, cos)
 
 
 TRAJECTORY_KEYS = ("halo_mass", "gas_gal", "gas_nuc", "gas_hot", "gas_unavailable", "stars_gal", "stars_nuc", "bh_mass",
@@ -58,19 +55,18 @@ TRAJECTORY_KEYS = ("halo_mass", "gas_gal", "gas_nuc", "gas_hot", "gas_unavailabl
 def _save_trajectories(run, filename, out, seed_mass):
     """Write the histories of every tree (Msun, Gyr, Msun/Gyr) from a model call and register the file in the manifest."""
     np.savez(run.path(filename), seed_mass=np.broadcast_to(seed_mass, (out["bh_mass"].shape[0],)),
-             **{k: out[k] for k in TRAJECTORY_KEYS if k in out})   # the frozen model has fewer
+             **{k: out[k] for k in TRAJECTORY_KEYS if k in out})
     run.add_output(filename)
 
 
 def run_critical_seed(run, trees) -> dict:
     spec = run.spec
     if not spec.analysis:
-        raise ValueError("the specification names no analysis function (e.g. paper_drivers.hzbh.critical_seed:critical_seed)")
+        raise ValueError("the specification names no analysis function (e.g. ashvini.models.nuclear_reservoir:critical_seed)")
     kw = dict(run.resolved["model_kwargs"])
     tz, Mh = _grid_and_masses(kw, trees, spec.inputs["grid"])
 
-    if "cosmology" not in kw or kw.get("inflow") == "rate":
-        from ashvini.paper_reservoir import grumpy_halo_growth_rate
+    if kw.get("inflow") == "rate":
         kw["halo_growth_rate"] = grumpy_halo_growth_rate(trees.halo_masses, trees.redshifts, tz)
 
     akw = dict(run.resolved["analysis_kwargs"])

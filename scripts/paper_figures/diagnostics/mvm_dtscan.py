@@ -4,8 +4,9 @@ import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
 from ashvini import pymctrees_adapter
-from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-from ashvini import reservoir_stock as mvm
+from ashvini.cosmology import interpolate_tree_onto_grid
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+from ashvini.models import nuclear_reservoir
 from ashvini.utils import time_at_z, z_at_time
 M0 = float(sys.argv[1]); i0 = int(sys.argv[2])
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
@@ -16,8 +17,8 @@ res = {}
 print(f"##### M0={M0:.0e}, same 60 trees at each time step", flush=True)
 for n in (201, 401, 801, 1601):
     tz = grid(n); Mh = interpolate_tree_onto_grid(hm, zz, tz); rate = grumpy_halo_growth_rate(hm, zz, tz)
-    Mm, *_ = mvm.critical_seed_stock(Mh, tz, n_iter=36, halo_growth_rate=rate)
-    o = mvm.run_reservoir_stock(Mh, tz, Mm, halo_growth_rate=rate)
+    Mm, *_ = nuclear_reservoir.critical_seed(Mh, tz, n_iter=36, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
+    o = nuclear_reservoir.run(Mh, tz, Mm, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
     zc = 0.5*(tz[1:]+tz[:-1]); dts = np.diff(o["cosmic_time"])
     early = zc > 10
     st_g = np.diff(o["stars_gal"], axis=1); st_n = np.diff(o["stars_nuc"], axis=1)

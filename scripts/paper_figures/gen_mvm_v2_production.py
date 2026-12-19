@@ -1,5 +1,5 @@
 """
-Production ensemble for the REVISED Minimal Viable Model (paper_drivers.hzbh.model), one halo mass per invocation.
+Production ensemble for the REVISED Minimal Viable Model (ashvini.models.nuclear_reservoir), one halo mass per invocation.
 
 Why this exists. The frozen production (gen_mvm_production.py) used (i) a halo-growth rate estimator that over-delivers baryons
 on merger trees, (ii) no dark matter in the nuclear enclosed mass, and (iii) two cosmologies for time and halo structure
@@ -44,6 +44,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import numpy as np
+from ashvini import cosmology as cosm
+from ashvini.models import nuclear_reservoir
 
 MASSES = [3.0e10 * 10 ** (0.25 * k) for k in range(13)]
 FIXED_SEEDS = [1e2, 1e3, 2e5, 1e7]
@@ -96,12 +98,12 @@ def build_trees(M0, idx, args):
     return np.asarray(hm), np.asarray(zz), None
 
 
-def summarise_at_critical(v2, Mh, tz, Mc, kw, rate):
+def summarise_at_critical(Mh, tz, Mc, kw, rate):
     """Run once at the critical seed of each tree and collect the final state and the numerical diagnostics."""
     kwr = dict(kw)
     if kw["inflow"] == "rate":
         kwr["halo_growth_rate"] = rate
-    o = hzbh_model.run(Mh, tz, np.where(np.isfinite(Mc), Mc, 1.0), **kwr)
+    o = nuclear_reservoir.run(Mh, tz, np.where(np.isfinite(Mc), Mc, 1.0), **kwr)
     live = (Mh[:, :-1] > 0)
     def frac(flag):
         return (flag[:, 1:] & live).sum(axis=1) / np.maximum(live.sum(axis=1), 1)
@@ -119,8 +121,8 @@ def summarise_at_critical(v2, Mh, tz, Mc, kw, rate):
     ), o
 
 
-def run_variant(v2, name, kw, hm, zz, args, fixed_seeds):
-    from ashvini.paper_reservoir import grumpy_halo_growth_rate
+def run_variant(name, kw, hm, zz, args, fixed_seeds):
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
     cosmo = cosm.MENON_POWER_2024 if kw["cosmology"] == "paper" else None
     kw = dict(kw, cosmology=cosmo)
     tz = cosm.uniform_time_grid(25.0, 5.0, args.n_steps, cosmo)
@@ -130,13 +132,13 @@ def run_variant(v2, name, kw, hm, zz, args, fixed_seeds):
     if rate is not None:
         ck["halo_growth_rate"] = rate
     t0 = time.time()
-    Mc, never, above, F = hzbh_seed.critical_seed(Mh, tz, n_iter=40, return_F=True, **ck)
+    Mc, never, above, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, return_F=True, **ck)
     res = dict(variant=name, switches=dict(dm_nuclear=kw["dm_nuclear"], inflow=kw["inflow"], cosmology="paper" if cosmo else "planck18_tables", n_sub=kw.get("n_sub", 1)),
                Mcrit=Mc.tolist(), bracket_fail=int(never.sum() + above.sum()), max_abs_F=float(np.nanmax(np.abs(F))))
-    summ, o = summarise_at_critical(v2, Mh, tz, Mc, kw, rate)
+    summ, o = summarise_at_critical(Mh, tz, Mc, kw, rate)
     res.update(summ)
     if name == FINAL_VARIANT and args.crossing_grid > 0:
-        rep = hzbh_seed.single_crossing_report(Mh, tz, n_grid=args.crossing_grid, **ck)
+        rep = nuclear_reservoir.single_crossing_report(Mh, tz, n_grid=args.crossing_grid, **ck)
         res["single_crossing"] = dict(n_grid=args.crossing_grid, n_sign_changes=rep["n_sign_changes"].tolist(),
                                       trees_with_n_changes_ne_1=int((rep["n_sign_changes"] != 1).sum()),
                                       max_decrease_above_root_median=float(np.median(rep["max_decrease"])))
@@ -156,7 +158,7 @@ def run_variant(v2, name, kw, hm, zz, args, fixed_seeds):
                 kk = dict(kw, **ckw)
                 if rate is not None:
                     kk["halo_growth_rate"] = rate
-                r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], s), **kk)
+                r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], s), **kk)
                 res["fixed_seed"][cname][str(s)] = dict(ratio=(r["bh_mass"][:, -1] / r["stars_mass"][:, -1]).tolist(),
                                                         G=(r["bh_mass"][:, -1] / s).tolist(), Mstar=r["stars_mass"][:, -1].tolist(),
                                                         nuc_star_fraction=(r["stars_nuc"][:, -1] / np.maximum(r["stars_mass"][:, -1], 1e-300)).tolist(),
@@ -188,7 +190,7 @@ def main():
     idx = args.mass_index
     M0 = MASSES[idx]
 
-    from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+    from ashvini.models import nuclear_reservoir
     from ashvini import cosmology as cosm
     t0 = time.time()
     if args.trees_from:
@@ -205,18 +207,17 @@ def main():
     VARIANTS[FINAL_VARIANT]["n_sub"] = args.final_n_sub
     results = {}
     for name in [v.strip() for v in args.variants.split(",")]:
-        results[name] = run_variant(v2, name, VARIANTS[name], hm, zz, args, fixed_seeds=not args.no_fixed_seeds)
+        results[name] = run_variant(name, VARIANTS[name], hm, zz, args, fixed_seeds=not args.no_fixed_seeds)
         mc = np.array(results[name]["Mcrit"], float)
         print(f"M0={M0:.3e} {name}: median M_seed,crit {np.nanmedian(mc):.4e}  bracket_fail={results[name]['bracket_fail']}"
               f"  baryon_resid={results[name]['baryon_residual_max']:.1e}  [{results[name]['seconds']:.0f}s]", flush=True)
 
     sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
     from foraois_paths import FORAOIS_ROOT
-    import ashvini.reservoir_stock as frozen_mod
     meta = dict(date=datetime.datetime.now().isoformat(timespec="seconds"), M0=M0, mass_index=idx, n_trees=int(hm.shape[0]),
                 n_steps=args.n_steps, dz=args.dz, m_res=args.m_res, tree_algorithm=args.tree_algorithm,
                 target_nupper=args.target_nupper, z_seed=25.0, z_anchor=5.0, f_bh=0.5,
-                frozen_module_sha256=sha(frozen_mod.__file__), v2_module_sha256=sha(hzbh_model.__file__), script_sha256=sha(__file__),
+                v2_module_sha256=sha(nuclear_reservoir.__file__), script_sha256=sha(__file__),
                 ashvini_git=git_state(HERE.parents[1]), foraois_git=git_state(FORAOIS_ROOT), variants={k: VARIANTS[k] for k in results},
                 configs=CONFIGS, fixed_seeds=FIXED_SEEDS, trees_file=None if args.trees_from else f"trees_M{idx:02d}.npz",
                 total_seconds=time.time() - t0)

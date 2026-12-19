@@ -4,7 +4,7 @@ driven above it, blended by the existing logistic switch in M_BH / M_sigma, with
 Power et al. (2011) ceiling. Installed by monkeypatching, so the package itself is unchanged.
 
     Mdot_wind = [ (1 - w) * L_mom + w * L_en ] * Mdot_BH,      w = agn_feedback.coupling_switch(M_BH, M_sigma)
-    L_mom = f_mom * eps/(1-eps) * c / sigma                    (as in the MVM, reservoir_stock.momentum_agn_wind_rate)
+    L_mom = f_mom * eps/(1-eps) * c / sigma                    (as in the MVM, processes.feedback.momentum_agn_wind_rate)
     L_en  = 2 eps_f c^2 / sigma^2                              (King 2003, black_holes_growth_slimdisk.king_agn_wind_rate)
 
 The shipped default, Mdot_wind = 0.5 Mdot_BH, is 2-4 orders of magnitude below both (docs/UV_SUPPRESSION_AUDIT.md
@@ -17,7 +17,8 @@ import numpy as np
 from ashvini import agn_feedback as agn, black_holes_growth as bg, black_holes_growth_slimdisk as sd
 from ashvini.run_params import PARAMS  # noqa: E402
 from ashvini.paper_reservoir_params import PAPER_PARAMS
-from ashvini.reservoir_stock import momentum_agn_wind_rate
+from ashvini.constants import Msun_g
+from ashvini.processes.feedback import momentum_agn_wind_rate
 
 
 def make_wind(epsilon_f=5e-4, f_mom=1.0, eps_rad=None, energy=True, momentum=True):
@@ -29,7 +30,7 @@ def make_wind(epsilon_f=5e-4, f_mom=1.0, eps_rad=None, energy=True, momentum=Tru
         rate = np.maximum(np.asarray(bh_growth_rate, dtype=float), 0.0)
         sigma = bg.velocity_dispersion(halo_mass, redshift)
         w = agn.coupling_switch(bh_mass, bg.m_sigma(sigma))
-        mom = momentum_agn_wind_rate(rate, halo_mass, redshift, eps_rad, f_mom) if momentum else 0.0
+        mom = momentum_agn_wind_rate(rate, halo_mass * Msun_g, redshift, eps_rad, f_mom) if momentum else 0.0
         en = sd.king_agn_wind_rate(rate, halo_mass, redshift, epsilon_f=epsilon_f) if energy else 0.0
         return (1.0 - w) * mom + w * en
 

@@ -28,6 +28,8 @@ import time
 from pathlib import Path
 
 import numpy as np
+from ashvini import cosmology as cosm
+from ashvini.models import nuclear_reservoir
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -59,11 +61,11 @@ RANGES = [
 ]
 
 
-def metrics(v2, Mh, tz, kw, n_iter):
+def metrics(Mh, tz, kw, n_iter):
     kw = dict(kw)
     f_bh = kw.pop("_f_bh", 0.5)
-    Mc, never, above = hzbh_seed.critical_seed(Mh, tz, f_bh=f_bh, n_iter=n_iter, **kw)
-    r = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], 1e3), **kw)
+    Mc, never, above = nuclear_reservoir.critical_seed(Mh, tz, f_bh=f_bh, n_iter=n_iter, **kw)
+    r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], 1e3), **kw)
     return Mc, r["bh_mass"][:, -1] / 1e3, int(never.sum() + above.sum())
 
 
@@ -85,7 +87,7 @@ def main():
     a = ap.parse_args()
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)
-    from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+    from ashvini.models import nuclear_reservoir
     from ashvini import cosmology as cosm
 
     d = np.load(a.trees_from)
@@ -96,7 +98,7 @@ def main():
     only = {s.strip() for s in a.only.split(",") if s.strip()}
     t0 = time.time()
 
-    Mc0, G0, fail0 = metrics(v2, Mh, tz, base, a.n_iter)
+    Mc0, G0, fail0 = metrics(Mh, tz, base, a.n_iter)
     rng = np.random.default_rng(12345)
     boot = []
     for _ in range(a.n_boot):                       # statistical error of the baseline: resample trees with replacement
@@ -119,7 +121,7 @@ def main():
                 continue
             kw = dict(base)
             kw.update(mod)
-            Mc, G, fail = metrics(v2, Mh, tz, kw, a.n_iter)
+            Mc, G, fail = metrics(Mh, tz, kw, a.n_iter)
             with np.errstate(all="ignore"):
                 row[side] = dict(setting={k: (v if not v is cosm.MENON_POWER_2024 else "paper") for k, v in mod.items()},
                                  Mcrit=med(Mc), G=med(G), bracket_fail=fail,

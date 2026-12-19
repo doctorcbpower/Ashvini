@@ -7,7 +7,7 @@ Sigma(r) = Sigma_0 exp(-r / R_d), holding the whole gas mass M_gas:  Sigma_0 = M
 Scale length (Mo, Mao & White 1998, without the corrections for the halo concentration and for the disc's pull on the
 halo):  R_d = (j_d / m_d) * lambda * R_vir / sqrt(2),  with lambda the halo spin parameter, R_vir the virial radius
 (a mean density 200 times critical) and j_d / m_d the disc's share of the halo's angular momentum divided by its share
-of the mass. For j_d / m_d = 1 this is the definition used by the reservoir model (reservoir_stock.py).
+of the mass. For j_d / m_d = 1 this is the definition used by the reservoir model (models/nuclear_reservoir.py).
 
 Star formation threshold: gas forms stars only where Sigma(r) is above a critical surface density Sigma_crit. For an
 exponential disc that is every radius inside R_crit = R_d ln(Sigma_0 / Sigma_crit), and that radius holds the fraction

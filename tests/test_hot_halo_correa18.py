@@ -1,10 +1,11 @@
 """Tests of the Correa et al. (2018) hot-halo suppression option (ashvini/hot_halo_correa18.py and run_reservoir_v2(hot_halo=...))."""
 import numpy as np
 import pytest
-from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 from ashvini.hot_halo_correa18 import (f_cold_waterval25, f_acc_hot, f_hot_gas, hot_gas_slope, cooling_radius_ratio, zeta_correa18)
-from ashvini.paper_reservoir import virial_radius_velocity
+from ashvini.constants import Msun_g
+from ashvini.processes.halo_structure import virial_radius_velocity
 
 C = cosm.MENON_POWER_2024
 
@@ -24,13 +25,13 @@ def test_slope_values_and_bounds():
 
 
 def test_no_heating_means_no_suppression_from_cooling():
-    R, V = virial_radius_velocity(np.array([1e12]), 2.0, C.omega_m, C.omega_lambda, C.H0_km_s_mpc)
+    R, V = virial_radius_velocity(np.array([1e12]) * Msun_g, 2.0, C)
     assert cooling_radius_ratio(1e12, 0.0, R, V)[0] == pytest.approx(1.0)
 
 
 def test_cooling_radius_decreases_with_heating_and_zeta_bounded():
     M = np.full(5, 3e12)
-    R, V = virial_radius_velocity(M, 3.0, C.omega_m, C.omega_lambda, C.H0_km_s_mpc)
+    R, V = virial_radius_velocity(M * Msun_g, 3.0, C)
     s = cooling_radius_ratio(M, np.array([1e9, 1e10, 1e11, 1e12, 1e13]), R, V)
     assert np.all(np.diff(s) <= 1e-12)
     zeta = zeta_correa18(M, np.array([1e9, 1e10, 1e11, 1e12, 1e13]), R, V, z=3.0)
@@ -46,25 +47,25 @@ def _tree(M0=1e12, n=401):
 
 def test_step_option_is_default_and_unchanged():
     z, m = _tree()
-    a = hzbh_model.run(m, z, 1e4, cosmology=C)
-    b = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="step")
+    a = nuclear_reservoir.run(m, z, 1e4, cosmology=C)
+    b = nuclear_reservoir.run(m, z, 1e4, cosmology=C, hot_halo="step")
     np.testing.assert_array_equal(a["stars_mass"], b["stars_mass"])
 
 
 def test_correa18_runs_and_conserves_budget():
     z, m = _tree()
-    o = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="correa18")
+    o = nuclear_reservoir.run(m, z, 1e4, cosmology=C, hot_halo="correa18")
     assert np.all(np.isfinite(o["stars_mass"])) and o["stars_mass"][0, -1] > 0
     assert np.all(o["budget_ratio"] <= 1.0 + 1e-9)
     # the suppression can only remove inflow relative to no hot-halo suppression at all
-    o_none = hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="step", M_hot=1e20)
+    o_none = nuclear_reservoir.run(m, z, 1e4, cosmology=C, hot_halo="step", M_hot=1e20)
     assert o["cum_in"][0] <= o_none["cum_in"][0] * (1 + 1e-9)
 
 
 def test_invalid_option_raises():
     z, m = _tree()
     with pytest.raises(ValueError):
-        hzbh_model.run(m, z, 1e4, cosmology=C, hot_halo="nonsense")
+        nuclear_reservoir.run(m, z, 1e4, cosmology=C, hot_halo="nonsense")
 
 
 def test_waterval25_cold_fraction():

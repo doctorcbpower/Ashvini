@@ -12,7 +12,7 @@ which the hot gas can cool. Here the bracket is used as the suppression factor o
 
     zeta_ch(M200, z) = f_acc,cold + f_acc,hot * r_cool / R200 ,
 
-in place of the redshift-independent step in ``paper_reservoir.cold_hot_mode_suppression``. The normalisation eps = 0.3,
+in place of the redshift-independent step in ``processes.accretion.cold_hot_mode_suppression``. The normalisation eps = 0.3,
 which stands for the intra-halo feedback of EAGLE, is not included: Ashvini removes gas with its own supernova and AGN winds.
 
 The cooling radius is found as in their eqs. (16)-(18) by equating the heating rate of the hot halo with its cooling rate:

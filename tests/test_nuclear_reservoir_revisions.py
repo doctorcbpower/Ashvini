@@ -1,14 +1,11 @@
 """
-Tests of paper_drivers.hzbh.model against the frozen ashvini.reservoir_stock.
+Tests of the revisions of ashvini.models.nuclear_reservoir: each switch is attributable on its own.
 
-The central test is the regression: with the three switches at their legacy values the revised integrator must reproduce
-the frozen one exactly, so that every difference seen with a switch on is attributable to that switch alone.
 """
 import numpy as np
 import pytest
 
-from ashvini import reservoir_stock as frozen
-from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 from ashvini.utils import time_at_z, z_at_time
 
@@ -44,22 +41,6 @@ def rate_from_grid(M, t):
     return np.gradient(M, t, axis=1)
 
 
-@pytest.mark.parametrize("builder,kw", [(smooth_history, dict()), (jumpy_history, dict())])
-def test_legacy_switches_reproduce_frozen(builder, kw):
-    z, t, M = builder(401, **kw)
-    rate = rate_from_grid(M, t)
-    for seed in (1e3, 1e6):
-        for params in (dict(), dict(sigma_lnj=1.5, R_nuc_pc=300.0)):
-            a = frozen.run_reservoir_stock(M, z, seed, halo_growth_rate=rate, **params)
-            b = hzbh_model.run(M, z, seed, halo_growth_rate=rate, **dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None), **params)
-            # the model works in CGS and the frozen one in Msun and Gyr, so they agree to round-off, not bit for bit
-            keys = ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "gas_unavailable", "mdot_in", "t_ff_nuc",
-                    "wind_taken_agn", "wind_taken_sn", "transfer_nuc")
-            atol = 1e-12 * max(np.max(np.abs(a[k])) for k in keys if np.isfinite(a[k]).all())
-            for key in keys:
-                assert np.allclose(a[key], b[key], rtol=1e-9, atol=atol, equal_nan=True), key
-
-
 def test_paper_cosmology_matches_astropy_and_inverts():
     from astropy.cosmology import FlatLambdaCDM
     cos = cosm.MENON_POWER_2024
@@ -89,7 +70,7 @@ def test_conservative_inflow_conserves_the_halo_budget_on_merger_like_histories(
     steps = np.cumsum(rng.uniform(0.0, 1.0, z_nodes.size) ** 6) * 2e8
     Mn = (base + steps)[None, :] + 2e5
     Mg = cosm.interpolate_tree_onto_grid(Mn, z_nodes, zg, cos)
-    out = hzbh_model.run(Mg, zg, 1e3, inflow="conservative", cosmology=cos)
+    out = nuclear_reservoir.run(Mg, zg, 1e3, inflow="conservative", cosmology=cos)
     gain = Mg[0, -1] - Mg[0, 0]
     # zeta_ch is 1 - s(M / 4e11, 4), within 1e-5 of unity for M < 1e9; the first step uses the start-of-step mass
     assert out["cum_in"][0] == pytest.approx(0.156 * gain, rel=1e-4)
@@ -102,15 +83,15 @@ def test_baryon_conservation_all_switch_combinations():
     rate = rate_from_grid(M, t)
     for dm in (False, True):
         for infl in ("rate", "conservative"):
-            o = hzbh_model.run(M, z, 1e4, halo_growth_rate=rate, dm_nuclear=dm, inflow=infl, cosmology=None)
+            o = nuclear_reservoir.run(M, z, 1e4, halo_growth_rate=rate, dm_nuclear=dm, inflow=infl, cosmology=None)
             assert np.max(np.abs(o["baryon_residual"])) < 1e-12
 
 
 def test_nuclear_dark_matter_shortens_the_nuclear_free_fall_time_and_raises_delivery():
     z, t, M = smooth_history(401)
     rate = rate_from_grid(M, t)
-    a = hzbh_model.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None)
-    b = hzbh_model.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=True, inflow="rate", cosmology=None)
+    a = nuclear_reservoir.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None)
+    b = nuclear_reservoir.run(M, z, 1e3, halo_growth_rate=rate, dm_nuclear=True, inflow="rate", cosmology=None)
     live = np.isfinite(a["t_ff_nuc"]) & (a["gas_nuc"] > 0)
     assert np.all(b["t_ff_nuc"][live] < a["t_ff_nuc"][live])
     assert b["transfer_nuc"].sum() > a["transfer_nuc"].sum()
@@ -122,18 +103,18 @@ def test_single_crossing_report_finds_one_crossing_on_a_smooth_history():
     t = cos.time_at_z(zg)
     M = (3e10 * np.exp(-0.7 * (zg - 5.0)))[None, :]
     M = np.where(M > 1e4, M, 0.0)
-    rep = hzbh_seed.single_crossing_report(M, zg, n_grid=17)
+    rep = nuclear_reservoir.single_crossing_report(M, zg, n_grid=17)
     assert rep["n_sign_changes"][0] == 1
 
 
 def test_substepping_is_identity_for_one_substep_and_conserves_baryons():
     z, t, M = jumpy_history(301)
-    a = hzbh_model.run(M, z, 1e4, n_sub=1)
-    b = hzbh_model.run(M, z, 1e4, n_sub=4)
+    a = nuclear_reservoir.run(M, z, 1e4, n_sub=1)
+    b = nuclear_reservoir.run(M, z, 1e4, n_sub=4)
     assert np.max(np.abs(b["baryon_residual"])) < 1e-12
     # same physics, so the answers agree to the first-order accuracy of the explicit step
     assert np.allclose(a["stars_mass"][:, -1], b["stars_mass"][:, -1], rtol=0.15)
-    c = hzbh_model.run(M, z, 1e4, n_sub=4)
+    c = nuclear_reservoir.run(M, z, 1e4, n_sub=4)
     assert np.array_equal(b["bh_mass"], c["bh_mass"])
 
 
@@ -146,7 +127,7 @@ def test_substepping_converges_towards_a_refined_grid():
     def final(n, n_sub):
         zg = cosm.uniform_time_grid(25.0, 5.0, n, cos)
         Mg = cosm.interpolate_tree_onto_grid(Mn, Mn_z, zg, cos)
-        o = hzbh_model.run(Mg, zg, 1e3, n_sub=n_sub)
+        o = nuclear_reservoir.run(Mg, zg, 1e3, n_sub=n_sub)
         return o["stars_nuc"][0, -1] / o["stars_mass"][0, -1], o["bh_mass"][0, -1]
     ref = final(801, 16)
     err1 = abs(final(201, 1)[0] - ref[0]) / ref[0]

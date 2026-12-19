@@ -115,11 +115,11 @@ def test_uv_suppression_is_finite_for_a_late_reionisation_redshift():
 def test_equilibrium_uv_form_is_the_mass_and_redshift_suppression_of_the_reservoir_model():
     import numpy as np
     from ashvini import reionization as reion
-    from ashvini.paper_reservoir import uv_suppression_mass_only
+    from ashvini.reionization import uv_suppression_equilibrium
     z = np.array([0.0, 3.0, 6.0, 9.0, 12.0, 6.0])
     m = np.array([1e9, 1e10, 1e11, 1e8, 1e9, 0.0])
     got = reion.uv_suppression_equilibrium(z, m)
-    assert np.allclose(got, uv_suppression_mass_only(z, m), rtol=1e-12)
+    assert np.allclose(got, uv_suppression_equilibrium(z, m), rtol=1e-12)
     assert got[4] == 1.0 and got[5] == 0.0                                  # above z = 10 and with no mass
     zz = np.full(50, 2.0); mm = np.logspace(8, 12, 50)
     assert np.all(np.diff(reion.uv_suppression_equilibrium(zz, mm)) >= 0)    # more massive haloes keep more of their accretion

@@ -1,5 +1,5 @@
 """
-Production ensemble for the Minimal Viable Model (ashvini.reservoir_stock), FROZEN fiducial:
+Production ensemble for the Minimal Viable Model (ashvini.models.nuclear_reservoir with its LEGACY switches), first-version fiducial:
 R_nuc = 100 pc, sigma_j = 0.5, eta_acc = 0.005, eps_sf = 0.015, momentum AGN wind f_mom = 1, f_BH = 0.5.
 801 uniform-time steps z=25 -> 5, 240 merger trees per halo mass (dz=0.05, M_res=1e4 Msun).
 
@@ -40,8 +40,9 @@ def worker(args):
     from foraois import cosmo_utils, ZhangHuiMergerTree
     from foraois.utils import io
     from ashvini import pymctrees_adapter
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-    from ashvini import reservoir_stock as mvm
+    from ashvini.cosmology import interpolate_tree_onto_grid
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+    from ashvini.models import nuclear_reservoir
     from ashvini.utils import time_at_z, z_at_time
 
     rp = io.get_params(FORAOIS_CONFIG)
@@ -54,8 +55,8 @@ def worker(args):
     tz = z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], N_STEPS))
     Mh = interpolate_tree_onto_grid(hm, zz, tz)
     rate = grumpy_halo_growth_rate(hm, zz, tz)
-    Mc, never, above, F = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True)
-    o = mvm.run_reservoir_stock(Mh, tz, Mc, halo_growth_rate=rate)
+    Mc, never, above, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True, **nuclear_reservoir.LEGACY)
+    o = nuclear_reservoir.run(Mh, tz, Mc, halo_growth_rate=rate, **nuclear_reservoir.LEGACY)
     cum_in = (o["mdot_in"][:, 1:] * np.diff(o["cosmic_time"])).sum(axis=1)
     med = np.nanmedian(Mc)
     rep = int(np.nanargmin(np.abs(Mc - med)))
@@ -77,7 +78,7 @@ def worker(args):
     for name, kw in CASES.items():
         res["fixed_seed"][name] = {}
         for s in FIXED_SEEDS:
-            r = mvm.run_reservoir_stock(Mh, tz, np.full(Mh.shape[0], s), halo_growth_rate=rate, **kw)
+            r = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], s), halo_growth_rate=rate, **kw, **nuclear_reservoir.LEGACY)
             res["fixed_seed"][name][str(s)] = dict(ratio=(r["bh_mass"][:, -1] / r["stars_mass"][:, -1]).tolist(),
                                                    G=(r["bh_mass"][:, -1] / s).tolist(), Mstar=r["stars_mass"][:, -1].tolist())
     print(f"M0={M0:.3e} done in {time.time()-t0:.0f}s: median M_seed,crit {med:.3e}", flush=True)
@@ -89,11 +90,11 @@ if __name__ == "__main__":
     with Pool(8) as pool:
         results = pool.map(worker, list(enumerate(MASSES)), chunksize=1)
     from ashvini.paper_reservoir_params import PAPER_PARAMS
-    import ashvini.reservoir_stock as _m
+    from ashvini.models import nuclear_reservoir as _m
     sha = hashlib.sha256(Path(_m.__file__).read_bytes()).hexdigest()
     meta = dict(
         date=datetime.datetime.now().isoformat(timespec="seconds"), n_trees=N_TREES, n_steps=N_STEPS, dz=DZ, M_res=M_RES,
-        z_seed=25.0, z_anchor=5.0, f_bh=0.5, module="ashvini/reservoir_stock.py", module_sha256=sha,
+        z_seed=25.0, z_anchor=5.0, f_bh=0.5, module="ashvini/models/nuclear_reservoir.py", module_sha256=sha,
         fiducial=dict(R_nuc_pc=PAPER_PARAMS.R_nuc_pc, sigma_lnj=PAPER_PARAMS.sigma_lnj, eta_acc=PAPER_PARAMS.eta_acc,
                       epsilon_sf=PAPER_PARAMS.epsilon_sf, f_mom=PAPER_PARAMS.f_mom, eta_sn_scale=PAPER_PARAMS.eta_sn_scale,
                       n_rd=PAPER_PARAMS.n_rd, c_nfw=PAPER_PARAMS.c_nfw, epsilon=PAPER_PARAMS.epsilon, f_b=PAPER_PARAMS.f_b,

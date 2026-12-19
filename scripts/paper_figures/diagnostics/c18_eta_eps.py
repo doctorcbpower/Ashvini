@@ -11,7 +11,7 @@ import sys, json, time
 from pathlib import Path
 from multiprocessing import Pool
 sys.path.insert(0, str(Path(__file__).parent))
-from c17_diagnostics import assert_frozen, generators, trees, grid
+from c17_diagnostics import generators, trees, grid
 from c18_test4_phase import phase, bin_stats, crossings
 import numpy as np
 
@@ -24,9 +24,9 @@ CELLS = {"nofb": dict(f_mom=0.0, eta_sn_scale=0.0), "fb": dict()}
 
 def worker(a):
     i, M0 = a
-    assert_frozen()
-    from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-    from ashvini import reservoir_stock as mvm
+    from ashvini.cosmology import interpolate_tree_onto_grid
+    from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+    from ashvini.models import nuclear_reservoir
     h, zh, _ = generators()
     hm, zz = trees(zh, h, M0, 100, 25.0, 9000 + i)
     tz = grid(25.0)
@@ -34,7 +34,7 @@ def worker(a):
     res = dict(M0=M0, rows=[])
 
     def run(seed, **kw):
-        return mvm.run_reservoir_stock(Mh, tz, np.full(Mh.shape[0], float(seed)), halo_growth_rate=rate, **kw)
+        return nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], float(seed)), halo_growth_rate=rate, **kw, **nuclear_reservoir.LEGACY)
 
     for cell, ckw in CELLS.items():
         for eta in ETAS:
@@ -68,7 +68,7 @@ def q(x): return np.nanpercentile(np.array(x, dtype=float), [16, 50, 84])
 
 
 if __name__ == "__main__":
-    assert_frozen(); t0 = time.time()
+    t0 = time.time()
     with Pool(2) as p:
         R = p.map(worker, list(enumerate(MASSES)), chunksize=1)
     json.dump(R, open(OUT, "w"))

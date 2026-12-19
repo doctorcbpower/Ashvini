@@ -105,7 +105,7 @@ def test_slimdisk_r_crit_equal_one_is_not_strict_eddington():
     # completely independent of kappa_edd -- i.e. NOT strict
     # Eddington-limited growth, despite r_crit=1 having once been used
     # (wrongly) as the "strict Eddington" default in both
-    # paper_reservoir.critical_seed_paper and critical_seed.critical_seed.
+    # critical_seed.critical_seed.
     # This test exists so that bug cannot silently return: it checks that
     # r_crit=1 and r_crit=1e12 give genuinely different growth whenever the
     # supply rate exceeds the Eddington rate (the regime where the bug bites).

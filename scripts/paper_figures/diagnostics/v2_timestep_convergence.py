@@ -27,7 +27,7 @@ ap.add_argument("--fixed-seed", type=float, default=1e3, help="also report the f
 ap.add_argument("--n-iter", type=int, default=30, help="bisection iterations (30 gives 1e-7 of the log bracket)")
 a = ap.parse_args()
 
-from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 
 d = np.load(a.trees)
@@ -42,9 +42,9 @@ for tok in a.steps.split(","):
     t0 = time.time()
     tz = cosm.uniform_time_grid(25.0, 5.0, n, cos)
     Mh = cosm.interpolate_tree_onto_grid(hm, zz, tz, cos)
-    Mc, never, above = hzbh_seed.critical_seed(Mh, tz, n_iter=a.n_iter, n_sub=nsub)
-    o = hzbh_model.run(Mh, tz, Mc, n_sub=nsub)
-    f = hzbh_model.run(Mh, tz, np.full(Mh.shape[0], a.fixed_seed), n_sub=nsub)
+    Mc, never, above = nuclear_reservoir.critical_seed(Mh, tz, n_iter=a.n_iter, n_sub=nsub)
+    o = nuclear_reservoir.run(Mh, tz, Mc, n_sub=nsub)
+    f = nuclear_reservoir.run(Mh, tz, np.full(Mh.shape[0], a.fixed_seed), n_sub=nsub)
     live = Mh[:, :-1] > 0
     wcap = ((o["wind_cap"][:, 1:] & live).sum(axis=1) / np.maximum(live.sum(axis=1), 1))
     rows.append((n, nsub, 1e3 * float(np.diff(cos.time_at_z(tz))[0]), np.nanmedian(Mc), Mc, np.median(o["stars_mass"][:, -1]),

@@ -104,12 +104,11 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 | `spin.py` | BH spin -> radiative efficiency (Novikov-Thorne ISCO relation), used by `black_holes_growth_slimdisk.py` |
 | `seed_mass_function.py` | Converts a critical-seed-mass boundary curve into predicted boosted-fractions for standard seed-formation channels |
 | `agn_feedback.py` | AGN-driven gas wind, proportional to BH accretion rate |
-| `reionization.py` | UV background suppression of gas accretion |
+| `reionization.py` | UV background suppression of gas accretion, bound to the Config (the equilibrium form is `processes/reionization.py`) |
 | `utils.py` | Merger-tree I/O, cosmic time/redshift interpolation |
+| `models/` | Complete models, each a short file that orders the processes of `processes/`. `nuclear_reservoir.py`: galaxy and nuclear gas reservoirs fed by angular-momentum selection, a growing black hole, and its critical seed mass |
+| `processes/` | The physical processes as pure functions of arrays, one module per process: `accretion`, `halo_growth`, `halo_structure`, `reionization`, `angular_momentum`, `free_fall`, `star_formation`, `black_holes`, `feedback`, `cooling`, `budget` |
 | `critical_seed.py` | General-purpose bisection for the black-hole seed mass at which strict Eddington-limited growth reaches a target overmassiveness (`M_BH(z_anchor) = f_bh*M_star(z_anchor)`), against `main.run_forest()`; vectorised across an ensemble of haloes/trees, one independent bisection per halo |
-| `reservoir_stock.py` | The Minimal Viable Model (MVM) of the galaxy and nuclear reservoirs: the model implementation behind the 2026 paper "Critical seed masses for massive black holes in the early Universe". **Kept unchanged**; see the section below and `docs/PRODUCTION_PROVENANCE.md` |
-| `reservoir_stock_premvm.py` | Exploratory model that preceded the MVM, kept unchanged; a reference only, not used for any result of the paper |
-| `paper_reservoir.py` | Halo-growth-rate (GRUMPY-style spline), UV and cold/hot suppression, virial-quantity and tree-interpolation helpers imported by `reservoir_stock.py`. Its own reservoir integrator (`run_reservoir_paper`, the earlier "Differential Growth" model) is **superseded** by `reservoir_stock.py` and is kept for the record |
 
 ## Reproducing figures
 
@@ -145,11 +144,11 @@ None of these six scripts are used by the paper directly (only
 `shmr_dm_model_comparison.py` is); they're the reproducibility trail for
 *why* that script's settings are what they are.
 
-## The MVM and the frozen production calculation
+## The nuclear reservoir model
 
-`ashvini/reservoir_stock.py` implements the paper's model (module docstring: halo supply, the angular-momentum criterion for delivering galaxy gas to a nuclear reservoir, coupled black-hole and star-formation sinks with stellar and AGN feedback, and the critical-seed diagnostic). Its equations are summarised in [`MODELS.md`](MODELS.md).
+`ashvini/models/nuclear_reservoir.py` implements the model of the paper "Critical seed masses for massive black holes in the early Universe": halo supply, the angular-momentum criterion for delivering galaxy gas to a nuclear reservoir, coupled black-hole and star-formation sinks with stellar and AGN feedback, and the critical-seed diagnostic. It is one loop over the functions of `ashvini/processes/`; read `run` from top to bottom. Its settings are the dictionary `PARAMETERS` in that file. `LEGACY` is the set of switches that gives the first version of the model (the one the paper's production calculation used); the defaults are the revised model. Its equations are summarised in [`MODELS.md`](MODELS.md).
 
-The production calculation (13 halo masses, 240 Zhang and Hui trees per mass, 801 time nodes, `dz = 0.05`, `M_res = 1e4 Msun`, `z = 25` to `5`) is **frozen**. Its output is `scripts/paper_figures/output/mvm_production_results.json`, produced with `reservoir_stock.py` (SHA-256 beginning `31c701dd`, first recorded in Ashvini commit `695b114`, which was made after the run) and a recorded, partly inferred state of `foraois`. [`docs/PRODUCTION_PROVENANCE.md`](docs/PRODUCTION_PROVENANCE.md) records what generated it (marking what is inferred and what is not established), what later changes do and do not affect, and what is not exactly reproducible (the numba tree sampler is not seed-reproducible, so a rerun gives a new ensemble; the JSON is the record). **A `foraois v0.1.2` numerical-validity correction (2026-09-22) has been applied to this run** -- the compiled tree delay_distribution's `sigma(M)` table clamp and `pk_kmax=100` both silently degraded `M_res` at the low end this production used. The full 13-mass ensemble has been regenerated with the fix; the original frozen file is preserved as `mvm_production_results_pre_v0.1.2_kmax_fix.json`. See `docs/PRODUCTION_PROVENANCE.md`'s section 9 for the corrected values (critical-seed medians shift by $+0.3$ to $+4.7\%$ across all thirteen masses; first-resolved-node quantities shift substantially -- the median first-resolved redshift is now $24.8$ at every mass).
+The paper's production run is in `scripts/paper_figures/output/mvm_production_results.json`.
 
 Two limitations to know about:
 

@@ -19,7 +19,8 @@ import shmr_mvm_vs_general as S  # noqa: E402
 import uv_suppression_audit as A  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402
 from ashvini import main, pymctrees_adapter as pa, reionization as R  # noqa: E402
-from ashvini.paper_reservoir import cold_hot_mode_suppression  # noqa: E402
+from ashvini.processes.accretion import cold_hot_mode_suppression
+  # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar  # noqa: E402
 
 N, DZ, PHI = 100, 0.005, 4.0

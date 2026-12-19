@@ -1,5 +1,5 @@
 """
-Tests of the paper driver's model (paper_drivers/hzbh/model.py): the baryons are conserved in every configuration, the
+Tests of the paper driver's model (ashvini/models/nuclear_reservoir.py): the baryons are conserved in every configuration, the
 parameter dictionary refuses what makes no sense, and the legacy switches still give the frozen model
 (tests/test_reservoir_stock_v2.py compares the two in detail).
 """
@@ -8,7 +8,7 @@ import pytest
 
 from ashvini import utils
 from ashvini.cosmology import MENON_POWER_2024, interpolate_tree_onto_grid, uniform_time_grid
-from paper_drivers.hzbh import model
+from ashvini.models import nuclear_reservoir as model
 
 FIXTURE = "tests/fixtures/merger_trees_fixture.h5"
 

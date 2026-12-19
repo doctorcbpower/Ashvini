@@ -44,12 +44,8 @@ from .config import resolve
 STRICT_EDDINGTON_R_CRIT = 1e12
 # r_crit=1.0 does NOT give strict Eddington-limited growth, despite an
 # earlier version of this module's own docstring claiming it does. Found
-# and fixed 2026-09-15 in the sibling paper_reservoir.py module (see
-# STRICT_EDDINGTON_CHI_CRIT there for the full derivation and a direct
-# empirical check against bh_growth_step_slimdisk); the same bug was
-# independently present here, unfixed until now, since critical_seed()
-# reimplements the identical bisection pattern against main.run_forest()
-# instead of paper_reservoir.run_reservoir_paper(). Summary: the
+# and fixed 2026-09-15 (a direct empirical check against bh_growth_step_slimdisk
+# confirmed it). Summary: the
 # closed-form growth update's three regimes have boundaries
 # M1=A_bh/(kappa_edd*r_crit) and M2=A_bh/kappa_edd=M1*r_crit; at r_crit=1,
 # M1=M2 exactly, so the genuine Eddington-limited (exponential,
@@ -114,9 +110,7 @@ def critical_seed(
     monotonicity -- true for any realistic epsilon_f (the coupling is a
     small perturbation on the gas budget, not a dominant term -- see
     MODELS.md's AGN feedback section). This module has not been
-    re-exercised against real data since the r_crit fix (unlike the
-    sibling paper_reservoir.critical_seed_paper, which was stress-tested
-    extensively) -- callers relying on it should re-verify their own
+    re-exercised against real data since the r_crit fix -- callers relying on it should re-verify their own
     results were computed after this fix, not before.
 
     Any additional **overrides (a_star, epsilon_f, eta_acc) are forwarded

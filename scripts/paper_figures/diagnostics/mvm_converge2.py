@@ -4,8 +4,9 @@ import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
 from ashvini import pymctrees_adapter
-from ashvini.paper_reservoir import interpolate_tree_onto_grid, grumpy_halo_growth_rate
-from ashvini import reservoir_stock as mvm
+from ashvini.cosmology import interpolate_tree_onto_grid
+from ashvini.processes.halo_growth import grumpy_halo_growth_rate
+from ashvini.models import nuclear_reservoir
 from ashvini.utils import time_at_z, z_at_time
 M0 = float(sys.argv[1]); i0 = int(sys.argv[2])
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
@@ -17,7 +18,7 @@ def trees(N, dz=0.05, mres=1e4, seed=11):
 def msc(hm, zz, n=401, fb=0.5):
     tz = grid(n)
     Mh = interpolate_tree_onto_grid(hm, zz, tz); rate = grumpy_halo_growth_rate(hm, zz, tz)
-    Ms, ne, ab, F = mvm.critical_seed_stock(Mh, tz, n_iter=40, halo_growth_rate=rate, f_bh=fb, return_F=True)
+    Ms, ne, ab, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, f_bh=fb, return_F=True, **nuclear_reservoir.LEGACY)
     return Ms, int(ne.sum() + ab.sum()), np.nanmax(np.abs(F))
 T0 = time.time()
 def log(tag, Ms, bad, Fmax, base=None):

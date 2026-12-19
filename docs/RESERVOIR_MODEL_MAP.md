@@ -1,6 +1,6 @@
 # Reading the reservoir model
 
-The physics is in `ashvini/processes/`, one module per process, as pure functions with the equation in the docstring. The order in which they are called, and which reservoir each reads from and writes to, is in one file for each paper: for the black hole growth paper, `paper_drivers/hzbh/model.py`. A new idea is a new driver, with new process functions where the physics is new.
+The physics is in `ashvini/processes/`, one module per process, as pure functions with the equation in the docstring. The order in which they are called, and which reservoir each reads from and writes to, is in one file for each paper: for the black hole growth paper, `ashvini/models/nuclear_reservoir.py`. A new idea is a new driver, with new process functions where the physics is new.
 
 ## One step, in order
 
@@ -44,7 +44,7 @@ Every switch and parameter is a key of the dictionary `PARAMETERS` in `model.py`
 
 ## What was checked
 
-`paper_drivers/hzbh/model.py` reproduced the previous implementation (the wrapper over the staged code, itself checked against the original single-block loop) exactly, for every key of the result, for 15 combinations of switches and two seed masses, before the previous code was removed. What stays in the tests: `tests/test_hzbh_model.py` (the baryon budget closes in 13 configurations, invalid settings are refused), `tests/test_reservoir_stock_v2.py` (the legacy switches reproduce the frozen model), `tests/test_processes.py` (the process functions equal the frozen ones and the CGS functions the older Msun, Gyr ones) and the smoke reference of the driver.
+`ashvini/models/nuclear_reservoir.py` reproduced the previous implementation (the wrapper over the staged code, itself checked against the original single-block loop) exactly, for every key of the result, for 15 combinations of switches and two seed masses, before the previous code was removed. What stays in the tests: `tests/test_hzbh_model.py` (the baryon budget closes in 13 configurations, invalid settings are refused), `tests/test_reservoir_stock_v2.py` (the legacy switches reproduce the frozen model), `tests/test_processes.py` (the process functions equal the frozen ones and the CGS functions the older Msun, Gyr ones) and the smoke reference of the driver.
 
 ## Not done yet
 

@@ -1,5 +1,5 @@
 """
-Validation figures for the revised reservoir model (paper_drivers.hzbh.model), one halo, no ensembles.
+Validation figures for the revised reservoir model (ashvini.models.nuclear_reservoir), one halo, no ensembles.
 
 Each figure tests one property that the model must have, against something that is known independently of the code:
 
@@ -32,8 +32,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 import paper_style as ps                                                     # noqa: E402
-from ashvini import utils, reservoir_stock as frozen
-from paper_drivers.hzbh import model as hzbh_model, critical_seed as hzbh_seed
+from ashvini import utils
+from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 from ashvini.processes.black_holes import strict_eddington_step   # noqa: E402
 from ashvini.paper_reservoir_params import PAPER_PARAMS                       # noqa: E402
@@ -61,7 +61,7 @@ def run(n_nodes, seed, n_sub=1, **kw):
     """Revised model (all three physics switches on) for halo 0 on a uniform-in-time grid of n_nodes nodes, z = 25 to 5."""
     z = cosm.uniform_time_grid(25.0, 5.0, n_nodes, COS)
     M = cosm.interpolate_tree_onto_grid(HM[0:1], ZT, z, COS)
-    return hzbh_model.run(M, z, seed, cosmology=COS, n_sub=n_sub, **kw)
+    return nuclear_reservoir.run(M, z, seed, cosmology=COS, n_sub=n_sub, **kw)
 
 
 def save(fig, stem):
@@ -78,8 +78,8 @@ plt.rcParams.update({"text.usetex": False})   # mathtext is enough for these lab
 # ---------------------------------------------------------------------------------------------------------------
 log("0. Regression: v2 with LEGACY switches against the frozen model (fixture halo 0, Planck18 grid, rate inflow)")
 for seed in (1e3, 1e6):
-    a = frozen.run_reservoir_stock(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1])
-    b = hzbh_model.run(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1], **dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None))
+    a = nuclear_reservoir.run(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1], **nuclear_reservoir.LEGACY)
+    b = nuclear_reservoir.run(HM[0:1], ZT, seed, halo_growth_rate=HR[0:1], **dict(dm_nuclear=False, inflow="rate", cosmology=None, seed_trigger="start", cooling_T_vir_K=None))
     worst = max(np.max(np.abs(a[k] - b[k])) for k in ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "mdot_in"))
     same = all(np.array_equal(a[k], b[k]) for k in ("bh_mass", "stars_nuc", "stars_gal", "gas_nuc", "gas_gal", "mdot_in"))
     log(f"   seed {seed:.0e}: arrays identical = {same}, largest absolute difference = {worst:.1e}")

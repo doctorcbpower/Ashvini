@@ -115,12 +115,13 @@ def apply_variant(variant):
     loading and the AGN wind are unchanged."""
     if variant == "tuned":
         from ashvini import reionization, main as ash_main
-        from ashvini.paper_reservoir import cold_hot_mode_suppression, uv_suppression_mass_only
+        from ashvini.processes.accretion import cold_hot_mode_suppression
+        from ashvini.reionization import uv_suppression_equilibrium
 
         def uv_with_hot_mode(z, m, mdot):
             m = np.asarray(m, dtype=float)
             zeta = TUNED_HOT_FLOOR + (1.0 - TUNED_HOT_FLOOR) * cold_hot_mode_suppression(m, M_hot=TUNED_M_HOT, phi=HOT_PHI)
-            return uv_suppression_mass_only(np.asarray(z, dtype=float), m) * zeta
+            return uv_suppression_equilibrium(np.asarray(z, dtype=float), m) * zeta
 
         reionization.uv_suppression = uv_with_hot_mode
         from ashvini.run_params import PARAMS

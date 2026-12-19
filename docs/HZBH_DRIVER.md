@@ -42,7 +42,7 @@ dirty-tree rule, manifest contents, output verification, failed runs, no reuse o
 
 ## What a model call goes through
 
-A specification names `paper_drivers.hzbh.model:run` and, for the critical seed, `paper_drivers.hzbh.critical_seed:critical_seed`.
+A specification names `ashvini.models.nuclear_reservoir:run` and, for the critical seed, `ashvini.models.nuclear_reservoir:critical_seed`.
 `model.py` is the whole model for this paper in one file: a plain dictionary `PARAMETERS` (every setting with its default and a
 comment), then `run`, whose step loop calls the functions of `ashvini/processes/` in the order accretion, capture, nuclear
 transfer, consumption and winds. Read it top to bottom; `docs/RESERVOIR_MODEL_MAP.md` lists which process function each line

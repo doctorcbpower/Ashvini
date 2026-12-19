@@ -14,11 +14,8 @@ from ashvini import constants as C
 from ashvini import cosmology
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# frozen: the production calculation of the paper (docs/PRODUCTION_PROVENANCE.md records its hash); never edited, so it is
-# checked against the shared values below instead of being scanned.
-FROZEN = {"ashvini/reservoir_stock.py", "ashvini/reservoir_stock_premvm.py"}
 SOURCES = sorted(p for d in ("ashvini", "paper_drivers") for p in (ROOT / d).rglob("*.py")
-                 if str(p.relative_to(ROOT)) not in FROZEN | {"ashvini/constants.py"})
+                 if str(p.relative_to(ROOT)) != "ashvini/constants.py")
 
 # value, as a literal would carry it, and the name to use instead
 KNOWN = {"G": C.G, "c": C.c, "m_p": C.m_p, "m_H": C.m_H, "sigma_thomson": C.sigma_thomson, "k_B": C.k_B, "Gyr_s": C.Gyr_s,
@@ -77,21 +74,7 @@ def test_the_neutral_mean_molecular_weight_is_defined_once():
 
 
 def test_the_merger_tree_cosmology_is_defined_once():
-    from ashvini import paper_reservoir
     from ashvini.paper_reservoir_params import PAPER_PARAMS
     m = cosmology.MENON_POWER_2024
     assert (PAPER_PARAMS.omega_m, PAPER_PARAMS.omega_lambda) == (m.omega_m, m.omega_lambda)
-    assert inspect.signature(paper_reservoir.low_spin_available_fraction).parameters["H0_km_s_mpc"].default == m.H0_km_s_mpc
 
-
-def test_the_frozen_production_modules_use_the_shared_values():
-    # reservoir_stock.py is not edited (its hash is recorded), so its copies of the shared values are pinned here instead
-    from ashvini import reservoir_stock, reservoir_stock_premvm
-    m = cosmology.MENON_POWER_2024
-    for mod in (reservoir_stock, reservoir_stock_premvm):
-        assert inspect.signature(mod.median_specific_angular_momentum).parameters["H0_km_s_mpc"].default == m.H0_km_s_mpc
-        assert (mod.OMEGA_M_FIDUCIAL, mod.OMEGA_LAMBDA_FIDUCIAL) == (m.omega_m, m.omega_lambda)
-        src = inspect.getsource(mod)
-        assert "67.8" in src and all(abs(float(x) - m.H0_km_s_mpc) == 0 for x in re.findall(r"\b(67\.8)\b", src))
-    assert "0.141 * Hubble_time" in inspect.getsource(reservoir_stock_premvm)      # the one copy of the free-fall factor left in frozen code
-    assert C.FREEFALL_IN_HUBBLE_TIMES == 0.141

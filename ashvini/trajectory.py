@@ -11,8 +11,13 @@ from . import halo, utils
 
 class HaloHistory:
     def __init__(self, halo_mass, redshift):
-        order = np.argsort(redshift)                    # ascending z for interpolation
-        self.z = np.asarray(redshift, dtype=float)[order]
+        z = np.asarray(redshift, dtype=float)
+        idx = np.arange(len(z))
+        if len(z) > 1 and z[0] > z[-1]:
+            idx = idx[::-1]                             # given forward in time: reverse first, so that two nodes at the same z (a merger: the
+                                                        # mass before it, then the mass after it) end up in ascending z as (after, before)
+        order = idx[np.argsort(z[idx], kind="stable")]  # ascending z for interpolation, ties kept in that order
+        self.z = z[order]
         self.M = np.asarray(halo_mass, dtype=float)[order]
         self.t_min = float(utils.time_at_z(self.z[-1]))
         self.t_max = float(utils.time_at_z(self.z[0]))

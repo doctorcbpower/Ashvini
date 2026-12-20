@@ -44,6 +44,7 @@ def params(gate, kw):
 out = {}
 for ci, key in enumerate(keys):
     z_obs, M0, seed = key.split("_"); z_obs, M0, seed = float(z_obs), float(M0), int(seed)
+    if f"M0_{key}" in H.files: M0 = float(H[f"M0_{key}"])      # the exact mass the history was dumped from (the key holds 4 digits)
     tree = build_tree(tab, M0, seed=seed, M_res=1e4, z0=z_obs); traj = HaloTrajectory(tree, 0, cosmo, ctime); rec = {}
     for ni, name in enumerate(names):
         gate, kw = ALL[name]; p = params(gate, kw)

@@ -19,6 +19,8 @@ export DATA_DIR="$STOCH/data/stellar_lifetimes" NUMBA_NUM_THREADS=1 OMP_NUM_THRE
 export NUMBA_CACHE_DIR="${TMPDIR:-/tmp}/numba_cache_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
 OUT="$ROOT/results"; cd "$ROOT"; mkdir -p logs
 echo "task ${SLURM_ARRAY_TASK_ID}: preset $P history $SEED eps $EPS n $N on $(hostname) at $(date)"
+echo "ROOT=$ROOT STOCH=$STOCH script=$0"
+[ -d "$STOCH/src/stochocc" ] || { echo "no Stochastic_Occupation checkout at $STOCH: set STOCHOCC_ROOT in this script or submit with sbatch --export=ALL,STOCHOCC_ROOT=..." >&2; exit 1; }
 if [ ! -s "$OUT/A_${P}_${SEED}.json" ]; then
   (cd "$ROOT/Ashvini" && python scripts/stochocc_parity/ashvini_side.py "$ROOT/histories.npz" "$P" "$EPS" "$OUT/A_${P}_${SEED}.json" --n "$N" --only "$SEED")
 fi

@@ -37,21 +37,32 @@ which a rerun through `driver/` reproduces bit for bit (96 of 96 cells).
   against fresh seeds that offset disappears. Errors on the paper's Delta should not treat the histories as independent.
 * **Node spacing does not matter** (0.05-2.7 Myr tested): the event integrator interpolates the history and takes its own substeps.
 
-## Other presets (eps_fb = 0.5, 16 histories; to be refilled)
+## Other presets (eps_fb = 0.5, 16 histories, 100 realisations per cell and code, own seeds for every cell, OzSTAR: `scripts/stochocc_parity/ozstar/`)
 
-A first pass on OzSTAR (`scripts/stochocc_parity/ozstar/`) is **withdrawn**. A bug in `ashvini_side.py` left every Ashvini cell on the same
-100 seeds (the per-cell offset was defined but not used), so the 16 histories and all presets shared one noise realisation, the artefact described
-above. The stochocc side used its own seed for every cell and is valid. The smooth controls are unaffected and agree as reported (1e-3 for the
-IMF, lifetime, coupling and wind presets).
+Mean over the histories of Delta(Ashvini) - Delta(stochocc), in percentage points, with its standard error, with and without history 4018 (the gate
+knife edge described above, an outlier in every row).
 
-What is established about reionisation without the faulty run: with seeds that differ between cells, four reionised cells (`scan_rei8`, 100
-realisations each) give Delta 40.7, 34.6, 8.9 and 41.0% in Ashvini against 42.0, 37.0, 9.2 and 36.1% stored for stochocc, and 300 realisations of
-each code on four cells agree to within the sampling error. Gas budgets (stars + gas + ejected) of the stochastic runs match their controls to 3e-4 in
-both codes. The 5-point gap reported earlier for `scan_rei8` was the shared seeds. Separately, Ashvini's supply rule is the original
-start-of-substep one (smooth controls agree with stochocc's original rule to 1e-3 and with its corrected rule `STOCHOCC_ACC=1` only to 0.90-0.998);
-the paper's final results use the corrected rule, so Ashvini needs it before it can reproduce them.
+| preset | smooth control A/S | median Delta stochocc | median Delta Ashvini | mean difference, all 16 | without 4018 |
+|---|---|---|---|---|---|
+| `main_Z014` (lifetimes at Z = 0.014) | 0.9967-1.0007 | 6.96% | 7.00% | +0.07 +- 0.23 | +0.17 +- 0.24 |
+| `scan_kroupa` | 0.9944-1.0008 | 7.30% | 7.95% | +0.15 +- 0.21 | +0.22 +- 0.22 |
+| `scan_chabrier` | 0.9943-1.0008 | 7.07% | 7.99% | +0.05 +- 0.21 | +0.14 +- 0.22 |
+| `scan_salp_nuK` (coupling x 1.5) | 0.9997-1.0007 | 9.94% | 10.36% | +0.01 +- 0.26 | +0.10 +- 0.28 |
+| `scan_wind0.5` (wind travel time) | 0.9998-1.0015 except 4018 (1.04) | 0.04% | 0.06% | -0.40 +- 0.08 | +0.04 +- 0.07 |
+| `scan_wind2.0` | 0.9982-1.0005 except 4018 (1.02) | 0.05% | 0.02% | -0.12 +- 0.03 | -0.01 +- 0.02 |
+| `scan_rei8` (reionisation at z = 8, gas suppressed) | 0.9995-1.0044 | 30.05% | 30.63% | -1.1 +- 1.1 | -0.9 +- 1.2 |
+| `scan_rei6` | 1.0000-1.0007 | 9.83% | 10.21% | +0.24 +- 0.59 | +0.41 +- 0.63 |
 
-The per-preset table will be refilled after the Ashvini side is rerun.
+Every preset agrees within the sampling error once 4018 is set aside. (In the wind rows the delay removes the offset in both codes, so the spread is tiny and
+a z-score is meaningless: the differences are 0.04 and -0.01 points.) The two cells that differ are 4018's: its Delta is 1-2 points low in most rows, 7 points
+low at wind 0.5 and 4.4 points low at `scan_rei8`.
+
+A first pass on this run was invalid: a bug in `ashvini_side.py` left every Ashvini cell on the same 100 seeds, and it showed as a 5-point gap in `scan_rei8`.
+It was fixed (commit c441873) and the Ashvini side rerun; the numbers above are from the rerun.
+
+One difference remains in the supply of gas, not visible in these numbers: Ashvini evaluates the reionisation suppression of the supply at the start of
+each substep (stochocc's original rule), so its smooth controls agree with stochocc's original rule to 1e-3 and with its corrected rule
+(`STOCHOCC_ACC=1`, the one the paper's final results use) only to 0.90-0.998.
 
 Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent), the H2 mass gate, metals, momentum closure, top-heavy IMF and the
 coupling variants of the panel runs.

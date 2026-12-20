@@ -9,7 +9,7 @@
 #SBATCH --time=00:40:00
 #SBATCH --output=logs/parity_%A_%a.out
 set -euo pipefail
-ROOT="${PARITY_ROOT:-/fred/oz009/cpower/ashvini_parity}"; STOCH="${STOCHOCC_ROOT:-/fred/oz009/cpower/Stochastic_Occupation}"
+ROOT="${PARITY_ROOT:-/fred/oz009/cpower/ashvini_parity}"; STOCH="${STOCHOCC_ROOT:-/home/cpower/MyCodes/Stochastic_Occupation}"
 PRESETS=(main_Z014 scan_kroupa scan_chabrier scan_salp_nuK scan_wind0.5 scan_wind2.0 scan_rei8 scan_rei6)
 SEEDS=(4000 4001 4002 4003 4005 4006 4007 4008 4009 4010 4011 4012 4014 4015 4017 4018)
 EPS="${EPS:-0.5}"; N="${N:-100}"

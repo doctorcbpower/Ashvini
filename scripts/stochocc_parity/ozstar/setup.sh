@@ -8,7 +8,7 @@
 #   PARITY_ROOT    where everything goes                                                                 default /fred/oz009/cpower/ashvini_parity
 set -euo pipefail
 TAR="${1:?usage: bash setup.sh ASHVINI_TARBALL HISTORIES_NPZ}"; NPZ="${2:?usage: bash setup.sh ASHVINI_TARBALL HISTORIES_NPZ}"
-ROOT="${PARITY_ROOT:-/fred/oz009/cpower/ashvini_parity}"; STOCH="${STOCHOCC_ROOT:-/fred/oz009/cpower/Stochastic_Occupation}"
+ROOT="${PARITY_ROOT:-/fred/oz009/cpower/ashvini_parity}"; STOCH="${STOCHOCC_ROOT:-/home/cpower/MyCodes/Stochastic_Occupation}"
 PY="${PYTHON:-python3}"
 
 fail() { echo "setup.sh: $*" >&2; exit 1; }

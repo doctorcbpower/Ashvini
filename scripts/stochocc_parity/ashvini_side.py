@@ -58,7 +58,7 @@ def main():
             kw = dict(config=c, gas_mass0=Mg0)
             cell_seed0 = a.seed0 + 1000 * (seed - 4000) + 100000 * int(round(eps * 100))   # every cell has its own seeds
             ctrl = run_events(M, np.zeros_like(M), z, sampler="smooth", sampler_kwargs={"K": 200, **smooth_kw}, **kw)["stars_mass"][0, -1]
-            st = np.array([run_events(M, np.zeros_like(M), z, sampler="stochastic", seed=a.seed0 + s, **kw)["stars_mass"][0, -1] for s in range(a.n)])
+            st = np.array([run_events(M, np.zeros_like(M), z, sampler="stochastic", seed=cell_seed0 + s, **kw)["stars_mass"][0, -1] for s in range(a.n)])
             out[f"{seed}_{eps}"] = dict(ctrl=float(ctrl), mean=float(st.mean()), std=float(st.std(ddof=1)), n=a.n)
             print(a.preset, seed, eps, f"Delta {100 * (st.mean() / ctrl - 1):.2f}%", flush=True)
             json.dump(out, open(a.out, "w"))

@@ -60,9 +60,12 @@ low at wind 0.5 and 4.4 points low at `scan_rei8`.
 A first pass on this run was invalid: a bug in `ashvini_side.py` left every Ashvini cell on the same 100 seeds, and it showed as a 5-point gap in `scan_rei8`.
 It was fixed (commit c441873) and the Ashvini side rerun; the numbers above are from the rerun.
 
-One difference remains in the supply of gas, not visible in these numbers: Ashvini evaluates the reionisation suppression of the supply at the start of
-each substep (stochocc's original rule), so its smooth controls agree with stochocc's original rule to 1e-3 and with its corrected rule
-(`STOCHOCC_ACC=1`, the one the paper's final results use) only to 0.90-0.998.
+Supply of gas under reionisation: Ashvini evaluates the suppression at the start of each substep, as stochocc's default rule does, and the stored
+paper results (P1) reproduce bit for bit with that rule (`STOCHOCC_ACC` unset). Both codes also have a partition-independent alternative that reads the supply
+from one cumulative table with the suppression at each interval's midpoint (Ashvini: `integrated_supply=True`, stochocc: `STOCHOCC_ACC=1`). Ashvini's
+table follows stochocc's to 1% in cumulative supply, but the two do not give the same smooth controls (0.95-0.99): stochocc's 40000-interval table
+starts before the threshold crossing and smears the merger step at the crossing across a coarse interval, so for history 4015 it supplies 17171 Msun
+where its own table integrates to 9711. The paper does not use this rule, so it is left off in Ashvini by default.
 
 Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent), the H2 mass gate, metals, momentum closure, top-heavy IMF and the
 coupling variants of the panel runs.

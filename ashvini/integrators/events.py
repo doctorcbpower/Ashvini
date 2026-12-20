@@ -58,17 +58,20 @@ _GL_X, _GL_W = np.polynomial.legendre.leggauss(16)
 MYR_GYR = 1.0e-3
 
 
+_SUPPLY_TABLES = {}        # cumulative supply tables by history, see EventIntegrator._cumulative_supply
 _Reservoirs = Reservoirs        # the name the tests and older code use
 
 
 class EventIntegrator:
     def __init__(self, config=None, sampler="smooth", seed=None, sampler_kwargs=None,
-                 sf_dt_max_myr=1.0, step_cap_factor=0.1, growth_model=None, **slimdisk_overrides):
+                 sf_dt_max_myr=1.0, step_cap_factor=0.1, growth_model=None, integrated_supply=False,
+                 supply_table_intervals=40000, **slimdisk_overrides):
         self.config = config
         self.cfg = cfg = resolve(config)
         self.sampler_kind, self.seed = sampler, seed
         self.sampler_kwargs = sampler_kwargs or {}
         self.sf_dt_max = sf_dt_max_myr * MYR_GYR
+        self.integrated_supply, self.supply_table_intervals = integrated_supply, supply_table_intervals   # integrated_supply=False: the suppression at each substep's start
         self.step_cap_factor = step_cap_factor
         self.star_formation = make_star_formation(cfg)
         if cfg.sn.wind_model == "stellar_mass":
@@ -142,11 +145,36 @@ class EventIntegrator:
                 supply -= removed
         return supply
 
+    def _cumulative_supply(self, history):
+        """Gas supplied to the halo up to each time of a fine grid, with the reionisation suppression taken at the middle of each interval.
+
+        The halo mass is a step function at mergers, so the suppression factor of a substep evaluated at its start does not give a supply that
+        is the same for every partition of the interval: it depends on where the substep edges fall. Reading every substep from one table
+        built once per history removes that dependence (the supply received then agrees between the smooth and stochastic runs to rounding).
+        """
+        rei = self.cfg.reion
+        key = (self.f_b, rei.z_reion, rei.gamma, rei.omega, self.supply_table_intervals, history.z.tobytes(), history.M.tobytes())
+        cache = _SUPPLY_TABLES.get(key)             # one table serves every realisation of the same history
+        if cache is None:
+            t = np.linspace(history.t_min, history.t_max, self.supply_table_intervals + 1)
+            M = np.array([history.mass_at_t(x) for x in t])
+            tm = 0.5 * (t[1:] + t[:-1])
+            f_ret = np.array([float(uv_shape(mu_c(history.z_at_t(x), history.mass_at_t(x), rei.z_reion, rei.gamma), rei.omega)) if history.mass_at_t(x) > 0 else 1.0
+                              for x in tm])
+            cache = (key, t, np.concatenate(([0.0], np.cumsum(self.f_b * f_ret * np.maximum(np.diff(M), 0.0)))))
+            if len(_SUPPLY_TABLES) >= 8:
+                _SUPPLY_TABLES.pop(next(iter(_SUPPLY_TABLES)))
+            _SUPPLY_TABLES[key] = cache
+        return cache
+
     def supply(self, history, t_a, t_b):
         """Gas mass entering the reservoir during [t_a, t_b]."""
+        cfg = self.cfg
+        if cfg.reion.UVB_enabled and self.integrated_supply:
+            _, t, cum = self._cumulative_supply(history)
+            return float(np.interp(t_b, t, cum) - np.interp(t_a, t, cum))
         M_a, M_b = history.mass_at_t(t_a), history.mass_at_t(t_b)
         f_ret = 1.0
-        cfg = self.cfg
         if cfg.reion.UVB_enabled and M_a > 0:
             f_ret = float(uv_shape(mu_c(history.z_at_t(t_a), M_a, cfg.reion.z_reion, cfg.reion.gamma), cfg.reion.omega))
         return self.f_b * f_ret * max(M_b - M_a, 0.0)

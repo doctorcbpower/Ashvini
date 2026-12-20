@@ -37,6 +37,32 @@ which a rerun through `driver/` reproduces bit for bit (96 of 96 cells).
   against fresh seeds that offset disappears. Errors on the paper's Delta should not treat the histories as independent.
 * **Node spacing does not matter** (0.05-2.7 Myr tested): the event integrator interpolates the history and takes its own substeps.
 
+## Other presets (eps_fb = 0.5, 16 histories, 100 fresh seeds per cell and code, run on OzSTAR with `scripts/stochocc_parity/ozstar/`)
+
+| preset | smooth control A/S | median Delta stochocc | median Delta Ashvini | verdict |
+|---|---|---|---|---|
+| `main_Z014` (lifetimes at Z = 0.014) | 0.9967-1.0007 | 6.96% | 7.00% | agree |
+| `scan_kroupa` | 0.9944-1.0008 | 7.30% | 7.26% | agree |
+| `scan_chabrier` | 0.9943-1.0008 | 7.07% | 7.15% | agree |
+| `scan_salp_nuK` (coupling x 1.5) | 0.9997-1.0007 | 9.94% | 9.98% | agree |
+| `scan_wind0.5`, `scan_wind2.0` (wind travel time) | 0.998-1.0015 except 4018 | 0.04%, 0.05% | 0.00%, 0.02% | agree (the delay removes the offset in both) |
+| `scan_rei8` (reionisation at z = 8, gas suppressed) | 0.9995-1.0044 | 30.05% | 22.93% | **differ**, -5.4 +- 1.1 points |
+| `scan_rei6` | 1.0000-1.0007 | 9.83% | 8.64% | differ, -1.9 +- 0.6 points |
+
+For the first six rows the mean difference in Delta is -0.2 to -0.5 points (standard error 0.2); history 4018 is the largest outlier in every row
+(its gate is the knife edge described above). In the wind rows 4018 has a control ratio of 1.04 and 1.02.
+
+**Reionisation.** The differences are largest in the histories with the fewest stars (hundreds of solar masses; Delta 35-50%).
+Stochocc's original rule evaluates the suppression of the supply at the start of each substep; its corrected rule (`STOCHOCC_ACC=1`, audit
+2026-11-04) integrates it over the interval, and the paper's final results use the corrected rule. Ashvini's event integrator uses the start-of-substep
+rule (`integrators/events.py`, EventSupply), so its smooth controls agree with stochocc's *original* rule to 1e-3 and with the corrected rule only
+to 0.90-0.998. Rerunning stochocc with the corrected rule leaves its Delta at 29.3% (rei8) and 9.6% (rei6), so the 6-7 point gap in Delta is
+not explained by the supply rule. Not resolved. Two things follow: Ashvini needs the corrected supply rule before it can reproduce the paper's
+reionisation results, and the Delta of the reionised cases should not be taken from either code until the gap is understood.
+
+Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent), the H2 mass gate, metals, momentum closure, top-heavy IMF and the
+coupling variants of the panel runs.
+
 ## Not covered
 
 Other presets (reionisation, the H2 gate, metals, momentum closure, top-heavy IMF, coupling variants) were not compared. The cosmology

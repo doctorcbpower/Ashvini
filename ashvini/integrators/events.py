@@ -48,7 +48,7 @@ from ..components.chemistry import MetalsAndDust
 from ..components.ode import exact_substep  # noqa: F401  (re-exported: tests and older code import it from here)
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
-from ..imf import nu_SN
+from ..imf import sn_per_msun
 from ..samplers import make_sampler
 from ..star_formation import time_freefall
 from ..state import State
@@ -77,7 +77,7 @@ class EventIntegrator:
         if cfg.sn.wind_model == "stellar_mass":
             raise ValueError("supernova.wind_model 'stellar_mass' is implemented for the grid integrator only.")
         self.wind_model = make_wind_model(cfg)
-        self.nu_SN = nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)
+        self.nu_SN = sn_per_msun(cfg.sn)
         self.f_b = utils.Omega_b / utils.Omega_m
         self.Z_IGM = cfg.metals.Z_IGM_Zsun * _z_sun()
         self.yield_Z_per_sn = cfg.metals.Z_yield / self.nu_SN       # Msun of metals per whole supernova

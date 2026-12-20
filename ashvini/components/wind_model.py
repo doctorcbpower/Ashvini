@@ -22,13 +22,13 @@ import numpy as np
 from .. import halo
 from .. import supernovae_feedback as sn
 from ..constants import Msun_g
-from ..imf import nu_SN
+from ..imf import sn_per_msun
 
 
 class AshviniLoading:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.nu_SN = nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)
+        self.nu_SN = sn_per_msun(cfg.sn)
 
     def per_supernova(self, redshift, halo_mass, stellar_metallicity):
         """Msun removed by one supernova, for the event integrator: the mass loading divided by nu_SN."""
@@ -55,7 +55,7 @@ class StellarMassLoading:
 class _SupernovaWind:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.nu_SN = nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)
+        self.nu_SN = sn_per_msun(cfg.sn)
 
     def mass_per_supernova(self, redshift, halo_mass):
         """Msun removed by one supernova (before the limit at the gas present); 0 for an empty halo."""

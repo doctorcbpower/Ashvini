@@ -49,8 +49,9 @@ class Yields(Process):
 
     def __call__(self, f):
         if f.eject is None:
-            f.res.gas_metals += f.weight * self.integ.yield_Z_per_sn
-            f.res.dust += f.weight * self.integ.yield_dust_per_sn
+            kept = 1.0 - self.integ.cfg.metals.direct_loss_fraction
+            f.res.gas_metals += kept * f.weight * self.integ.yield_Z_per_sn
+            f.res.dust += kept * f.weight * self.integ.yield_dust_per_sn
 
 
 class DustDestruction(Process):

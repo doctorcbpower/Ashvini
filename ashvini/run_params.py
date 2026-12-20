@@ -99,6 +99,9 @@ class SupernovaParams:
     p_SN_msun_kms: float = 3.0e5   # momentum per supernova, Msun km/s
     eps_fb: float = 0.1            # fraction of the supernova energy that unbinds gas
     E_SN_erg: float = 1.0e51
+    # Fewer, larger explosions: the number of supernovae per Msun of stars is the IMF's divided by this (1 = the IMF's number). The energy
+    # and the momentum of one explosion are E_SN_erg and p_SN_msun_kms; raise E_SN_erg by the same factor to keep the energy per Msun.
+    event_size_factor: float = 1.0
 
 
 @dataclass
@@ -117,6 +120,8 @@ class ReionizationParams:
 class MetalsParams:
     Z_IGM_Zsun: float  # metallicity of inflowing gas, in units of Z_sun (constants.Z_SUN, a mass fraction)
     Z_yield: float     # mass of metals returned per unit mass of stars formed (mass ratio, not Z_sun)
+    # Event integrator: the fraction of an explosion's fresh metals and dust that leaves with its wind before mixing into the gas (0 = all mixes in).
+    direct_loss_fraction: float = 0.0
 
 
 @dataclass

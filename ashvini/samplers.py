@@ -36,7 +36,7 @@ _EMPTY = Explosions(np.empty(0), np.empty(0), np.empty(0))
 class StochasticSampler:
     def __init__(self, cfg, rng):
         sn = cfg.sn
-        self.nu_SN = imf.nu_SN(sn.imf, sn.m_sn_min, sn.m_sn_max)
+        self.nu_SN = imf.sn_per_msun(sn)
         self.m_min, self.m_max, self.slope = sn.m_sn_min, sn.m_sn_max, imf.progenitor_slope(sn.imf)
         self.lifetime_Z = sn.lifetime_Z
         self.rng = rng
@@ -54,7 +54,7 @@ class StochasticSampler:
 class SmoothSampler:
     def __init__(self, cfg, K=100, dt_emit_myr=1.0):
         sn = cfg.sn
-        self.nu_SN = imf.nu_SN(sn.imf, sn.m_sn_min, sn.m_sn_max)
+        self.nu_SN = imf.sn_per_msun(sn)
         self.K = K
         self.dt_emit = dt_emit_myr * MYR_GYR
         masses = imf.quantile_progenitor_masses(K, sn.m_sn_min, sn.m_sn_max, imf.progenitor_slope(sn.imf))

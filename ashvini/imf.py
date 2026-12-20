@@ -34,6 +34,11 @@ def _chabrier(m):
 IMF_DNDM = {"salpeter": _salpeter, "kroupa": _kroupa, "chabrier": _chabrier}
 
 
+def sn_per_msun(sn):
+    """Supernovae per Msun of stars formed for the configuration's supernova section: the IMF's number divided by sn.event_size_factor."""
+    return nu_SN(sn.imf, sn.m_sn_min, sn.m_sn_max) / sn.event_size_factor
+
+
 def nu_SN(imf="salpeter", m_sn_min=8.0, m_sn_max=40.0):
     """Supernova progenitors per Msun of stars formed (1/Msun)."""
     if imf not in IMF_DNDM:

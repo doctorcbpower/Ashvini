@@ -14,7 +14,7 @@ change is measured on identical trees, and the revised model is the last one:
     F_full_nsub           E with the consumption and feedback part of each step split into 8 sub-steps (the revised model;
                           removes the first-order step dependence of the nuclear stellar fraction, the light-seed growth
                           factor and the fraction of steps in which outflows are gas-limited, see
-                          scripts/paper_figures/diagnostics/v2_timestep_convergence.py)
+                          papers/hzbh/scripts/diagnostics/v2_timestep_convergence.py)
 
 For every variant: the critical seed per tree (f_BH = 0.5, bisection as in the frozen script), and at that seed the final
 M_star, M_BH, growth factor, baryon-budget ratio, baryon-conservation residual and the fractions of steps limited by
@@ -27,7 +27,7 @@ The trees themselves are written to trees_M<idx>.npz because the numba sampler i
 sampler, is the record, and any later analysis can be repeated on the same trees.
 
 Usage (from the repository root, FORAOIS_ROOT set; see docs/PRODUCTION_PROVENANCE.md and hpc/submit_mvm_v2.sbatch):
-    python scripts/paper_figures/gen_mvm_v2_production.py --mass-index 0 --outdir /fred/oz009/cpower/Ashvini/mvm_v2
+    python papers/hzbh/scripts/gen_mvm_v2_production.py --mass-index 0 --outdir /fred/oz009/cpower/Ashvini/mvm_v2
     options: --n-trees 240 --n-steps 801 --dz 0.05 --m-res 1e4 --crossing-grid 33 --no-fixed-seeds --trees-from FILE.npz
 """
 from ashvini.paths import output_dir
@@ -218,7 +218,7 @@ def main():
                 n_steps=args.n_steps, dz=args.dz, m_res=args.m_res, tree_algorithm=args.tree_algorithm,
                 target_nupper=args.target_nupper, z_seed=25.0, z_anchor=5.0, f_bh=0.5,
                 v2_module_sha256=sha(nuclear_reservoir.__file__), script_sha256=sha(__file__),
-                ashvini_git=git_state(HERE.parents[1]), foraois_git=git_state(FORAOIS_ROOT), variants={k: VARIANTS[k] for k in results},
+                ashvini_git=git_state(HERE.parents[2]), foraois_git=git_state(FORAOIS_ROOT), variants={k: VARIANTS[k] for k in results},
                 configs=CONFIGS, fixed_seeds=FIXED_SEEDS, trees_file=None if args.trees_from else f"trees_M{idx:02d}.npz",
                 total_seconds=time.time() - t0)
     with open(out / f"mvm_v2_M{idx:02d}.json", "w") as f:

@@ -53,7 +53,7 @@ git pull                                   # on the cluster, after pushing from 
 export FORAOIS_ROOT=/path/to/foraois       # v0.1.2 or later
 mkdir -p /fred/oz009/cpower/Ashvini/logs /fred/oz009/cpower/Ashvini/mvm_v2
 sbatch --array=0-12 hpc/submit_mvm_v2.sbatch
-python scripts/paper_figures/merge_mvm_v2_production.py /fred/oz009/cpower/Ashvini/mvm_v2
+python papers/hzbh/scripts/merge_mvm_v2_production.py /fred/oz009/cpower/Ashvini/mvm_v2
 ```
 One task per halo mass (13); each runs the tests first, then samples 240 Zhang and Hui trees (stored in `trees_M<idx>.npz`;
 the numba sampler is not seed-reproducible, so these files are the record), and runs six variants on them: A frozen

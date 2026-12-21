@@ -29,7 +29,7 @@ hzbh and stochocc follow this layout; a new paper copies it. Models and physics 
 
 | item in the paper | command | reads | writes |
 |---|---|---|---|
-| Fig. 1 | `python scripts/paper_figures/plot_fig1_critical_boundary.py` | `paper_figures/fig1_critical_boundary_results.json` | `paper_figures/fig1_critical_boundary.pdf` |
+| Fig. 1 | `python papers/hzbh/scripts/plot_fig1_critical_boundary.py` | `paper_figures/fig1_critical_boundary_results.json` | `paper_figures/fig1_critical_boundary.pdf` |
 
 Requirements:
 - A paper's numbers come from a run made on a **clean, committed tree**. `paper_drivers/manifest.py` records the commits, source, and output hashes of a run, and refuses to run in production mode from a dirty tree.

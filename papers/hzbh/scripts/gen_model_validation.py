@@ -16,7 +16,7 @@ The halo is halo 0 of the 1e10 Msun bin of tests/fixtures/merger_trees_fixture.h
 interpolated linearly in cosmic time onto a uniform time grid. A regression check against the frozen model is also run and
 written to model_validation_summary.txt. Nothing in the model is modified; the script only calls it.
 
-Run from the repository root:  python scripts/paper_figures/gen_model_validation.py
+Run from the repository root:  python papers/hzbh/scripts/gen_model_validation.py
 """
 from ashvini.paths import output_dir
 import sys
@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 import paper_style as ps                                                     # noqa: E402

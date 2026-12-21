@@ -27,5 +27,5 @@ TREES="${MVM_V2_TREES_DIR:?set MVM_V2_TREES_DIR to the directory holding trees_M
 OUT="${MVM_V2_OUT:-${MYSCRATCH:-/scratch/pawsey1164/$USER}/Ashvini/ledger}"
 mkdir -p "$OUT"
 echo "mass index $IDX, trees $TREES, output $OUT"
-python scripts/paper_figures/gen_mvm_v2_ledger.py --mass-index "$IDX" --trees-from "$TREES" --outdir "$OUT" \
+python papers/hzbh/scripts/gen_mvm_v2_ledger.py --mass-index "$IDX" --trees-from "$TREES" --outdir "$OUT" \
     --n-trees 40 --n-sub 4 --n-iter 30 ${MVM_V2_ARGS:-}

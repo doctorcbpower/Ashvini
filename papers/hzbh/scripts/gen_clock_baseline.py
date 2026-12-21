@@ -122,7 +122,7 @@ def run_checks(log):
         log("Check against astropy skipped (astropy not installed)")
 
     try:                                    # the reservoir model's own clock, if the package is importable
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
         from ashvini.cosmology import MENON_POWER_2024
         pc = MENON_POWER_2024
         rel = np.max(np.abs(pc.time_at_z(Z_OBS) / time_at_z(Z_OBS) - 1.0))

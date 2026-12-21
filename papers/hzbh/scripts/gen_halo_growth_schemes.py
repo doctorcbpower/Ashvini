@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent.parent))
+sys.path.insert(0, str(HERE.parents[2]))
 import gen_correa_comparison as C                       # noqa: E402
 import gen_eps_main_progenitor_benchmark as E           # noqa: E402
 import gen_bera_mar_benchmark as B                      # noqa: E402

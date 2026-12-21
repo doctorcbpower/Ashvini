@@ -1,4 +1,4 @@
-# Superseded and exploratory material in `scripts/paper_figures/`
+# Superseded and exploratory material in `papers/hzbh/scripts/`
 
 Written 2026-09-21. The current paper uses the Minimal Viable Model (`ashvini/models/nuclear_reservoir.py`) and the frozen production ensemble (`output/mvm_production_results.json`); see `docs/PRODUCTION_PROVENANCE.md`. Everything listed here belongs to the earlier "Differential Growth" model (`ashvini/paper_reservoir.py`, `run_reservoir_paper`, `critical_seed_paper`) or was exploratory, and is **not used for any result, number or figure of the current paper**. Nothing has been moved or deleted, so existing paths and git history are unchanged; this file is the marker. Whether a file uses the old model was checked from its imports.
 

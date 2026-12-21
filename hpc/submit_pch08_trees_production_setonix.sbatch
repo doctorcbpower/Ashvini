@@ -23,4 +23,4 @@ IDX=${SLURM_ARRAY_TASK_ID:?run with --array=0-12}
 RATIO="${RATIO:?set RATIO, e.g. 3e9}"
 OUT="${OUT:-${MYSCRATCH:-/scratch/pawsey1164/$USER}/Ashvini/trees}"
 mkdir -p "$OUT" logs
-python scripts/paper_figures/gen_pch08_trees_converged.py --mass-index "$IDX" --ratio "$RATIO" --n-trees "${N_TREES:-240}" --outdir "$OUT"
+python papers/hzbh/scripts/gen_pch08_trees_converged.py --mass-index "$IDX" --ratio "$RATIO" --n-trees "${N_TREES:-240}" --outdir "$OUT"

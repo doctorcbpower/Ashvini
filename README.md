@@ -148,20 +148,20 @@ None of these six scripts are used by the paper directly (only
 
 `ashvini/models/nuclear_reservoir.py` implements the model of the paper "Critical seed masses for massive black holes in the early Universe": halo supply, the angular-momentum criterion for delivering galaxy gas to a nuclear reservoir, coupled black-hole and star-formation sinks with stellar and AGN feedback, and the critical-seed diagnostic. It is one loop over the functions of `ashvini/processes/`; read `run` from top to bottom. Its settings are the dictionary `PARAMETERS` in that file. `LEGACY` is the set of switches that gives the first version of the model (the one the paper's production calculation used); the defaults are the revised model. Its equations are summarised in [`MODELS.md`](MODELS.md).
 
-The paper's production run is in `scripts/paper_figures/output/mvm_production_results.json`.
+The paper's production run is in `papers/hzbh/scripts/output/mvm_production_results.json`.
 
 Two limitations to know about:
 
 * **Timestep compliance of the production trees.** The Zhang and Hui builder registers at most one split per step, and `dz = 0.05` at `M_res = 1e4 Msun` is far outside the practical single-split criterion (expected splits per step of about 0.1 or less; `foraois` `docs/PCH08_HIGH_Z_DIAGNOSTIC.md`). The trees are therefore not timestep-converged, and the effect on the black-hole calculation has not been quantified. The manuscript states this.
-* **Path dependency.** The scripts under `scripts/paper_figures/` (production generator and diagnostics) need the environment variable `FORAOIS_ROOT`, the directory of a `foraois` checkout containing `src/` and `config/`.
+* **Path dependency.** The scripts under `papers/hzbh/scripts/` (production generator and diagnostics) need the environment variable `FORAOIS_ROOT`, the directory of a `foraois` checkout containing `src/` and `config/`.
 
-What is what under `scripts/paper_figures/`:
+What is what under `papers/hzbh/scripts/`:
 
 | Kind | Where |
 |---|---|
 | Production output and the figures derived from it | `output/mvm_production_results.json`, `plot_mvm_fig1_boundary.py`, `plot_mvm_fig2_inverse.py`, `plot_mvm_fig3_hostbaryons.py`, `mvm_crib_numbers.py` |
 | Diagnostics and stress tests behind the manuscript (own tree ensembles; the logs are the record) | `diagnostics/` (see its `README.md`), `diagnostics/logs/`; `plot_c18_*.py` |
-| Superseded exploratory and earlier-manuscript material | listed in `scripts/paper_figures/SUPERSEDED.md`; kept for the record, not used for any result of the current paper |
+| Superseded exploratory and earlier-manuscript material | listed in `papers/hzbh/scripts/SUPERSEDED.md`; kept for the record, not used for any result of the current paper |
 
 Numbers, claims and their sources are organised in `docs/mvm_numerical_crib_sheet.md` and `docs/mvm_claim_map.md`. Run the tests with `python -m pytest tests`.
 

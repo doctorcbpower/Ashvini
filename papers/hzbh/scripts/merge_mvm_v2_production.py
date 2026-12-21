@@ -1,7 +1,7 @@
 """
 Merge the per-mass outputs of gen_mvm_v2_production.py into one JSON and print the table of variant effects.
 
-Usage: python scripts/paper_figures/merge_mvm_v2_production.py [DIR]     (DIR defaults to output/mvm_v2)
+Usage: python papers/hzbh/scripts/merge_mvm_v2_production.py [DIR]     (DIR defaults to output/mvm_v2)
 Writes DIR/mvm_v2_production_results.json (same 'results' layout as a list over masses) and prints, per mass, the median
 critical seed of each variant and its ratio to variant A (the frozen model) on the same trees, with the paired scatter.
 """

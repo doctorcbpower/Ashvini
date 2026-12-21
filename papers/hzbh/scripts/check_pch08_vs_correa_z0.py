@@ -17,7 +17,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE.parents[2]))
 import gen_correa_comparison as C                      # noqa: E402  (builds the CosmoData tables at import)
 from ashvini.pch08_main_branch import build_main_branches  # noqa: E402
 

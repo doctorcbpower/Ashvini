@@ -156,7 +156,7 @@ def make_figure(results, variant, suffix):
     """Full-width (7.1 in) figure in the SciencePlots style shared with the paper's other figures."""
     import json
     import sys
-    sys.path.insert(0, "scripts/paper_figures")
+    sys.path.insert(0, "papers/hzbh/scripts")
     import paper_style as ps
     ps.apply()
     colors = {"CDM": ps.BLUE, "WDM (3 keV thermal relic)": ps.RED, "FDM (m=1e-22 eV)": ps.GREEN}

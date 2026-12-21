@@ -26,6 +26,13 @@ PRESETS = {
     "scan_salp_nuK": ({}, NU_RATIO_KROUPA, {}, None, False),
     "scan_wind0.5": ({"events.wind_delay_in_crossing_times": 0.5}, 1.0, {}, None, False),
     "scan_wind2.0": ({"events.wind_delay_in_crossing_times": 2.0}, 1.0, {}, None, False),
+    "main_texp": ({"sn.lifetime_scale": 1.15}, 1.0, {}, None, False),
+    "clipoff": ({"events.clip_reservoir": False}, 1.0, {}, None, False),
+    "linear": ({"events.clip_reservoir": False, "events.linear_signed": True}, 1.0, {}, None, False),
+    # k times more events, each 1/k the energy (stochocc: nu_SN x k, eps_fb / k)
+    "scan_kscale2": ({"sn.event_size_factor": 1 / 2, "sn.E_SN_erg": 1e51 / 2}, 1.0, {}, None, False),
+    "scan_kscale4": ({"sn.event_size_factor": 1 / 4, "sn.E_SN_erg": 1e51 / 4}, 1.0, {}, None, False),
+    "scan_kscale8": ({"sn.event_size_factor": 1 / 8, "sn.E_SN_erg": 1e51 / 8}, 1.0, {}, None, False),
     "scan_rei10": ({}, 1.0, {}, 10.0, True),
     "scan_rei8": ({}, 1.0, {}, 8.0, True),
     "scan_rei6": ({}, 1.0, {}, 6.0, True),

@@ -103,6 +103,9 @@ class Removal(Process):
 
     def __call__(self, f):
         res, cfg = f.res, self.integ.cfg
+        if not cfg.events.clip_reservoir:                       # diagnostic: the whole demand is taken, even from an empty reservoir
+            f.removed, f.lost_Z, f.lost_d = f.wanted, 0.0, 0.0
+            return
         f.removed = min(max(res.gas, 0.0) * cfg.events.reachable_gas_fraction, f.wanted)     # an explosion reaches only part of the gas
         f.lost_Z = f.lost_d = 0.0
         if f.removed > 0.0 and res.gas > 0.0:

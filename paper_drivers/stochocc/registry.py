@@ -17,10 +17,13 @@ RESULT_SETS = [
          note="Atomic-gate production set. Ashvini reproduces the presets main_Z014, scan_kroupa, scan_chabrier, scan_salp_nuK, scan_wind0.5, "
               "scan_wind2.0, scan_rei8 and scan_rei6 (docs/STOCHOCC_PARITY.md). The stored P1 results reproduce bit for bit under stochocc's "
               "start-of-substep supply rule.",
-         needs=["main_texp preset"]),
+         needs=["main_texp: compare at scale on OzSTAR (submit_presets_p1.sbatch); smooth control already agrees to 0.04% on 3 histories"]),
     dict(id="P1_variants", reads="results/P1_clipoff, results/P1_linear, results/P1_scan_kscale{2,4,8}", items=["Fig. 2", "Table 2"],
-         engine="stochocc", parity="none", command="python analysis/prod.py <preset> <shard> <nshards>", note="",
-         needs=["clipoff", "linear", "kscale presets"]),
+         engine="stochocc", parity="partial", command="python analysis/prod.py <preset> <shard> <nshards>",
+         note="Implemented in Ashvini as events.clip_reservoir (clipoff), events.linear_signed (linear) and sn.event_size_factor with sn.E_SN_erg (kscale). "
+              "Smooth controls agree with stochocc to 0.01-0.04% for clipoff, kscale4 and linear at eps 0.1 and 0.01, but linear at eps 0.5 on history 4009 is 5% high "
+              "(3.20e6 against 3.04e6 Msun, both converged in the step); the cause is not found.",
+         needs=["compare clipoff, scan_kscale{2,4,8} and linear at scale on OzSTAR (submit_presets_p1.sbatch)", "linear control at eps 0.5"]),
     dict(id="panel_hpc2", reads="results_hpc2", items=["Fig. 3", "Table 3", "Table 4", "Table 5", "Sec. 4.2", "Sec. 4.3", "Sec. 4.4"],
          engine="stochocc", parity="verified",
          command="PANEL_MFACTOR=1.4663 PANEL_OUT=results_hpc2 python analysis/panel_run.py <shard> <nshards> 48 8 17",

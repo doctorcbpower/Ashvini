@@ -38,17 +38,18 @@ class StochasticSampler:
         sn = cfg.sn
         self.nu_SN = imf.sn_per_msun(sn)
         self.m_min, self.m_max, self.slope = sn.m_sn_min, sn.m_sn_max, imf.progenitor_slope(sn.imf)
-        self.lifetime_Z = sn.lifetime_Z
+        self.lifetime_Z, self.lifetime_scale = sn.lifetime_Z, sn.lifetime_scale
         self.rng = rng
 
     def sample(self, t_form, stars_formed):
-        n = self.rng.poisson(self.nu_SN * stars_formed)
+        sign = 1.0 if stars_formed >= 0.0 else -1.0          # negative star formation (events.linear_signed): the explosions carry weight -1
+        n = self.rng.poisson(self.nu_SN * abs(stars_formed))
         if n == 0:
             return _EMPTY
         m = imf.sample_progenitor_masses(n, self.rng, self.m_min, self.m_max, self.slope)
-        t = t_form + t_ms_myr(m, self.lifetime_Z) * MYR_GYR
+        t = t_form + self.lifetime_scale * t_ms_myr(m, self.lifetime_Z) * MYR_GYR
         order = np.argsort(t)
-        return Explosions(t[order], m[order], np.ones(n))
+        return Explosions(t[order], m[order], np.full(n, sign))
 
 
 class SmoothSampler:
@@ -58,7 +59,7 @@ class SmoothSampler:
         self.K = K
         self.dt_emit = dt_emit_myr * MYR_GYR
         masses = imf.quantile_progenitor_masses(K, sn.m_sn_min, sn.m_sn_max, imf.progenitor_slope(sn.imf))
-        lifetimes = t_ms_myr(masses, sn.lifetime_Z) * MYR_GYR
+        lifetimes = sn.lifetime_scale * t_ms_myr(masses, sn.lifetime_Z) * MYR_GYR
         order = np.argsort(lifetimes)
         self.masses, self.lifetimes = masses[order], lifetimes[order]
         self._mass = 0.0       # stars formed and not yet released

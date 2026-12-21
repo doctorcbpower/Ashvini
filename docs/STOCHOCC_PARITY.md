@@ -67,7 +67,12 @@ table follows stochocc's to 1% in cumulative supply, but the two do not give the
 starts before the threshold crossing and smears the merger step at the crossing across a coarse interval, so for history 4015 it supplies 17171 Msun
 where its own table integrates to 9711. The paper does not use this rule, so it is left off in Ashvini by default.
 
-Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent). The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
+Further presets, now implemented in Ashvini: `main_texp` (`sn.lifetime_scale = 1.15`), `clipoff` (`events.clip_reservoir = False`: an explosion removes its full demand
+and the gas may go negative), `linear` (also `events.linear_signed = True`: no gas threshold, negative gas forms negative stars whose explosions carry weight -1)
+and `scan_kscale{2,4,8}` (`sn.event_size_factor = 1/k` together with `sn.E_SN_erg = 1e51/k`; the factor alone changes only the number of events). All are off by default.
+Local smooth controls on histories 4001, 4005, 4009 at eps 0.5: `main_texp` 1.0000-1.0004, `clipoff` 1.0004, `scan_kscale4` 1.0001-1.0004. `linear` agrees to 0.01-0.03% at eps 0.01 and 0.1
+on history 4009 but is 5% high at eps 0.5 (3.20e6 against 3.04e6 Msun); both codes are converged in the step there and Ashvini's result moves by 0.04% for a 0.04% change in the
+initial gas, so it is not a sensitivity to small differences. The cause is not found. These presets have not yet been compared at 100 realisations (`ozstar/submit_presets_p1.sbatch`). The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
 
 ## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `scripts/stochocc_parity/ozstar/submit_panel.sbatch`)
 

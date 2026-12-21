@@ -95,9 +95,10 @@ class EventIntegrator:
         explosion Frame: ``history, res, t_sn, mass, weight, ret, ret_Z, ret_d, eject``; set by the processes:
                   ``z, M_h, v_esc, wanted, removed, lost_Z, lost_d``
         """
-        chemistry = self.chemistry
+        chemistry, ev = self.chemistry, self.cfg.events
         substep = Chain([EventSupply(self), StarFormation(self.star_formation), StarFormationThreshold(self), EventBlackHoleStep(self.black_hole), EventFeedback(),
-                         GasAndStars(), Metals(chemistry), Dust(chemistry), Floors(zero_without_gas=False), ExplosionSampling()])
+                         GasAndStars(signed=ev.linear_signed), Metals(chemistry), Dust(chemistry),
+                         Floors(zero_without_gas=False, floor_gas_and_stars=ev.clip_reservoir and not ev.linear_signed), ExplosionSampling(signed=ev.linear_signed)])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])
         return substep, explosion

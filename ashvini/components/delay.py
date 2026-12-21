@@ -131,7 +131,7 @@ class LifetimeDistributionDelay:
         masses = quantile_progenitor_masses(
             cfg.sn.n_progenitor_masses, cfg.sn.m_sn_min, cfg.sn.m_sn_max, progenitor_slope(cfg.sn.imf)
         )
-        self.lifetimes_gyr = t_ms_myr(masses, cfg.sn.lifetime_Z) * 1.0e-3
+        self.lifetimes_gyr = cfg.sn.lifetime_scale * t_ms_myr(masses, cfg.sn.lifetime_Z) * 1.0e-3
         self.cosmic_time = np.asarray(cosmic_time, dtype=float)
         self.fractions = explosion_time_fractions(self.cosmic_time, self.lifetimes_gyr)
 

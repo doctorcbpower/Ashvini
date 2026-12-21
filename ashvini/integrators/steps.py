@@ -118,7 +118,7 @@ class StarFormationThreshold(Process):
         self.integ = integ
 
     def __call__(self, f):
-        if not self.integ.can_form_stars(f.history, f.t_a) or f.gas + f.supply <= 0.0:
+        if not self.integ.can_form_stars(f.history, f.t_a) or (f.gas + f.supply <= 0.0 and not self.integ.cfg.events.linear_signed):
             f.k = 0.0
 
 
@@ -191,9 +191,12 @@ class GasAndStars(Process):
     """Advance the gas in closed form (supply, star formation, wind, black hole, AGN wind) and form the stars."""
     name = "gas_and_stars"
 
+    def __init__(self, signed=False):
+        self.signed = signed        # the linear diagnostic (events.linear_signed): negative gas forms negative stars
+
     def __call__(self, f):
         f.gas_new, stars_formed, _, _ = gas_and_stars_step(
-            f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion, f.agn_wind, f.dt
+            f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion, f.agn_wind, f.dt, signed=self.signed
         )
         f.stars_new = f.stars + stars_formed
         f.stars_formed = stars_formed
@@ -233,13 +236,15 @@ class Floors(Process):
     """
     name = "floors"
 
-    def __init__(self, zero_without_gas=True):
+    def __init__(self, zero_without_gas=True, floor_gas_and_stars=True):
         self.zero_without_gas = zero_without_gas
+        self.floor_gas_and_stars = floor_gas_and_stars     # False: the clip_reservoir / linear_signed diagnostics let gas (and stars) go negative
 
     def __call__(self, f):
-        f.gas_new = np.maximum(f.gas_new, 0.0)
+        if self.floor_gas_and_stars:
+            f.gas_new = np.maximum(f.gas_new, 0.0)
+            f.stars_new = np.maximum(f.stars_new, 0.0)
         f.gas_metals_new = np.maximum(f.gas_metals_new, 0.0)
-        f.stars_new = np.maximum(f.stars_new, 0.0)
         f.stars_metals_new = np.maximum(f.stars_metals_new, 0.0)
         f.dust_new = np.maximum(f.dust_new, 0.0)
 
@@ -262,9 +267,15 @@ class ExplosionSampling(Process):
     """The stars formed in this substep will explode: sample when, and queue the explosions."""
     name = "explosion_sampling"
 
+    def __init__(self, signed=False):
+        self.signed = signed        # the linear diagnostic: negative star formation queues explosions of weight -1
+
     def __call__(self, f):
-        if f.stars_formed > 0.0:
+        signed = self.signed
+        if f.stars_formed > 0.0 or (signed and f.stars_formed != 0.0):
             _, _, offset = exact_substep(f.gas, f.supply, float(f.k), f.dt)       # the consumption-weighted time of the star formation
-            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed))
+            if signed:
+                offset = 0.5 * f.dt         # the rate can change sign inside the substep: use the midpoint
+            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed))          # negative star formation gives negative weights
             for t_sn, m, w in zip(explosions.t_gyr, explosions.mass_msun, explosions.weight):
                 f.res.push(max(float(t_sn), f.t_b), float(m), float(w))

@@ -78,6 +78,8 @@ class SupernovaParams:
     # equal-probability bins. Only used when type is "delayed".
     delay_distribution: str = "single_delay"
     lifetime_Z: float = 0.002
+    # multiplies every progenitor lifetime (1 = the tabulated lifetimes; 0 = instantaneous explosions). Used with delay_distribution "stellar_lifetimes".
+    lifetime_scale: float = 1.0
     n_progenitor_masses: int = 400
     # How much gas the explosions remove. "ashvini": the calibrated mass loading epsilon_p, pi_fid above.
     # "momentum": each supernova removes f_p * p_SN / v_esc. "energy": each removes 2 eps_fb E_SN / v_esc^2.
@@ -263,6 +265,11 @@ class EventParams:
     # wind travel time: the gas an explosion will remove is fixed at the explosion, but leaves the reservoir
     # wind_delay_in_crossing_times * r_vir / v_esc later (gas stays available for star formation meanwhile); 0 = at once
     wind_delay_in_crossing_times: float = 0.0
+    # Diagnostics, off in every model: clip_reservoir False lets an explosion remove its full wind demand even when the reservoir holds less
+    # (the gas goes negative and is paid back by later supply); linear_signed True also forms stars from negative gas ("negative stars", whose
+    # explosions carry weight -1), so the whole system is linear in the gas. They test what the clipping does to the sampled-against-smooth offset.
+    clip_reservoir: bool = True
+    linear_signed: bool = False
 
 
 @dataclass

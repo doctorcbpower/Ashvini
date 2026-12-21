@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import reionization, supernovae_feedback, utils
 from ..constants import Gyr_s, MU_NEUTRAL, Msun_g, pc_cm
 from ..cosmology import MENON_POWER_2024, PLANCK18
 from ..fiducial_parameters import FIDUCIAL
@@ -255,17 +256,18 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
         growth_rate, gained, clipped = accretion.halo_growth_this_step(hm, M[:, j], dt, p["inflow"], tabulated)
         halo_gain += gained
         halo_clipped += clipped
+        zeta_uv = reionization.uv_suppression_equilibrium(np.full(N, z_mid), hm / Msun_g)
         if p["hot_reservoir"] is None:
             # the cold-mode factor multiplies the inflow; what is not cold never arrives
             zeta_cold = accretion.cold_mode_fraction(
                 hm, growth_rate, z_mid, hot_halo=p["hot_halo"], M_hot=p["M_hot"], phi_coldhot=p["phi_coldhot"],
                 correa18_options=p["hot_halo_options"], cosmology=halo_cosmology)
-            inflow_rate = accretion.baryon_inflow_rate(hm, growth_rate, z_mid, f_b, zeta_cold)
+            inflow_rate = accretion.baryon_inflow_rate(growth_rate, zeta_uv, f_b, zeta_cold)
             fresh = inflow_rate * dt                                       # baryons that reach the galaxy this step (g)
         else:
             # all the baryons that arrive on the halo; the cold fraction goes straight to the galaxy, the rest is stored as
             # hot gas, and the gas that was already hot cools on its timescale (from the state at the start of the step)
-            inflow_rate = accretion.baryon_inflow_rate(hm, growth_rate, z_mid, f_b, 1.0)
+            inflow_rate = accretion.baryon_inflow_rate(growth_rate, zeta_uv, f_b, 1.0)
             f_cold = accretion.cold_mode_fraction(
                 hm, growth_rate, z_mid, hot_halo="step", M_hot=p["M_hot"], phi_coldhot=p["phi_coldhot"],
                 correa18_options=None, cosmology=halo_cosmology)
@@ -353,9 +355,11 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
                 lost = unretained
 
             # d. winds
-            wind_agn = feedback.agn_wind_mass(bh_growth / dts, hm, z_mid, dts, cosmology=cosmology, epsilon=epsilon,
+            H_wind = utils.hubble_rate_per_s(z_mid) if cosmology is None else cosmology.H_per_s(z_mid)
+            wind_agn = feedback.agn_wind_mass(bh_growth / dts, hm, H_wind, dts, epsilon=epsilon,
                                               f_mom=p["f_mom"], mode=p["agn_wind"], eps_w=p["eps_w"])
-            wind_sn = feedback.sn_wind_mass(p["eta_sn_scale"], z_mid, hm, sf_nuc + sf_gal)
+            eta_sn = supernovae_feedback.mass_loading_factor(z_mid, hm / Msun_g, 0.0)        # takes Msun
+            wind_sn = feedback.sn_wind_mass(p["eta_sn_scale"], eta_sn, sf_nuc + sf_gal)
             wind = wind_agn + wind_sn
             take, keep, share, capped = feedback.take_from_gas(wind, gal, nuc)
             capped_any |= capped

@@ -15,7 +15,7 @@ from astropy.cosmology import FlatLambdaCDM
 from scipy.special import ndtr
 
 from ashvini.models import nuclear_reservoir
-from ashvini import cosmology as cosm
+from ashvini import cosmology as cosm, utils
 from ashvini import black_holes_growth_slimdisk as bh_slimdisk
 from ashvini import supernovae_feedback as sn
 from ashvini.constants import Msun_g
@@ -168,7 +168,7 @@ def test_agn_wind_mass_loading_is_momentum_conserving():
     sigma = float(bh_slimdisk.pznk11.velocity_dispersion(M, zz))
     expect = f * eps / (1.0 - eps) * const.c.cgs.value / sigma
     # the code takes c = 3e10 cm/s, 0.07 per cent above the exact value
-    assert feedback.momentum_agn_wind_rate(1.0, M * Msun_g, zz, eps, f) == pytest.approx(expect, rel=2e-3)
+    assert feedback.momentum_agn_wind_rate(1.0, M * Msun_g, utils.hubble_rate_per_s(zz), eps, f) == pytest.approx(expect, rel=2e-3)
 
 
 def test_delivered_fraction_in_one_step_is_the_lognormal_cdf():

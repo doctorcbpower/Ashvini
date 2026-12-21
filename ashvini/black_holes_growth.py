@@ -1,6 +1,8 @@
 import numpy as np
 
-from .utils import Hubble_time, z_at_time, h_of_z
+from .utils import Hubble_time, z_at_time, h_of_z, hubble_rate_per_s
+from .processes.halo import isothermal_velocity_dispersion
+from .processes.black_holes import inverse_eddington_time
 
 from .config import resolve
 from .star_formation import time_freefall   # the one free-fall time, shared with star formation
@@ -23,8 +25,7 @@ def eddington_bh_growth(M_BH):
     g/s (CGS) while being min()'d against a Msun/Gyr rate elsewhere, making
     the Eddington cap physically meaningless.
     """
-    kappa_per_s = 4 * np.pi * G * m_p / sigma_thomson / c  # 1/s, mass-independent
-    kappa_per_gyr = kappa_per_s * Gyr_s
+    kappa_per_gyr = inverse_eddington_time() * Gyr_s
     return kappa_per_gyr * np.asarray(M_BH)
 
 
@@ -51,14 +52,7 @@ def velocity_dispersion(halo_mass, redshift):
     pattern used elsewhere (supernovae_feedback.mass_loading_factor,
     reionization.uv_suppression) for undefined halo properties.
     """
-    halo_mass = np.asarray(halo_mass, dtype=float)
-    resolved = halo_mass > 0
-    halo_mass_g = np.where(resolved, halo_mass, 1.0) * Msun_g
-
-    H_per_s = (1.0 / Hubble_time(redshift)) / Gyr_s  # 1/Gyr -> 1/s
-
-    sigma = (2.5 * np.sqrt(2) * G * H_per_s * halo_mass_g) ** (1.0 / 3.0)
-    return np.where(resolved, sigma, 0.0)
+    return isothermal_velocity_dispersion(np.asarray(halo_mass, dtype=float) * Msun_g, hubble_rate_per_s(redshift))
 
 
 def m_sigma(sigma, cfg=None):

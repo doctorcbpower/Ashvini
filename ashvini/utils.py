@@ -3,6 +3,8 @@ import h5py
 from astropy.cosmology import Planck18 as cosmo
 import astropy.units as u
 
+from .constants import Gyr_s
+
 
 Omega_m = cosmo.Om0
 Omega_b = cosmo.Ob0
@@ -83,6 +85,11 @@ def z_at_time(t):
 def Hubble_time(z):
     """Return Hubble time (Gyr) at redshift z."""
     return np.interp(z, _z_vals, _Hubble_time_vals)
+
+
+def hubble_rate_per_s(z):
+    """H(z) in 1/s, from the same interpolation table as Hubble_time."""
+    return (1.0 / Hubble_time(z)) / Gyr_s
 
 
 _h_of_z_vals = (cosmo.H(_z_vals) / (100 * u.km / u.s / u.Mpc)).to(u.dimensionless_unscaled).value

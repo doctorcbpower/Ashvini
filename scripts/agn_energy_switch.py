@@ -18,6 +18,7 @@ from ashvini import agn_feedback as agn, black_holes_growth as bg, black_holes_g
 from ashvini.run_params import PARAMS  # noqa: E402
 from ashvini.fiducial_parameters import FIDUCIAL
 from ashvini.constants import Msun_g
+from ashvini import utils
 from ashvini.processes.feedback import momentum_agn_wind_rate
 
 
@@ -30,7 +31,7 @@ def make_wind(epsilon_f=5e-4, f_mom=1.0, eps_rad=None, energy=True, momentum=Tru
         rate = np.maximum(np.asarray(bh_growth_rate, dtype=float), 0.0)
         sigma = bg.velocity_dispersion(halo_mass, redshift)
         w = agn.coupling_switch(bh_mass, bg.m_sigma(sigma))
-        mom = momentum_agn_wind_rate(rate, halo_mass * Msun_g, redshift, eps_rad, f_mom) if momentum else 0.0
+        mom = momentum_agn_wind_rate(rate, halo_mass * Msun_g, utils.hubble_rate_per_s(redshift), eps_rad, f_mom) if momentum else 0.0
         en = sd.king_agn_wind_rate(rate, halo_mass, redshift, epsilon_f=epsilon_f) if energy else 0.0
         return (1.0 - w) * mom + w * en
 

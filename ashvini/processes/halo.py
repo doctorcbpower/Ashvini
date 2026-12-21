@@ -8,7 +8,7 @@ not a derivation). CGS; halo mass in Msun. The cosmology is an argument; the one
 """
 import numpy as np
 
-from ..constants import Msun_g, m_p, k_B, MU_NEUTRAL
+from ..constants import G, Msun_g, m_p, k_B, MU_NEUTRAL
 from ..cosmology import PLANCK18
 from .halo_structure import virial_radius_velocity
 
@@ -17,6 +17,18 @@ from .halo_structure import virial_radius_velocity
 def hubble_s(z, cosmology=PLANCK18):
     """H(z) in 1/s."""
     return cosmology.H_per_s(z)
+
+
+def isothermal_velocity_dispersion(halo_mass_g, H_per_s):
+    """
+    Velocity dispersion (cm/s) of an isothermal halo, sigma = [(5 sqrt(2) / 2) G H(z) M_halo]^(1/3), from the virial relations
+    R_v = sigma / (5 sqrt(2) H) and M_v = 2 sigma^2 R_v / G (Power, Zubovas, Nayakshin & King 2011, eq. 18). Halo mass in g, H in 1/s;
+    zero where the halo has no mass.
+    """
+    halo_mass_g = np.asarray(halo_mass_g, dtype=float)
+    resolved = halo_mass_g > 0
+    sigma = (2.5 * np.sqrt(2) * G * H_per_s * np.where(resolved, halo_mass_g, 1.0)) ** (1.0 / 3.0)
+    return np.where(resolved, sigma, 0.0)
 
 
 def rho_crit(z, cosmology=PLANCK18):

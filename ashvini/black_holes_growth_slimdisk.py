@@ -57,7 +57,9 @@ from .run_params import PARAMS
 from .processes.spin import epsilon_from_spin
 from . import black_holes_growth as pznk11  # reuse velocity_dispersion() for the King wind term
 
-from .constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, pc_cm
+from .constants import c, Gyr_s, Msun_g, pc_cm
+from .processes.black_holes import eddington_rate_per_unit_mass
+from .processes.free_fall import free_fall_time
 
 _slim = PARAMS.bh.slimdisk
 
@@ -85,14 +87,7 @@ def time_freefall_enclosed(M_enc_msun, R_nuc_pc=R_nuc_pc):
     same way other undefined-quantity cases are handled elsewhere in this
     package (e.g. black_holes_growth.velocity_dispersion).
     """
-    M_enc_msun = np.asarray(M_enc_msun, dtype=float)
-    resolved = M_enc_msun > 0
-    M_enc_g = np.where(resolved, M_enc_msun, 1.0) * Msun_g
-    R_nuc_cm = R_nuc_pc * pc_cm
-
-    t_ff_s = np.sqrt(R_nuc_cm**3 / (2.0 * G * M_enc_g))
-    t_ff_gyr = t_ff_s / Gyr_s
-    return np.where(resolved, t_ff_gyr, np.inf)
+    return free_fall_time(np.asarray(M_enc_msun, dtype=float) * Msun_g, R_nuc_pc * pc_cm) / Gyr_s
 
 
 def nuclear_accretion_rate(gas_mass, bh_mass, stars_mass,
@@ -125,9 +120,7 @@ def eddington_rate_std_per_unit_mass(epsilon=epsilon_rad):
     dependence at all -- these are two independently configurable growth
     models, not required to agree on this choice).
     """
-    kappa_per_s = 4.0 * np.pi * G * m_p / (sigma_thomson * c)
-    kappa_per_gyr = kappa_per_s * Gyr_s
-    return ((1.0 - epsilon) / epsilon) * kappa_per_gyr
+    return eddington_rate_per_unit_mass(epsilon) * Gyr_s
 
 
 EDDINGTON_RATE_PER_UNIT_MASS_FIDUCIAL = float(eddington_rate_std_per_unit_mass(epsilon_rad))

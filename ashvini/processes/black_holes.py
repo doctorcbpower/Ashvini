@@ -13,6 +13,11 @@ import numpy as np
 from ..constants import G, Msun_g, c, m_p, pc_cm, sigma_thomson, yr_s
 
 
+def inverse_eddington_time():
+    """4 pi G m_p / (sigma_T c) in 1/s: the e-folding rate of Eddington-limited growth at unit radiative efficiency (1 / 0.45 Gyr)."""
+    return 4.0 * np.pi * G * m_p / (sigma_thomson * c)
+
+
 def eddington_rate_per_unit_mass(epsilon):
     """kappa in 1/s for radiative efficiency epsilon."""
     return float(((1.0 - epsilon) / epsilon) * 4.0 * np.pi * G * m_p / (sigma_thomson * c))

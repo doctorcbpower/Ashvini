@@ -17,7 +17,6 @@ import numpy as np
 from ..constants import Gyr_s, Msun_g
 from .hot_halo_correa18 import zeta_correa18
 from ..fiducial_parameters import FIDUCIAL
-from ..reionization import uv_suppression_equilibrium
 from . import reionization
 from .halo_structure import virial_radius_velocity
 
@@ -63,6 +62,6 @@ def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldho
     return zeta_correa18(halo_mass / Msun_g, growth_rate * Gyr_s / Msun_g, R_cm, V_cms, z=z, **(correa18_options or {}))
 
 
-def baryon_inflow_rate(halo_mass, growth_rate, z, f_b, zeta_cold):
-    """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (g/s)."""
-    return uv_suppression_equilibrium(np.full(halo_mass.shape[0], z), halo_mass / Msun_g) * zeta_cold * f_b * growth_rate
+def baryon_inflow_rate(growth_rate, zeta_uv, f_b, zeta_cold):
+    """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (g/s); zeta_UV is the UV suppression (processes.reionization.uv_suppression_equilibrium)."""
+    return zeta_uv * zeta_cold * f_b * growth_rate

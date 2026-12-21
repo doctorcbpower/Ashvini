@@ -23,7 +23,7 @@ from .integrators.grid import GridIntegrator
 from .integrators.events import EventIntegrator
 from .components.ode import linear_ode_step as _linear_ode_step
 from .components.delay import effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type, delay_lookback_index as _delay_lookback_index
-from .components.blackholes import bh_growth_step as _bh_growth_step
+from .processes.black_holes import strict_eddington_step as _bh_growth_step
 from .dust import supernovae_per_msun
 from .metallicity import igm_metallicity
 

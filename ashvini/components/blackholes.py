@@ -4,54 +4,9 @@ import numpy as np
 from .. import agn_feedback as agn
 from .. import black_holes_growth as bh_growth
 from .. import black_holes_growth_slimdisk as bh_slimdisk
+from ..processes.black_holes import strict_eddington_step
 from ..processes.spin import epsilon_from_spin
 from .delay import delay_lookback_index
-
-
-def bh_growth_step(y0, A_bh, kappa_edd, dt):
-    """
-    Closed-form update of dM_BH/dt = min(A_bh, kappa_edd*y) over a step of
-    size dt, with A_bh (gas-supply-limited rate) frozen over the step and
-    kappa_edd a true constant (the Eddington-limited growth rate per unit
-    mass). Unlike linear_ode_step, this ODE is piecewise (not affine) --
-    a halo below the crossover mass A_bh/kappa_edd grows exponentially
-    (Eddington-limited) until it reaches it, then grows linearly at rate
-    A_bh (gas-supply-limited) for the remainder of the step. Solved exactly
-    (not by picking one regime for the whole step) so a step that happens
-    to straddle the crossover doesn't overshoot.
-
-    y0 == 0 (not yet seeded) is handled without special-casing: the
-    Eddington branch is multiplicative, so 0 stays exactly 0.
-    """
-    threshold_mass = A_bh / kappa_edd  # A_bh >= 0 always, so this is safe
-    eddington_limited = y0 < threshold_mass
-
-    with np.errstate(divide="ignore", invalid="ignore"):
-        y0_safe = np.where(y0 > 0, y0, 1.0)
-        t_star = np.where(
-            y0 > 0,
-            np.log(threshold_mass / y0_safe) / kappa_edd,
-            np.inf,
-        )
-
-    crosses_over = eddington_limited & (t_star < dt)
-    stays_eddington = eddington_limited & ~crosses_over
-    gas_limited = ~eddington_limited
-
-    # np.select evaluates every choice array for every element regardless of
-    # which branch is picked, so t_star's inf entries (uncrossed haloes)
-    # would otherwise hit inf * 0 = nan under "dt - t_star" and warn, even
-    # though that value is never selected. Clip to a finite stand-in first.
-    t_star_safe = np.where(np.isfinite(t_star), t_star, dt)
-
-    return np.select(
-        [stays_eddington, crosses_over, gas_limited],
-        [
-            y0 * np.exp(kappa_edd * dt),
-            threshold_mass + A_bh * (dt - t_star_safe),
-            y0 + A_bh * dt,
-        ],
-    )
 
 
 class _BlackHole:
@@ -115,14 +70,14 @@ class PZNK11BlackHole(_BlackHole):
 
     def grow(self, dt, z_mid, hm_prev, gm_prev, sm_prev, bh_prev):
         A_bh = (self.efficiency / bh_growth.time_freefall(z_mid)) * gm_prev
-        grown = bh_growth_step(bh_prev, A_bh, self.kappa_edd, dt)
+        grown = strict_eddington_step(bh_prev, A_bh, self.kappa_edd, dt)
         # The growth step is monotonically non-decreasing in y0, so clipping to the ceiling is exactly a
         # "freeze once M_BH reaches the ceiling" ODE, and lets a capped BH resume if the ceiling rises.
         if self.growth_cap:
             grown = np.minimum(grown, bh_growth.growth_ceiling(hm_prev, z_mid, self.cfg))
         # Step-midpoint M_BH, for the wind's optional M-sigma self-regulation coupling only (see
         # gas_evolve.update_gas_reservoir's bh_mass_for_wind docstring).
-        mid = bh_growth_step(bh_prev, A_bh, self.kappa_edd, 0.5 * dt)
+        mid = strict_eddington_step(bh_prev, A_bh, self.kappa_edd, 0.5 * dt)
         if self.growth_cap:
             mid = np.minimum(mid, bh_growth.growth_ceiling(hm_prev, z_mid, self.cfg))
         return grown, mid

@@ -1,5 +1,5 @@
 """
-Regression tests for ashvini.reionization, added before extracting its equilibrium physics
+Regression tests for ashvini.components.reionization, added before extracting its equilibrium physics
 (M_c, mu_c, s, beta, c_omega) into a shared, PARAMS-independent module for reuse by
 Stochastic_Occupation. Pins today's actual numerical behaviour so the extraction cannot silently
 change any of it -- until now, nothing in the test suite asserted a numerical value for
@@ -7,14 +7,14 @@ uv_suppression, M_c, or s (only edge-case guards in test_zero_halo_mass_edge_cas
 override-mechanism check in test_configure.py, which checks that `beta` changed, not that
 uv_suppression's actual output changed as a result -- item 4 below closes that gap).
 
-All values below were computed directly against the pre-extraction ashvini.reionization
+All values below were computed directly against the pre-extraction ashvini.components.reionization
 (fiducial run_params.yaml: z_rei=7, gamma=15, omega=2) and must not change unless a deliberate,
 documented change to the physics is intended.
 """
 import numpy as np
 import pytest
 
-from ashvini import reionization as reion
+from ashvini.components import reionization as reion
 from ashvini import configure
 
 
@@ -103,7 +103,7 @@ def test_uv_suppression_is_bounded_below_at_zero():
 def test_uv_suppression_is_finite_for_a_late_reionisation_redshift():
     """z_reion = 6 gave nan for every halo: exp((z/beta)^gamma) overflowed to inf and inf/inf is nan."""
     import numpy as np
-    from ashvini import reionization as reion
+    from ashvini.components import reionization as reion
     from ashvini.config import DEFAULT, override
     for z_rei in (5.5, 6.0, 6.5, 7.0, 9.0):
         cfg = override(DEFAULT, **{"reion.z_reion": z_rei})
@@ -114,8 +114,8 @@ def test_uv_suppression_is_finite_for_a_late_reionisation_redshift():
 
 def test_equilibrium_uv_form_is_the_mass_and_redshift_suppression_of_the_reservoir_model():
     import numpy as np
-    from ashvini import reionization as reion
-    from ashvini.reionization import uv_suppression_equilibrium
+    from ashvini.components import reionization as reion
+    from ashvini.components.reionization import uv_suppression_equilibrium
     z = np.array([0.0, 3.0, 6.0, 9.0, 12.0, 6.0])
     m = np.array([1e9, 1e10, 1e11, 1e8, 1e9, 0.0])
     got = reion.uv_suppression_equilibrium(z, m)

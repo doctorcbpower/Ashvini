@@ -2,7 +2,7 @@
 """
 Sensitivity of the z=0 stellar-to-halo mass relation (SHMR) to the
 Okamoto, Gao & Theuns (2008) reionization-suppression model's gamma/omega
-shape parameters (ashvini/reionization.py), given that turning UVB off
+shape parameters (ashvini/components/reionization.py), given that turning UVB off
 entirely (see stellar_to_halo_mass_relation.py's on/off comparison) removed
 essentially all of the low-mass suppression and the sharp M_halo~1e10-1e11
 kink in the default SHMR -- this checks whether a softer (not just
@@ -24,7 +24,8 @@ import time as _time
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini import main, reionization as reion
+from ashvini import main
+from ashvini.components import reionization as reion
 from ashvini.trees import pymctrees_adapter
 from ashvini.processes import reionization as reion_physics
 from ashvini.run_params import PARAMS

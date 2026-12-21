@@ -27,7 +27,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .. import reionization, supernovae_feedback, utils
+from ..components import reionization
+from .. import supernovae_feedback, utils
 from ..constants import Gyr_s, MU_NEUTRAL, Msun_g, pc_cm
 from ..cosmology import MENON_POWER_2024, PLANCK18
 from ..fiducial_parameters import FIDUCIAL

@@ -1,6 +1,6 @@
 import numpy as np
 
-from . import reionization as reion
+from .components import reionization as reion
 from . import supernovae_feedback as sn
 from . import agn_feedback as agn
 from . import utils as utils

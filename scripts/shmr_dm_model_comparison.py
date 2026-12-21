@@ -115,9 +115,10 @@ def apply_variant(variant):
     eye against Behroozi+2013 ($ASHVINI_OUTPUT_DIR/scripts/eff_epsp_scan.json, hot_mode_floor_scan.json). epsilon_p, the SN
     loading and the AGN wind are unchanged."""
     if variant == "tuned":
-        from ashvini import reionization, main as ash_main
+        from ashvini.components import reionization
+        from ashvini import main as ash_main
         from ashvini.processes.accretion import cold_hot_mode_suppression
-        from ashvini.reionization import uv_suppression_equilibrium
+        from ashvini.components.reionization import uv_suppression_equilibrium
 
         def uv_with_hot_mode(z, m, mdot):
             m = np.asarray(m, dtype=float)

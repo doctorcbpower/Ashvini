@@ -64,7 +64,7 @@ need, and can end the interval early with `frame.stop = True`. Process names in 
 
 ## What differs between the integrators, and why
 
-- **Supply.** The grid integrator uses the rate-dependent UV suppression of `ashvini.reionization` on a halo accretion rate; the
+- **Supply.** The grid integrator uses the rate-dependent UV suppression of `ashvini.components.reionization` on a halo accretion rate; the
   event integrator takes the supply from the halo mass history with the equilibrium form of Okamoto et al. (2008).
 - **Metals in an empty reservoir.** The grid integrator discards them; the event integrator keeps the yield of an explosion in an
   empty reservoir for the gas that arrives later (`floors(zero_without_gas=...)`).

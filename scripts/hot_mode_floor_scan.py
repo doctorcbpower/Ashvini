@@ -18,7 +18,8 @@ sys.path.insert(0, "scripts")
 import shmr_mvm_vs_general as S  # noqa: E402
 import uv_suppression_audit as A  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402
-from ashvini import main, reionization as R
+from ashvini import main
+from ashvini.components import reionization as R
 from ashvini.trees import pymctrees_adapter as pa  # noqa: E402
 from ashvini.processes.accretion import cold_hot_mode_suppression
   # noqa: E402

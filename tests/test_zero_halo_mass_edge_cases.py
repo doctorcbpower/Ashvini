@@ -5,7 +5,7 @@ not-yet-formed progenitor -- see scripts/build_trees_from_pymctrees.py's
 pre-formation zeroing) must produce zero suppressed accretion / zero wind
 mass-loading, not NaN.
 
-Both ashvini.reionization.uv_suppression and
+Both ashvini.components.reionization.uv_suppression and
 ashvini.supernovae_feedback.mass_loading_factor compute a ratio whose
 numerator is finite and denominator is the (possibly zero) halo mass or
 accretion rate; the caller in both cases already multiplies the result by a
@@ -17,7 +17,7 @@ guarded the division directly.
 
 import numpy as np
 
-from ashvini import reionization as reion
+from ashvini.components import reionization as reion
 from ashvini import supernovae_feedback as sn
 
 

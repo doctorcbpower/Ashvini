@@ -7,7 +7,7 @@ import numpy as np
 from ashvini import configure
 from ashvini import main as amain
 from ashvini import supernovae_feedback as asn
-from ashvini import reionization as areion
+from ashvini.components import reionization as areion
 from ashvini.processes import reionization as areion_physics
 from ashvini.run_params import PARAMS
 

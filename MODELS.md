@@ -2,7 +2,7 @@
 
 This document lists the governing equations behind every module in [`ashvini/`](ashvini/) and every parameter that controls them, with defaults as shipped in [`run_params.yaml`](run_params.yaml). For module-to-file mapping and usage, see [README.md](README.md). Line-level detail (exact closed-form solutions used by the vectorised fast path) is in the module docstrings/comments; this document focuses on the physics and the config surface.
 
-Units: masses in Msun, time in Gyr, metallicities in Z_solar units, unless noted. Two different `astropy` cosmologies are used internally: [`utils.py`](ashvini/utils.py) (cosmic time/redshift interpolation, used everywhere) uses **Planck18**; [`reionization.py`](ashvini/reionization.py) uses **Planck15** for its own `H(z)` term. This is a pre-existing inconsistency between modules, not a deliberate modelling choice -- worth knowing if you're chasing small discrepancies in reionization suppression near the LCDM/`H(z)` boundary.
+Units: masses in Msun, time in Gyr, metallicities in Z_solar units, unless noted. Two different `astropy` cosmologies are used internally: [`utils.py`](ashvini/utils.py) (cosmic time/redshift interpolation, used everywhere) uses **Planck18**; [`reionization.py`](ashvini/components/reionization.py) uses **Planck15** for its own `H(z)` term. This is a pre-existing inconsistency between modules, not a deliberate modelling choice -- worth knowing if you're chasing small discrepancies in reionization suppression near the LCDM/`H(z)` boundary.
 
 Every reservoir (gas, stars, gas metals, stellar metals, dust, black hole) is evolved as an ODE in cosmic time along a halo's merger history. `main.py` provides two integrators over the same equations: `run1_scalar()` (per-halo, per-timestep `scipy.integrate.solve_ivp`, kept as a trusted reference) and `run_forest()`/`run1()` (the production path, vectorised across all haloes in a forest, using closed-form/quadrature updates instead of `solve_ivp` -- see [Numerical scheme](#numerical-scheme) at the end). Both solve *exactly* the same equations below; they differ only in how the ODEs are stepped.
 
@@ -465,7 +465,7 @@ extensively as part of the 2026 paper session (see
 `docs/2026_paper_session_code_catalogue.md`) -- callers relying on this
 module should re-verify their own results were computed after the fix.
 
-## Reionization ([`reionization.py`](ashvini/reionization.py))
+## Reionization ([`reionization.py`](ashvini/components/reionization.py))
 
 Okamoto et al. (2008)-style suppression of baryonic inflow below a characteristic halo mass `M_c(z)`, active only for `z <= 10` (identically 1, i.e. no suppression, above that):
 

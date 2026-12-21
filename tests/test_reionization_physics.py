@@ -1,7 +1,7 @@
 """
 Direct tests of ashvini.processes.reionization -- the extracted, PARAMS-independent equilibrium
 UV-suppression physics (Okamoto, Gnedin & Frenk 2008). Complements test_reionization.py's
-regression tests of the wrapped, global-bound API in ashvini.reionization.
+regression tests of the wrapped, global-bound API in ashvini.components.reionization.
 """
 import numpy as np
 import pytest
@@ -67,7 +67,7 @@ def test_mu_c_consistent_with_M_c():
 
 def test_functions_are_pure_no_hidden_state():
     # Calling with different (z_rei, gamma, omega) side by side must not interfere -- there is no
-    # module-level state to leak between calls (unlike ashvini.reionization's globals).
+    # module-level state to leak between calls (unlike ashvini.components.reionization's globals).
     a = phys.M_c(6.0, z_rei=7, gamma=15)
     b = phys.M_c(6.0, z_rei=5, gamma=15)
     c = phys.M_c(6.0, z_rei=7, gamma=15)

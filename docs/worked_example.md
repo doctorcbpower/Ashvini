@@ -284,7 +284,7 @@ halo is far too massive to be affected by reionisation at this step.
 ### 5.2 Ashvini's additional rate-dependent correction
 
 This part is **not** in the shared equilibrium module -- it is
-Ashvini-specific, living only in `ashvini/reionization.py`:
+Ashvini-specific, living only in `ashvini/components/reionization.py`:
 
 ```
 X(z,M) = 3*c_omega*(M_c/M)^omega / (1 + c_omega*(M_c/M)^omega) = 1.018e-5
@@ -334,7 +334,7 @@ increasingly:
 `mu_c` stays 30-55 at every one of these steps -- i.e. by the equilibrium
 prescription alone, this halo is always 30-55x too massive to be
 suppressed. Yet `uv_suppression` is floored at exactly 0.0 by
-`np.maximum(suppressed, 0.0)` (`ashvini/reionization.py`, `uv_suppression`)
+`np.maximum(suppressed, 0.0)` (`ashvini/components/reionization.py`, `uv_suppression`)
 for every step below z~6.5 in this example: **all** baryon accretion is
 cut off for this halo from z~6.5 onward, produced entirely by the
 rate-dependent correction term, not by the physical UV-filtering-mass
@@ -582,7 +582,7 @@ recomputed by hand.
   `ashvini/paper_reservoir.py`/`reservoir_stock*.py` -- confirmed (by
   direct search) not called anywhere in the `run_forest`/`run1` pipeline
   traced here; they are separate, standalone models.
-- The Planck15 (`ashvini/reionization.py`)/Planck18 (`ashvini/utils.py`,
+- The Planck15 (`ashvini/components/reionization.py`)/Planck18 (`ashvini/utils.py`,
   `ashvini/components/black_hole_pznk11.py`) cosmology split -- a pre-existing,
   disclosed inconsistency (see `MODELS.md`); this document did not
   quantify whether it is numerically material for the redshifts/masses

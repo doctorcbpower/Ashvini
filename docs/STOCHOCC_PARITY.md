@@ -4,8 +4,8 @@ Question: does `run_events` (Ashvini) give what the engine of Stochastic_Occupat
 of the discreteness paper? Compared: the final stellar mass of the smooth control, and the offset
 Delta = <M_star, stochastic> / M_star, smooth - 1, for the 16 histories of the atomic-gate production set (preset `main`).
 
-How: `scripts/stochocc_parity/dump_histories.py` (run in stochocc's environment) writes each history from its threshold crossing to z = 5.
-`scripts/stochocc_parity/compare_cells.py` runs Ashvini on it with the settings that mean the same: Salpeter 8-100 Msun, Georgy+13
+How: `papers/stochocc/parity/dump_histories.py` (run in stochocc's environment) writes each history from its threshold crossing to z = 5.
+`papers/stochocc/parity/compare_cells.py` runs Ashvini on it with the settings that mean the same: Salpeter 8-100 Msun, Georgy+13
 lifetimes at Z = 0.002, energy closure with eps_fb, a 1e4 K threshold for star formation, f_b = 0.157, initial gas f_b M_h at the crossing, and
 eps_ff = 0.05 expressed in Ashvini's free-fall time (0.05 x 0.141 / 0.2047). The stochocc results are the stored `results/P1_main_s*.json`,
 which a rerun through `driver/` reproduces bit for bit (96 of 96 cells).
@@ -37,7 +37,7 @@ which a rerun through `driver/` reproduces bit for bit (96 of 96 cells).
   against fresh seeds that offset disappears. Errors on the paper's Delta should not treat the histories as independent.
 * **Node spacing does not matter** (0.05-2.7 Myr tested): the event integrator interpolates the history and takes its own substeps.
 
-## Other presets (eps_fb = 0.5, 16 histories, 100 realisations per cell and code, own seeds for every cell, OzSTAR: `scripts/stochocc_parity/ozstar/`)
+## Other presets (eps_fb = 0.5, 16 histories, 100 realisations per cell and code, own seeds for every cell, OzSTAR: `papers/stochocc/parity/ozstar/`)
 
 Mean over the histories of Delta(Ashvini) - Delta(stochocc), in percentage points, with its standard error, with and without history 4018 (the gate
 knife edge described above, an outlier in every row).
@@ -74,7 +74,7 @@ Local smooth controls on histories 4001, 4005, 4009 at eps 0.5: `main_texp` 1.00
 on history 4009 but is 5% high at eps 0.5 (3.20e6 against 3.04e6 Msun); both codes are converged in the step there and Ashvini's result moves by 0.04% for a 0.04% change in the
 initial gas, so it is not a sensitivity to small differences. The cause is not found. These presets have not yet been compared at 100 realisations (`ozstar/submit_presets_p1.sbatch`). The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
 
-## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `scripts/stochocc_parity/ozstar/submit_panel.sbatch`)
+## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `papers/stochocc/parity/ozstar/submit_panel.sbatch`)
 
 Trees are anchored at z_obs = 15, 10, 5 with masses 5e5 x 1.4663^k (tree seeds 10000+i, M_res = 1e4), and each is run through the H2 (M_h >= 7e5) and,
 where it applies, the HI (T_vir >= 1e4 K) gate, with reionisation at z = 8 and the 27 configurations in `panel_configs.py`. Both codes read the tree's own

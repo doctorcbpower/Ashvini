@@ -55,7 +55,7 @@ for z_obs in [float(x) for x in a.zobs.split(",")]:
                     t = np.linspace(cr["t_cross"], traj.t_max, 2001)
                     out[f"z_{key}_{gate}"] = np.array([traj.z_at_t(x) for x in t])
                     out[f"M_{key}_{gate}"] = np.array([traj.mass_msun_at_t(x) for x in t])
-                out[f"meta_{key}_{gate}"] = np.array([cr["z_cross"], cr["M_h_cross"], cr["t_cross"] / 3.15576e16])
+                out[f"meta_{key}_{gate}"] = np.array([cr["z_cross"], cr["M_h_cross"], cr["t_cross"] / (1e9 * 365.25 * 86400.0)])   # Gyr in Julian years, stochocc's unit (Ashvini is not installed where this runs)
                 got = True
             if got:
                 keys.append(key); out[f"M0_{key}"] = M0        # the exact mass: the key holds only 4 digits

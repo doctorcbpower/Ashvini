@@ -1,7 +1,7 @@
 """
 Summarise preset comparisons: for each PRESET, read A_<preset>.json (ashvini_side.py) and S_<preset>.json (stochocc_side.py) from DIR.
 
-    python scripts/stochocc_parity/summarise.py DIR PRESET [PRESET ...]
+    python papers/stochocc/parity/summarise.py DIR PRESET [PRESET ...]
 Prints, over the histories, the range of the smooth-control ratio, the median Delta of each code, and the mean difference in Delta with its standard error.
 """
 import json

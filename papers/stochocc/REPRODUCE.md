@@ -2,7 +2,7 @@
 
 The paper's published numbers were made by the stochocc engine in the paper repository
 (`github.com/doctorcbpower/Stochastic_Occupation`; its own map of figures and tables is `docs/manuscript_reproduction.md` there). This directory records, for each result set,
-which engine makes it, how to regenerate it, and whether Ashvini's event integrator reproduces it. The driver is `paper_drivers/stochocc/`.
+which engine makes it, how to regenerate it, and whether Ashvini's event integrator reproduces it. The driver is `papers/stochocc/`.
 
 Status: "engine" is who makes the published numbers today. "parity" is `verified` when the Ashvini result is inside the gates of `verify_panel.py` against stochocc, `partial` when
 some configurations were compared, `none` when Ashvini has no equivalent yet. Revision results (the referee's additions) are made with Ashvini and are added as further rows.
@@ -25,16 +25,23 @@ some configurations were compared, `none` when Ashvini has no equivalent yet. Re
 
 ## Verifying that Ashvini reproduces stochocc
 
-The panel comparison runs the 48 trees (z_obs 15, 10, 5; masses 5e5 x 1.4663^k; tree seeds 10000+i) through 27 configurations on both sides, with a smooth control and 8
-stochastic realisations per cell. The scripts are in `scripts/stochocc_parity/`; the cluster job is `ozstar/submit_panel.sbatch`. Everything is seeded; the seeds are in the scripts' arguments.
+Every comparison is a specification in `specs/`; `python -m papers.stochocc.run SPEC --list` prints its tasks and `--task I` runs one (both sides with `--side both`, which needs
+`--stochocc-root`). Everything is seeded: a cell's realisations take their seeds from the cell, so a task can be rerun alone and gives the same numbers.
+
+| specification | what it compares | tasks | writes (under `--outdir`) |
+|---|---|---|---|
+| `specs/panel_native.json` | the 48-tree panel (z_obs 15, 10, 5; masses 5e5 x 1.4663^k; tree seeds 10000+i), 27 configurations, the tree's own nodes, 8 realisations per cell | 48, one per tree | `A_<tree>.json`, `S_<tree>.json` |
+| `specs/presets_eps05.json` | the production presets `main_Z014`, `scan_kroupa`, `scan_chabrier`, `scan_salp_nuK`, `scan_wind{0.5,2.0}`, `scan_rei{8,6}` at eps_fb = 0.5, 16 histories, 100 realisations | 128 | `A_<preset>_<history>.json`, `S_...` |
+| `specs/presets_p1.json` | `main_texp`, `clipoff`, `scan_kscale{2,4,8}` at eps 0.5 and `linear` at eps 0.5 and 0.1 | 86 | same |
 
 | step | command | writes |
 |---|---|---|
-| tree histories (native merger nodes) | `python scripts/stochocc_parity/dump_panel_histories.py --native` (in the stochocc environment) | `panel_histories_native.npz` |
-| both sides | `sbatch --array=0-47 scripts/stochocc_parity/ozstar/submit_panel.sbatch` | `A_<tree>.json`, `S_<tree>.json` |
-| gates | `python -m paper_drivers.stochocc.verify_panel <results dir>` | prints the table, exits 1 on a failure |
+| tree histories | `python papers/stochocc/parity/dump_panel_histories.py --native` (in the stochocc environment); `dump_histories.py` for the production histories | `panel_histories_native.npz`, `histories.npz` |
+| one task | `python -m papers.stochocc.run papers/stochocc/specs/panel_native.json --task 0 --root <dir> --side both --stochocc-root <dir>` | one A and one S file |
+| cluster | `sbatch --array=0-47 papers/stochocc/parity/ozstar/submit_panel.sbatch` (and `submit_presets.sbatch`, `submit_presets_p1.sbatch`) | as above |
+| gates | `python -m papers.stochocc.parity.verify_panel <results dir>` | prints the table, exits 1 on a failure |
 
-The production presets (`main_Z014`, `scan_*`) are compared with `scripts/stochocc_parity/{ashvini_side,stochocc_side}.py` and `summarise.py`, and the results are in `docs/STOCHOCC_PARITY.md`.
+The preset comparisons are summarised by `parity/summarise.py` and the results are in `docs/STOCHOCC_PARITY.md`.
 
 ## Environment
 

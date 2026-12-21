@@ -1,7 +1,7 @@
 """
 Ashvini's side of a preset comparison. PRESETS maps a stochocc preset to the Ashvini settings that mean the same.
 
-    python scripts/stochocc_parity/ashvini_side.py HISTORIES.npz PRESET EPS OUT.json [--n 100] [--seed0 1000]  (the seeds of cell (history, eps) start at seed0 + 1000 (history - 4000) + 1e5 eps_percent)
+    python papers/stochocc/parity/ashvini_side.py HISTORIES.npz PRESET EPS OUT.json [--n 100] [--seed0 1000]  (the seeds of cell (history, eps) start at seed0 + 1000 (history - 4000) + 1e5 eps_percent)
 """
 import argparse
 import json

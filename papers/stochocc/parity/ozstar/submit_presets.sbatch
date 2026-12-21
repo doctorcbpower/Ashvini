@@ -1,6 +1,6 @@
 #!/bin/bash
 # Ashvini event integrator against Stochastic_Occupation, one (preset, history) cell per array task, both codes in the same task.
-#   sbatch --array=0-127 scripts/stochocc_parity/ozstar/submit_presets.sbatch
+#   sbatch --array=0-127 papers/stochocc/parity/ozstar/submit_presets.sbatch
 # Task i: preset = PRESETS[i / 16], history = the (i % 16)-th of the 16 production histories. Finished tasks are skipped (resume).
 #SBATCH --job-name=stochocc_parity
 #SBATCH --ntasks=1
@@ -22,9 +22,9 @@ echo "task ${SLURM_ARRAY_TASK_ID}: preset $P history $SEED eps $EPS n $N on $(ho
 echo "ROOT=$ROOT STOCH=$STOCH script=$0"
 [ -d "$STOCH/src/stochocc" ] || { echo "no Stochastic_Occupation checkout at $STOCH: set STOCHOCC_ROOT in this script or submit with sbatch --export=ALL,STOCHOCC_ROOT=..." >&2; exit 1; }
 if [ ! -s "$OUT/A_${P}_${SEED}.json" ]; then
-  (cd "$ROOT/Ashvini" && python scripts/stochocc_parity/ashvini_side.py "$ROOT/histories.npz" "$P" "$EPS" "$OUT/A_${P}_${SEED}.json" --n "$N" --only "$SEED")
+  (cd "$ROOT/Ashvini" && python papers/stochocc/parity/ashvini_side.py "$ROOT/histories.npz" "$P" "$EPS" "$OUT/A_${P}_${SEED}.json" --n "$N" --only "$SEED")
 fi
 if [ ! -s "$OUT/S_${P}_${SEED}.json" ]; then
-  (cd "$STOCH" && PYTHONPATH="$STOCH/src:$STOCH/analysis:$(cat "$ROOT/foraois_src.txt")" python "$ROOT/Ashvini/scripts/stochocc_parity/stochocc_side.py" "$P" "$EPS" "$OUT/S_${P}_${SEED}.json" --n "$N" --only "$SEED")
+  (cd "$STOCH" && PYTHONPATH="$STOCH/src:$STOCH/analysis:$(cat "$ROOT/foraois_src.txt")" python "$ROOT/Ashvini/papers/stochocc/parity/stochocc_side.py" "$P" "$EPS" "$OUT/S_${P}_${SEED}.json" --n "$N" --only "$SEED")
 fi
 echo "finished at $(date)"

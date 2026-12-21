@@ -1,6 +1,6 @@
 #!/bin/bash
 # The multi-panel configurations (panel_configs.py), both codes, one tree per array task: 48 trees = --array=0-47.
-#   sbatch -D /fred/oz009/cpower/ashvini_parity --array=0-47 /fred/oz009/cpower/ashvini_parity/Ashvini/scripts/stochocc_parity/ozstar/submit_panel.sbatch
+#   sbatch -D /fred/oz009/cpower/ashvini_parity --array=0-47 /fred/oz009/cpower/ashvini_parity/Ashvini/papers/stochocc/parity/ozstar/submit_panel.sbatch
 # Needs $ROOT/panel_histories_native.npz (dump_panel_histories.py --native: the tree's own nodes). Task i runs the i-th tree of that file; finished sides are skipped (resume).
 # The heavy trees (z_obs = 5, 1e8 Msun) take hours; the time limit is long on purpose.
 #SBATCH --job-name=stochocc_panel
@@ -21,9 +21,9 @@ echo "task ${SLURM_ARRAY_TASK_ID}: tree $KEY n $N on $(hostname) at $(date)"
 echo "ROOT=$ROOT STOCH=$STOCH script=$0"
 [ -d "$STOCH/src/stochocc" ] || { echo "no Stochastic_Occupation checkout at $STOCH: set STOCHOCC_ROOT" >&2; exit 1; }
 if [ ! -s "$OUT/A_${KEY}.json" ]; then
-  (cd "$ROOT/Ashvini" && python scripts/stochocc_parity/ashvini_panel_side.py "$ROOT/panel_histories_native.npz" "$OUT/A_${KEY}.json" --n "$N" --only "$KEY")
+  (cd "$ROOT/Ashvini" && python papers/stochocc/parity/ashvini_panel_side.py "$ROOT/panel_histories_native.npz" "$OUT/A_${KEY}.json" --n "$N" --only "$KEY")
 fi
 if [ ! -s "$OUT/S_${KEY}.json" ]; then
-  (cd "$STOCH" && PYTHONPATH="$STOCH/src:$STOCH/analysis:$(cat "$ROOT/foraois_src.txt")" python "$ROOT/Ashvini/scripts/stochocc_parity/stochocc_panel_side.py" "$ROOT/panel_histories_native.npz" "$OUT/S_${KEY}.json" --n "$N" --only "$KEY")
+  (cd "$STOCH" && PYTHONPATH="$STOCH/src:$STOCH/analysis:$(cat "$ROOT/foraois_src.txt")" python "$ROOT/Ashvini/papers/stochocc/parity/stochocc_panel_side.py" "$ROOT/panel_histories_native.npz" "$OUT/S_${KEY}.json" --n "$N" --only "$KEY")
 fi
 echo "finished at $(date)"

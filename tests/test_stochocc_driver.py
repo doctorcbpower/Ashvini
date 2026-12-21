@@ -4,8 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
-from paper_drivers.stochocc import registry
-from paper_drivers.stochocc.verify_panel import compare, main
+from papers.stochocc import registry
+from papers.stochocc.parity.verify_panel import compare, main
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -54,3 +54,18 @@ def test_every_result_set_is_in_reproduce_md():
     assert not missing, missing
     assert len({r["id"] for r in registry.RESULT_SETS}) == len(registry.RESULT_SETS)
     assert all(r["parity"] == "verified" or r["needs"] for r in registry.RESULT_SETS)
+
+
+def test_specs_list_their_tasks():
+    import json
+
+    from papers.stochocc.run import cells
+    spec = json.loads((REPO / "papers" / "stochocc" / "specs" / "presets_p1.json").read_text())
+    tasks = cells(spec)
+    assert len(tasks) == 86 and tasks[80]["preset"] == "linear" and tasks[80]["eps"] == "0.5,0.1"
+    for f in (REPO / "papers" / "stochocc" / "specs").glob("*.json"):
+        s = json.loads(f.read_text())
+        assert s["name"] == f.stem and s["kind"] in ("presets", "panel") and s["n"] > 0
+        if s["kind"] == "presets":
+            from papers.stochocc.parity.ashvini_side import PRESETS
+            assert all(c["preset"] in PRESETS for c in s["cells"])

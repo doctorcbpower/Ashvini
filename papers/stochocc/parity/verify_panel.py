@@ -1,9 +1,9 @@
 """
 The parity gates: Ashvini's event integrator against the stochocc engine on the panel.
 
-    python -m paper_drivers.stochocc.verify_panel RESULTS_DIR [--ctrl-tol 0.002] [--z-max 3]
+    python -m papers.stochocc.parity.verify_panel RESULTS_DIR [--ctrl-tol 0.002] [--z-max 3]
 
-RESULTS_DIR holds the A_*.json (Ashvini) and S_*.json (stochocc) files written by `scripts/stochocc_parity/{ashvini,stochocc}_panel_side.py`.
+RESULTS_DIR holds the A_*.json (Ashvini) and S_*.json (stochocc) files written by `papers/stochocc/parity/{ashvini,stochocc}_panel_side.py`.
 Two gates per configuration, evaluated over the trees where both codes formed stars:
 
   control    the median over trees of M_star(Ashvini) / M_star(stochocc) for the smooth (expected-value) run is within ctrl_tol of 1;

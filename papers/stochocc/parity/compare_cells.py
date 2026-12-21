@@ -1,7 +1,7 @@
 """
 Compare Ashvini's event integrator with Stochastic_Occupation on the halo histories of its production set.
 
-    python scripts/stochocc_parity/compare_cells.py HISTORIES.npz SEEDS EPS [--n 200] [--seed0 1000] [--match] [--stochocc-results DIR]
+    python papers/stochocc/parity/compare_cells.py HISTORIES.npz SEEDS EPS [--n 200] [--seed0 1000] [--match] [--stochocc-results DIR]
 
 SEEDS and EPS are comma-separated (e.g. 4000,4001 and 0.1,0.5). For each cell it runs Ashvini's smooth control and N stochastic
 realisations from the threshold crossing with the initial gas, with the settings that mean the same as the paper's (Salpeter 8-100 Msun,
@@ -21,7 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path.home() / "MyCodes" / "Stochastic_Occupation" / "src"))
 

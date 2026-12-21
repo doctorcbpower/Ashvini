@@ -1,3 +1,4 @@
+import bisect
 import numpy as np
 
 from .. import agn_feedback as agn
@@ -197,7 +198,7 @@ class EventBlackHole:
         rate = float(rate[0])
         res.bh_times.append(t_b)
         res.bh_rates.append(rate)
-        k = np.searchsorted(res.bh_times, t_b - self.delay, side="right") - 1
+        k = bisect.bisect_right(res.bh_times, t_b - self.delay) - 1       # the history is a list that grows each substep: no array conversion
         delayed = res.bh_rates[k] if k >= 0 else 0.0
         wind = self.core.wind(one(delayed), None if mid is None else mid, one(z_mid), one(hm))
         return float(bh_new[0]), rate, float(wind[0])

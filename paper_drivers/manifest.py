@@ -13,8 +13,8 @@ output file. A run in production mode refuses to start from a dirty tree, so tha
 commit it names.
 
 Command line (from the repository root):
-    python -m paper_drivers.hzbh.manifest check            is the tree clean enough for a production run?
-    python -m paper_drivers.hzbh.manifest verify RUN_DIR   do the output files still match the manifest?
+    python -m paper_drivers.manifest check            is the tree clean enough for a production run?
+    python -m paper_drivers.manifest verify RUN_DIR   do the output files still match the manifest?
 """
 from __future__ import annotations
 
@@ -128,7 +128,8 @@ class Run:
             command=sys.argv, cwd=os.getcwd(),
             spec_sha256=self.spec_sha256, spec=self.resolved,
             ashvini=self.ashvini_state, foraois=self.foraois_state,
-            modules={**loaded_module_hashes(self.repo_root, "ashvini"), **loaded_module_hashes(self.repo_root, "paper_drivers")},
+            modules={**loaded_module_hashes(self.repo_root, "ashvini"), **loaded_module_hashes(self.repo_root, "paper_drivers"),
+                     **loaded_module_hashes(self.repo_root, "papers")},
             environment=environment(), outputs=outputs, output_content_sha256=content, notes=self.notes,
         )
         (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True, default=str) + "\n")

@@ -21,7 +21,7 @@ A process can end the interval early by setting ``frame.stop = True`` (a thresho
 do); the processes after it are skipped.
 
 The order is the model's operator splitting, so it is part of the result: ``chain.describe()`` prints it, and the run record
-(paper_drivers.hzbh.manifest) should store ``chain.names`` next to the configuration.
+(paper_drivers.manifest) should store ``chain.names`` next to the configuration.
 """
 from __future__ import annotations
 

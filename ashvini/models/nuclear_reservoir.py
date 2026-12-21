@@ -20,7 +20,7 @@ Units. Inputs and results are in Msun, Gyr and pc (halo masses, seed mass, times
 is CGS, as in ``ashvini.processes``; the conversion is done once, at the top and at the bottom.
 
 Parameters. ``PARAMETERS`` below is a plain dictionary of every setting with its default. ``run(..., **overrides)`` changes any of
-them by name and refuses names that are not in it. The run specifications of ``paper_drivers/hzbh`` store the overrides, and
+them by name and refuses names that are not in it. The run specifications of ``papers/hzbh`` store the overrides, and
 the defaults are filled in from here, so editing a default here changes the hash of every specification.
 """
 from __future__ import annotations
@@ -416,7 +416,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     )
 
 
-# The run specifications fill in defaults from this dictionary (see paper_drivers.hzbh.provenance.resolved_kwargs).
+# The run specifications fill in defaults from this dictionary (see paper_drivers.provenance.resolved_kwargs).
 run.defaults = PARAMETERS
 
 

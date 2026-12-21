@@ -1,15 +1,15 @@
-# Paper driver for the high-redshift black hole growth paper (`paper_drivers/hzbh`)
+# The record of a run: the shared machinery (`paper_drivers/`) and the hzbh paper (`papers/hzbh/`)
 
 Purpose: every number in the paper can be traced to a run, and every run to the exact code and parameters that produced it.
-Ashvini holds the physics; this package only calls it and records what was called. Step 1 (below) is the record-keeping layer.
+Ashvini holds the physics; `paper_drivers/` (specification, provenance, manifest) is shared by every paper and only records what was called; `papers/hzbh/` holds the paper's specifications, `run.py`, tree handling and plots.
 
 ## Workflow
 
 1. Write a run specification (`RunSpec`): the model function (`"module:function"`), overrides of its keyword arguments, and
    every other input the numbers depend on (halo masses, tree settings and seeds, grids, seed masses). Store it as JSON.
-2. Commit. A production run refuses to start if anything under `ashvini/`, `paper_drivers/`, `paper_reservoir_params.yaml` or
+2. Commit. A production run refuses to start if anything under `ashvini/`, `paper_drivers/`, `papers/`, `paper_reservoir_params.yaml` or
    `run_params.yaml` (and, if `FORAOIS_ROOT` is set, foraois `src/` and `config/`) differs from the commit.
-   `python -m paper_drivers.hzbh.manifest check` says whether a run could start now.
+   `python -m paper_drivers.manifest check` says whether a run could start now.
 3. Run inside the context manager:
 
        with Run(spec, outdir) as run:
@@ -18,13 +18,13 @@ Ashvini holds the physics; this package only calls it and records what was calle
 
    This creates `outdir/<run_id>/` with `spec_resolved.json` (every model keyword, defaults filled in) and `manifest.json`.
    The run id is `<name>_<UTC time>_<spec hash>_<commit>`, with `-dirty` appended if the tree was not clean.
-4. Later: `python -m paper_drivers.hzbh.manifest verify <run directory>` checks that the output files and the specification are
+4. Later: `python -m paper_drivers.manifest verify <run directory>` checks that the output files and the specification are
    still exactly what the manifest records.
 
 ## What the manifest holds
 
 The resolved specification and its SHA-256; the commits of Ashvini and foraois and the dirty files (with hashes) if any;
-SHA-256 of every `ashvini` and `paper_drivers` source file imported during the run; Python, platform, thread settings and every
+SHA-256 of every `ashvini`, `paper_drivers` and `papers` source file imported during the run; Python, platform, thread settings and every
 installed package version (with a hash of the list); command line, start and finish times; SHA-256 of each registered output.
 `grade` is `production` only for a run requested as production from a clean tree; anything else is `exploratory`.
 
@@ -64,6 +64,6 @@ dictionary, so editing a default changes the hash.
 ## Reference values
 
 `tests/reference_outputs/hzbh_smoke_v2_revised.json` holds the critical seeds of the five fixture haloes made with the
-specification `specs/smoke_fixture_v2_revised.json`; the test fails if the specification hash or the numbers change. It was
+specification `papers/hzbh/specs/smoke_fixture_v2_revised.json`; the test fails if the specification hash or the numbers change. It was
 regenerated on 2026-12-07 after the constants were unified (the critical seeds moved by at most 3e-5, relative). Regenerate it
 only for a deliberate change, and note the reason in the file.

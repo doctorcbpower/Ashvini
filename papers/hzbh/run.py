@@ -1,7 +1,7 @@
 """
 Command line entry point: run one specification as a recorded run.
 
-    python -m paper_drivers.hzbh.run SPEC.json --outdir OUT [--cache TREE_CACHE] [--allow-dirty] [--exploratory]
+    python -m papers.hzbh.run papers/hzbh/specs/SPEC.json --outdir OUT [--cache TREE_CACHE] [--allow-dirty] [--exploratory]
 
 Production mode (the default) refuses to start unless the code is exactly a commit. ``--allow-dirty`` starts anyway and the
 run is graded exploratory; ``--exploratory`` is the same without the refusal. PCH08 trees need FORAOIS_ROOT and a --cache.
@@ -18,8 +18,9 @@ from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time
 from ashvini.models.nuclear_reservoir import _cosmology
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 
-from .manifest import DirtyTreeError, Run
-from .runspec import RunSpec
+from paper_drivers.manifest import DirtyTreeError, Run
+from paper_drivers.runspec import RunSpec
+
 from .trees import load_trees
 
 

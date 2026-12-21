@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .provenance import REPO_ROOT, git_state, sha256_file, sha256_obj
+from paper_drivers.provenance import REPO_ROOT, git_state, sha256_file, sha256_obj
 
 
 @dataclasses.dataclass

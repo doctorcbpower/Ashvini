@@ -1,5 +1,5 @@
 """
-Tests of the paper driver (paper_drivers.hzbh) against direct calls to Ashvini, on the five-halo fixture.
+Tests of the paper driver (papers.hzbh, paper_drivers) against direct calls to Ashvini, on the five-halo fixture.
 
 The central test says that the driver adds nothing to the physics: its critical seeds are identical, bit for bit, to those of a
 direct call of the model on the same grid. A committed reference pins the revised model's smoke result and the hash of its fully
@@ -15,10 +15,10 @@ from ashvini import utils
 from ashvini.cosmology import PLANCK18, interpolate_tree_onto_grid, uniform_time_grid
 from ashvini.models import nuclear_reservoir
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
-from paper_drivers.hzbh.run import run_critical_seed
-from paper_drivers.hzbh.manifest import Run
-from paper_drivers.hzbh.runspec import RunSpec
-from paper_drivers.hzbh.trees import load_trees, tree_key
+from papers.hzbh.run import run_critical_seed
+from paper_drivers.manifest import Run
+from paper_drivers.runspec import RunSpec
+from papers.hzbh.trees import load_trees, tree_key
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = {"source": "fixture", "path": "tests/fixtures/merger_trees_fixture.h5", "mass_bin": 1e10}
@@ -56,7 +56,7 @@ SMOKE = {"smoke_fixture_v2_revised": "hzbh_smoke_v2_revised.json", "smoke_fixtur
 @pytest.mark.parametrize("name", list(SMOKE))
 def test_revised_smoke_result_matches_the_committed_reference(tmp_path, name):
     ref = json.loads((ROOT / "tests" / "reference_outputs" / SMOKE[name]).read_text())
-    spec = RunSpec.from_json(ROOT / "paper_drivers" / "hzbh" / "specs" / f"{name}.json")
+    spec = RunSpec.from_json(ROOT / "papers" / "hzbh" / "specs" / f"{name}.json")
     assert spec.hash() == ref["spec_sha256"], ("the resolved specification changed: a library default or fiducial parameter "
                                                "differs from the one the reference was made with")
     res, _ = _drive(spec, tmp_path)
@@ -64,7 +64,7 @@ def test_revised_smoke_result_matches_the_committed_reference(tmp_path, name):
 
 
 def test_the_outputs_are_registered_and_verify(tmp_path):
-    from paper_drivers.hzbh.manifest import verify
+    from paper_drivers.manifest import verify
     res, run = _drive(_spec(*V2), tmp_path)
     m = json.loads((run.dir / "manifest.json").read_text())
     assert set(m["outputs"]) == {"results.npz", "summary.json", "trajectories_critical.npz"}
@@ -72,7 +72,7 @@ def test_the_outputs_are_registered_and_verify(tmp_path):
 
 
 def test_the_command_line_records_the_tree_file_hash(tmp_path, capsys):
-    from paper_drivers.hzbh.run import main
+    from papers.hzbh.run import main
     spec_file = tmp_path / "spec.json"
     _spec(*V2, n_steps=61).to_json(spec_file)
     assert main([str(spec_file), "--outdir", str(tmp_path / "out"), "--exploratory"]) == 0
@@ -137,7 +137,7 @@ def test_trajectories_at_both_seeds_are_saved_and_plotted(tmp_path):
     assert np.all(fixed["seed_mass"] == 1e5)
     planted = np.argmax(crit["bh_mass"] > 0.0, axis=1)                 # the seed appears after the first nuclear stars
     assert np.allclose(crit["bh_mass"][np.arange(5), planted], crit["seed_mass"], rtol=1e-12)
-    from paper_drivers.hzbh.manifest import verify
+    from paper_drivers.manifest import verify
     assert verify(run.dir) == []
-    from paper_drivers.hzbh.plot_trajectories import plot_run
+    from papers.hzbh.plots.trajectories import plot_run
     assert plot_run(run.dir).exists()

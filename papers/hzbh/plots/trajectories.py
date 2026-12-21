@@ -1,9 +1,9 @@
 """
 Plot the histories of a recorded run: halo mass, gas, stars and the black hole against cosmic time, one line per tree.
 
-    python -m paper_drivers.hzbh.plot_trajectories RUN_DIR [--out FIGURE.png]
+    python -m papers.hzbh.plots.trajectories RUN_DIR [--out FIGURE.png]
 
-RUN_DIR is a run directory made by ``paper_drivers.hzbh.run``. It holds ``trajectories_critical.npz`` (every tree at its own
+RUN_DIR is a run directory made by ``papers.hzbh.run``. It holds ``trajectories_critical.npz`` (every tree at its own
 critical seed) and, if the specification gave ``inputs.fixed_seed_msun``, ``trajectories_fixed.npz`` (every tree at that one
 seed). Each file is a row of four panels sharing one mass axis and joined with no gap between them; a tree has the same colour in every panel. Solid lines are the total of a kind and
 the other line styles show its parts: gas (cold gas in the galaxy and nucleus, solid; hot halo gas, dashed), stars (all stars,

@@ -14,7 +14,7 @@ from ashvini import constants as C
 from ashvini import cosmology
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCES = sorted(p for d in ("ashvini", "paper_drivers") for p in (ROOT / d).rglob("*.py")
+SOURCES = sorted(p for d in ("ashvini", "paper_drivers", "papers") for p in (ROOT / d).rglob("*.py")
                  if str(p.relative_to(ROOT)) != "ashvini/constants.py")
 
 # value, as a literal would carry it, and the name to use instead

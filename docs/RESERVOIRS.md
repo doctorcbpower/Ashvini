@@ -7,7 +7,7 @@ Physics is grouped by what it is, not by which paper used it.
 | Processes | `ashvini/processes/` | One module per physical process, each a set of pure functions of arrays with its equation in the docstring: `accretion`, `halo_growth`, `halo_structure`, `reionization`, `angular_momentum`, `free_fall`, `star_formation`, `black_holes`, `feedback`, `cooling`, `budget`. |
 | Models | `ashvini/models/` | A complete model is a short file that calls processes in order and says what is recorded. `nuclear_reservoir.py` is the galaxy and nuclear gas reservoirs fed by angular-momentum selection, with a growing black hole and its critical seed mass. |
 | General chain | `components/`, `integrators/`, `chain.py`, `main.py` | The one-zone model: components, a process chain, and the grid and event time integrators. |
-| Papers | `paper_drivers/<paper>/` | Run specifications, trees, plots and the record of what was run. No physics. |
+| Papers | `papers/<paper>/` | REPRODUCE.md, data manifest, run specifications, `run.py`, trees and plots. No physics. The run record (`paper_drivers/`) is shared by all papers. |
 
 A process module never imports a model, and a model never carries a copy of a process. If a model needs a different equation, the
 equation goes in the process module under a name that says how it differs, and the model chooses it with a setting.

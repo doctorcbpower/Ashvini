@@ -1,5 +1,5 @@
 """
-Tests of the paper driver's provenance layer (paper_drivers.hzbh): resolved specifications, the dirty-tree rule for
+Tests of the paper driver's provenance layer (paper_drivers): resolved specifications, the dirty-tree rule for
 production runs, and the manifest with its output hashes. None of these runs a physics model.
 """
 import json
@@ -7,9 +7,9 @@ import subprocess
 
 import pytest
 
-from paper_drivers.hzbh.manifest import DirtyTreeError, Run, verify
-from paper_drivers.hzbh.provenance import git_state, resolved_kwargs, sha256_obj
-from paper_drivers.hzbh.runspec import RunSpec
+from paper_drivers.manifest import DirtyTreeError, Run, verify
+from paper_drivers.provenance import git_state, resolved_kwargs, sha256_obj
+from paper_drivers.runspec import RunSpec
 
 
 def _toy(x=1.0, scale=2.0):

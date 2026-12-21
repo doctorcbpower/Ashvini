@@ -16,12 +16,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-# .../Ashvini/paper_drivers/hzbh/provenance.py -> .../Ashvini
-REPO_ROOT = Path(__file__).resolve().parents[2]
+# .../Ashvini/paper_drivers/provenance.py -> .../Ashvini
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Paths inside the repository whose state decides whether a result can be reproduced from a commit. Anything else
 # (figures, notebooks, other scripts' outputs) can be dirty without changing a number.
-DEFAULT_WATCH = ("ashvini", "paper_drivers", "paper_reservoir_params.yaml", "run_params.yaml")
+DEFAULT_WATCH = ("ashvini", "paper_drivers", "papers", "paper_reservoir_params.yaml", "run_params.yaml")
 
 KEY_PACKAGES = ("numpy", "scipy", "astropy", "numba", "h5py", "pyyaml", "matplotlib", "pandas")
 THREAD_VARS = ("OMP_NUM_THREADS", "NUMBA_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")

@@ -6,7 +6,7 @@ import pytest
 from scipy.integrate import solve_ivp
 from scipy.special import ndtr
 
-from ashvini import black_holes_growth_slimdisk as bs
+from ashvini.components import black_hole_slimdisk as bs
 from ashvini.constants import G, Msun_g, pc_cm
 from ashvini.cosmology import MENON_POWER_2024
 from ashvini.models import nuclear_reservoir

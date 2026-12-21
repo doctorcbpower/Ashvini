@@ -10,7 +10,7 @@ from ashvini.processes import angular_momentum, black_holes, feedback, halo_stru
 
 # ---- the CGS processes against the older functions in solar masses, Gyr and parsecs ------------------------------------------
 def test_cgs_processes_agree_with_the_msun_gyr_functions():
-    from ashvini.black_holes_growth_slimdisk import eddington_rate_std_per_unit_mass, time_freefall_enclosed
+    from ashvini.components.black_hole_slimdisk import eddington_rate_std_per_unit_mass, time_freefall_enclosed
     from ashvini.constants import Gyr_s, pc_cm
     from ashvini.processes import free_fall
     rng = np.random.default_rng(3)

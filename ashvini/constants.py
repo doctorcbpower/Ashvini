@@ -2,8 +2,8 @@
 Canonical physical and astronomical constants (CGS unless noted), shared
 across every growth-model implementation in this package.
 
-Single source of truth: black_holes_growth.py and
-black_holes_growth_slimdisk.py previously each hard-coded their own
+Single source of truth: black_hole_pznk11.py and
+black_hole_slimdisk.py previously each hard-coded their own
 independent copy of these values. They happened to agree, but nothing
 enforced that -- exactly the failure mode that produced a real (if small)
 numerical mismatch when this session's paper-analysis prototype (a

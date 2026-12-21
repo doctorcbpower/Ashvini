@@ -16,7 +16,7 @@ run1() was rewritten (see ashvini/main.py) to replace its five per-step
 solve_ivp calls with a closed-form/quadrature vectorised update -- see the
 module-level comment in main.py for the numerical scheme. A sixth quantity,
 bh_mass, was added later (BH seeding + Eddington-limited growth + AGN
-feedback on gas_mass, see ashvini/black_holes_growth.py and
+feedback on gas_mass, see ashvini/components/black_hole_pznk11.py and
 ashvini/agn_feedback.py). REFERENCE_FINAL_VALUES below was recaptured from
 that implementation; run1_scalar() (the old solve_ivp-based version, kept as
 a reference) is cross-checked against it in
@@ -211,7 +211,7 @@ def test_sfr_computed_from_clamped_gas_mass_not_raw_ode_output():
 
 
 def test_bh_seeding_and_growth(tree_data):
-    from ashvini import black_holes_growth as bh_growth
+    from ashvini.components import black_hole_pznk11 as bh_growth
 
     halo_masses, halo_mass_rates, redshift = tree_data
 

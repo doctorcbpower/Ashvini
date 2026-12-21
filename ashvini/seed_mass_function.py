@@ -1,6 +1,6 @@
 """
 Convert a critical-seed-mass boundary M_seed,crit(M_halo) (e.g. from
-ashvini.black_holes_growth_slimdisk / the "hobbs_slimdisk" growth model,
+ashvini.components.black_hole_slimdisk / the "hobbs_slimdisk" growth model,
 or the standalone seed_halo_boundary.py analysis script in
 AshviniPapers/High_z_Black_Hole_Growth/analysis/) into a predicted
 fraction of a given seed-formation channel that requires a

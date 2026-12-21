@@ -3,7 +3,7 @@ Tests for the optional isothermal-sphere M-sigma self-regulation AGN
 coupling (black_holes.sigma_feedback -- King 2003, 2005; Power, Zubovas,
 Nayakshin & King 2011), replacing the constant eta_agn AGN wind coupling
 with one gated by M_BH relative to M_sigma(halo_mass, redshift). See
-ashvini.black_holes_growth.velocity_dispersion/m_sigma,
+ashvini.components.black_hole_pznk11.velocity_dispersion/m_sigma,
 ashvini.agn_feedback.coupling_switch/agn_wind_mass_rate, and MODELS.md's
 "AGN feedback" section.
 """
@@ -15,7 +15,7 @@ import pytest
 
 from ashvini import agn_feedback as agn
 from ashvini.run_params import PARAMS
-from ashvini import black_holes_growth as bh_growth
+from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import main
 from ashvini import utils
 

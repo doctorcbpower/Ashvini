@@ -184,7 +184,7 @@ A rate `eps_d * M_gas / t_disc`, with `t_disc = R_d / V_c` the disc's dynamical 
 
 What this leaves out: the concentration and disc-gravity corrections (the fuller formula in the DiscModels package gives a disc 0.55-0.70 times as large for the cases tried, which `angular_momentum_ratio` can mimic), a spin that changes with time or differs between haloes, the disc's stability (Toomre) condition, molecular hydrogen, and the disc's effect on the dark matter halo. The disc is a test of what a disc-based star formation does, not a disc galaxy model. `scripts/disc_threshold_subset.py` (the threshold; it changes the stellar mass by 3 percent or less for thresholds up to 10 Msun/pc^2) and `scripts/disc_star_formation_laws.py` (the rate law; the Schmidt-Kennicutt law gives 1.5 to 11 times the stars of the usual law at the fiducial parameters, 1e8 to 1e11 Msun) compare them with the usual law on a few haloes.
 
-## Black hole growth ([`black_holes_growth.py`](ashvini/black_holes_growth.py))
+## Black hole growth ([`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 Eddington rate (mass-proportional):
 
@@ -226,7 +226,7 @@ Default values:
 | efficiency | `black_holes.efficiency` | 0.001 | `epsilon_BH`, gas-supply growth efficiency (same functional form as SF efficiency) |
 | eddington_multiplier | `black_holes.eddington_multiplier` | 1.0 | `f_Edd`, Eddington cap multiplier (>1 allows super-Eddington growth) |
 
-## AGN feedback ([`agn_feedback.py`](ashvini/agn_feedback.py), [`black_holes_growth.py`](ashvini/black_holes_growth.py))
+## AGN feedback ([`agn_feedback.py`](ashvini/agn_feedback.py), [`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 ```
 Mdot_AGN,wind = eta_agn_eff * Mdot_BH,delayed
@@ -257,7 +257,7 @@ Self-regulated BH mass scale (`m_sigma`, King 2003/2005, PZNK11 eq. 5):
 M_sigma(sigma) = (f_g * kappa_es / (pi * G^2)) * sigma^4
 ```
 
-`kappa_es = sigma_thomson/m_p` is the electron-scattering opacity -- a different quantity from the Eddington-rate constant `kappa` in [Black hole growth](#black-hole-growth-black_holes_growthpy) above, despite the shared name in the literature. `sigma = 0` gives `M_sigma = 0`.
+`kappa_es = sigma_thomson/m_p` is the electron-scattering opacity -- a different quantity from the Eddington-rate constant `kappa` in [Black hole growth](#black-hole-growth-black_hole_pznk11py) above, despite the shared name in the literature. `sigma = 0` gives `M_sigma = 0`.
 
 Effective coupling (`coupling_switch`, replacing the constant `eta_agn`):
 
@@ -288,13 +288,13 @@ PZNK11 do not give an equation for *how* growth halts once `M_BH` approaches `M_
 ceiling(M_halo, z) = M_sigma * (1 + 0.41 * sigma_200 / h(z))
 ```
 
-`sigma_200 = sigma(M_halo, z) / (200 km/s)`, `h(z)` the dimensionless Hubble parameter (`utils.h_of_z`). `growth_cap_enabled: True` (`black_holes_growth.growth_ceiling`) applies this as a **hard cutoff**: `dM_BH/dt = 0` once `M_BH >= ceiling`, implemented by clipping each step's growth-update result to the ceiling (exact, not an approximation -- `M_BH` is monotonically non-decreasing in this model, so clipping the endpoint is equivalent to freezing the ODE the instant it would cross the ceiling). Because `ceiling` grows with the halo (via `sigma`), a previously-capped BH can resume growing later if its halo grows enough to raise the ceiling -- this is a deliberate consequence of tying the cap to the halo's own evolving properties, not a bug.
+`sigma_200 = sigma(M_halo, z) / (200 km/s)`, `h(z)` the dimensionless Hubble parameter (`utils.h_of_z`). `growth_cap_enabled: True` (`black_hole_pznk11.growth_ceiling`) applies this as a **hard cutoff**: `dM_BH/dt = 0` once `M_BH >= ceiling`, implemented by clipping each step's growth-update result to the ceiling (exact, not an approximation -- `M_BH` is monotonically non-decreasing in this model, so clipping the endpoint is equivalent to freezing the ODE the instant it would cross the ceiling). Because `ceiling` grows with the halo (via `sigma`), a previously-capped BH can resume growing later if its halo grows enough to raise the ceiling -- this is a deliberate consequence of tying the cap to the halo's own evolving properties, not a bug.
 
 **The hard cutoff itself is a disclosed modelling choice, not an equation read directly off the paper** -- PZNK11 gives the ceiling value, not the transition's functional form. Checked directly (`tests/test_sigma_feedback.py::test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling`): under the same sustained-accretion, maximal-wind conditions where the wind-only mechanism let `M_BH` grow two orders of magnitude past `M_sigma`, the hard cap holds `M_BH` at >90% of its ceiling throughout.
 
 Out of scope for this mechanism (potential follow-ups): an NFW-profile version of `sigma`/`M_sigma`; a smooth (rather than hard-cutoff) transition at the ceiling; and the competing nuclear-cluster feedback channel (Nayakshin, Wilkinson & King 2009).
 
-## Alternative BH growth model: `growth_model: "hobbs_slimdisk"` ([`black_holes_growth_slimdisk.py`](ashvini/black_holes_growth_slimdisk.py), [`spin.py`](ashvini/processes/spin.py))
+## Alternative BH growth model: `growth_model: "hobbs_slimdisk"` ([`black_hole_slimdisk.py`](ashvini/components/black_hole_slimdisk.py), [`spin.py`](ashvini/processes/spin.py))
 
 Selected via `black_holes.growth_model` (default `"pznk11_freefall"`, the
 model above -- unchanged). Ported from the 2026 "Differential Growth"
@@ -410,7 +410,7 @@ history (`halo_mass`, `halo_mass_rate`, `redshift`, the same triple
 the 2026 paper's own bespoke gas-supply model.
 
 **Strict Eddington-limited growth means `r_crit -> infinity`, not
-`r_crit=1`.** `black_holes_growth_slimdisk.bh_growth_step_slimdisk`'s
+`r_crit=1`.** `black_hole_slimdisk.bh_growth_step_slimdisk`'s
 closed-form update has three regimes with boundaries
 `M1=A_bh/(kappa_edd*r_crit)` and `M2=A_bh/kappa_edd=M1*r_crit`; at
 `r_crit=1`, `M1=M2` exactly, so the genuine Eddington-limited

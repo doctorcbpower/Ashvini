@@ -1,6 +1,6 @@
 """
 Tests for the "hobbs_slimdisk" alternative BH growth model
-(ashvini.black_holes_growth_slimdisk), added alongside the pre-existing
+(ashvini.components.black_hole_slimdisk), added alongside the pre-existing
 "pznk11_freefall" default -- see run_params.py's BlackHoleParams.growth_model
 and MODELS.md.
 """
@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from ashvini import black_holes_growth_slimdisk as bs
+from ashvini.components import black_hole_slimdisk as bs
 from ashvini.run_params import PARAMS
 from ashvini import main
 from ashvini.processes.spin import epsilon_from_spin, isco_radius
@@ -211,7 +211,7 @@ def test_king_agn_wind_rate_stronger_in_shallower_halo():
 # ---------------------------------------------------------------------------
 
 def test_run_forest_default_growth_model_unaffected_by_slimdisk_module_import():
-    # Importing black_holes_growth_slimdisk (done at main.py's module
+    # Importing black_hole_slimdisk (done at main.py's module
     # level now) must not change anything about the default
     # "pznk11_freefall" path's behaviour.
     assert PARAMS.bh.growth_model == "pznk11_freefall"
@@ -259,7 +259,7 @@ def test_run_forest_a_star_override_changes_bh_mass_via_epsilon():
     bh_low_spin = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.0)["bh_mass"][:, -1]
     bh_high_spin = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.998)["bh_mass"][:, -1]
     # Higher spin -> higher radiative efficiency -> lower kappa_edd (see
-    # black_holes_growth_slimdisk.eddington_rate_std_per_unit_mass) -> a
+    # black_hole_slimdisk.eddington_rate_std_per_unit_mass) -> a
     # black hole restricted to (or near) Eddington-limited growth ends up
     # less massive at fixed halo/gas history.
     assert bh_high_spin.max() < bh_low_spin.max()

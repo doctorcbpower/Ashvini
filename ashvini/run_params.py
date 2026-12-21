@@ -173,7 +173,7 @@ class SigmaFeedbackParams:
     self-regulation (King 2003, 2005; Power, Zubovas, Nayakshin & King 2011)
     replacing the constant eta_agn AGN wind coupling with one that switches
     on once M_BH crosses the self-regulation mass M_sigma(halo velocity
-    dispersion). See ashvini.black_holes_growth.velocity_dispersion/
+    dispersion). See ashvini.components.black_hole_pznk11.velocity_dispersion/
     m_sigma and ashvini.agn_feedback.coupling_switch, and MODELS.md's "AGN
     feedback" section for the equations. Off by default: enabled=False
     reproduces the prior constant-eta_agn behaviour exactly.
@@ -189,7 +189,7 @@ class SigmaFeedbackParams:
     # unclear part of any theory") -- only this bound on the eventual
     # overshoot -- so a hard cutoff at the ceiling is a disclosed modelling
     # choice, not something read off the paper directly. See
-    # black_holes_growth.growth_ceiling and MODELS.md's "AGN feedback"
+    # black_hole_pznk11.growth_ceiling and MODELS.md's "AGN feedback"
     # section. Requires sigma_feedback.enabled=True (the cap without the
     # wind switch on is not a coherent self-regulation model). Off by
     # default: without it, sigma_feedback is a wind-strength switch only
@@ -202,7 +202,7 @@ class SigmaFeedbackParams:
 class SlimDiskParams:
     """
     black_holes.slimdisk -- only read when black_holes.growth_model is
-    "hobbs_slimdisk" (see ashvini.black_holes_growth_slimdisk and
+    "hobbs_slimdisk" (see ashvini.components.black_hole_slimdisk and
     MODELS.md). Ported from the 2026 "Differential Growth" paper's
     standalone prototype; see
     docs/2026_paper_session_code_catalogue.md for provenance.
@@ -226,7 +226,7 @@ class BlackHoleParams:
     # "pznk11_freefall" (default): the pre-existing model above (constant
     # free-fall time, hard eddington_multiplier cap, eta_agn/M-sigma
     # feedback). "hobbs_slimdisk": the 2026-paper alternative in
-    # ashvini.black_holes_growth_slimdisk (enclosed-mass free-fall,
+    # ashvini.components.black_hole_slimdisk (enclosed-mass free-fall,
     # graded r_crit cap, King 2003 energy-driven feedback) -- see
     # MODELS.md. Selecting "hobbs_slimdisk" does not change any default
     # behaviour under "pznk11_freefall".

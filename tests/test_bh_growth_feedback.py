@@ -1,7 +1,7 @@
 """
 Tests for BH accretion as a genuine gas-mass sink, the Eddington-growth
 multiplier, and the (optionally delayed) AGN wind term -- see
-gas_evolve.update_gas_reservoir, black_holes_growth.py, and main.py's
+gas_evolve.update_gas_reservoir, black_hole_pznk11.py, and main.py's
 run_forest/run1_scalar.
 
 Under the default run_params.yaml (eddington_multiplier=1.0,
@@ -19,7 +19,7 @@ import pytest
 
 from ashvini import agn_feedback as agn
 from ashvini.run_params import PARAMS
-from ashvini import black_holes_growth as bh_growth
+from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import gas_evolve
 from ashvini import main
 

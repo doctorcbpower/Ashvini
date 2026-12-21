@@ -48,4 +48,4 @@ Every switch and parameter is a key of the dictionary `PARAMETERS` in `model.py`
 
 ## Not done yet
 
-The one-zone model (`main.py`, `components/`) still has its own copies of inflow, star formation, winds and black hole growth. Moving it onto `processes/` needs a numerical comparison of the two where they overlap and is a separate step. The modules `paper_reservoir.py`, `hot_halo_correa18.py` and `black_holes_growth_slimdisk.py` are imported by `processes/` as they are; folding their contents into `processes/` is also separate.
+The one-zone model (`main.py`, `components/`) still has its own copies of inflow, star formation, winds and black hole growth. Moving it onto `processes/` needs a numerical comparison of the two where they overlap and is a separate step. The modules `paper_reservoir.py`, `hot_halo_correa18.py` and `black_hole_slimdisk.py` are imported by `processes/` as they are; folding their contents into `processes/` is also separate.

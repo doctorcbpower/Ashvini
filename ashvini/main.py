@@ -7,8 +7,8 @@ from scipy.integrate import solve_ivp
 
 from . import utils as utils
 from . import supernovae_feedback as sn
-from . import black_holes_growth as bh_growth
-from . import black_holes_growth_slimdisk as bh_slimdisk
+from .components import black_hole_pznk11 as bh_growth
+from .components import black_hole_slimdisk as bh_slimdisk
 from . import agn_feedback as agn
 from .processes.spin import epsilon_from_spin
 
@@ -277,7 +277,7 @@ def run_forest(halo_mass, halo_mass_rate, redshift, growth_model=None,
     growth_model, a_star, epsilon, r_crit, epsilon_f, eta_acc : optional
     overrides for the "hobbs_slimdisk" branch's physics parameters, each
     defaulting to None (= use the value in the configuration: config.bh.slimdisk).
-    black_holes_growth_slimdisk.py's own functions (nuclear_accretion_rate,
+    black_hole_slimdisk.py's own functions (nuclear_accretion_rate,
     eddington_rate_std_per_unit_mass, king_agn_wind_rate) already accept
     these as call-time kwargs; what was missing is that this function
     always called them with no override -- these are exactly the parameters

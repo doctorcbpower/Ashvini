@@ -58,8 +58,9 @@ def test_no_module_defines_a_unit_conversion_of_its_own():
 
 
 def test_the_free_fall_time_is_defined_once():
-    from ashvini import black_holes_growth, star_formation
-    assert black_holes_growth.time_freefall is star_formation.time_freefall
+    from ashvini.components import black_hole_pznk11
+    from ashvini import star_formation
+    assert black_hole_pznk11.time_freefall is star_formation.time_freefall
     from ashvini.utils import Hubble_time
     z = np.array([0.5, 5.0, 20.0])
     assert np.array_equal(star_formation.time_freefall(z), C.FREEFALL_IN_HUBBLE_TIMES * Hubble_time(z))

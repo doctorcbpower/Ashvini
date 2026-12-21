@@ -74,7 +74,7 @@ black_holes:
   # nuclear-accretion/super-Eddington-cap/feedback model (enclosed-mass
   # free-fall a la Hobbs, Power, Nayakshin & King 2012; graded r_crit
   # slim-disc cap; King 2003 energy-driven AGN wind). See
-  # ashvini/black_holes_growth_slimdisk.py and MODELS.md. Selecting
+  # ashvini/components/black_hole_slimdisk.py and MODELS.md. Selecting
   # "hobbs_slimdisk" reads the slimdisk: block below instead of
   # efficiency/eddington_multiplier/eta_agn above.
   growth_model: "pznk11_freefall"

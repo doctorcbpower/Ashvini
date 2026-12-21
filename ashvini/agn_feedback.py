@@ -3,7 +3,7 @@
 import numpy as np
 
 from .config import resolve
-from . import black_holes_growth as bh_growth
+from .components import black_hole_pznk11 as bh_growth
 
 
 def coupling_switch(bh_mass, m_sigma_mass, cfg=None):
@@ -12,7 +12,7 @@ def coupling_switch(bh_mass, m_sigma_mass, cfg=None):
     AGN wind coupling to the ISM is weak (momentum-driven, effectively
     trapped near the BH) while M_BH < M_sigma, and becomes effective at
     expelling gas once M_BH >= M_sigma (see
-    black_holes_growth.velocity_dispersion/m_sigma for M_sigma itself).
+    black_hole_pznk11.velocity_dispersion/m_sigma for M_sigma itself).
 
     Neither King (2003, 2005) nor Power, Zubovas, Nayakshin & King (2011)
     specify a particular smooth interpolation between the two regimes --

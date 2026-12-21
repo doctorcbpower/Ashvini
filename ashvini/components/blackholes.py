@@ -2,8 +2,8 @@ import bisect
 import numpy as np
 
 from .. import agn_feedback as agn
-from .. import black_holes_growth as bh_growth
-from .. import black_holes_growth_slimdisk as bh_slimdisk
+from . import black_hole_pznk11 as bh_growth
+from . import black_hole_slimdisk as bh_slimdisk
 from ..processes.black_holes import strict_eddington_step
 from ..processes.spin import epsilon_from_spin
 from .delay import delay_lookback_index
@@ -92,7 +92,7 @@ class PZNK11BlackHole(_BlackHole):
 class SlimDiscBlackHole(_BlackHole):
     """
     2026-paper alternative: enclosed-mass free-fall supply, graded r_crit slim-disc cap and King (2003)
-    energy-driven feedback (black_holes_growth_slimdisk.py). No PZNK11 growth-ceiling analogue exists.
+    energy-driven feedback (black_hole_slimdisk.py). No PZNK11 growth-ceiling analogue exists.
     Per-call overrides of a_star/epsilon/r_crit/epsilon_f/eta_acc take priority over cfg.bh.slimdisk.
     """
 

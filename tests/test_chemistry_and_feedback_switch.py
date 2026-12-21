@@ -118,7 +118,7 @@ def test_igm_metallicity_is_in_solar_units():
 
 
 def test_seeding_threshold_is_in_solar_units():
-    from ashvini import black_holes_growth as bhg
+    from ashvini.components import black_hole_pznk11 as bhg
     p3 = PARAMS.bh.seeding.pop3
     below = 0.5 * p3.Z_gas_max_Zsun * Z_SUN
     above = 2.0 * p3.Z_gas_max_Zsun * Z_SUN

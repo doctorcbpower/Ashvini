@@ -2,7 +2,7 @@
 Black hole spin -> radiative efficiency, via the Novikov & Thorne (1973)
 innermost-stable-circular-orbit (ISCO) binding energy.
 
-Used by black_holes_growth_slimdisk.py (the "hobbs_slimdisk" growth
+Used by black_hole_slimdisk.py (the "hobbs_slimdisk" growth
 model, see MODELS.md) to convert a spin parameter a* into the radiative
 efficiency epsilon that sets the standard Eddington rate
 (t_Sal = [epsilon/(1-epsilon)] * t_Edd). Reference values (see the
@@ -60,7 +60,7 @@ def epsilon_from_spin(a_star):
     with r_isco in units of r_g (isco_radius above). This is the standard
     "thin, radiatively efficient disc" definition of epsilon; it is used
     here only as a mapping from spin to a *value* of epsilon (fed into the
-    Eddington-rate normalisation, black_holes_growth_slimdisk.eddington_rate_std)
+    Eddington-rate normalisation, black_hole_slimdisk.eddington_rate_std)
     -- not as a claim that accretion in the slim/super-Eddington regime is
     itself thin-disc-like (see MODELS.md).
     """

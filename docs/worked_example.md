@@ -126,7 +126,7 @@ z_mid        = z( 0.5*(t0+t1) ) = 24.9666
 
 ### 4.1 Black-hole seeding
 
-`black_holes_growth.seeding_mask_and_mass` is evaluated using the
+`black_hole_pznk11.seeding_mask_and_mass` is evaluated using the
 *previous* step's halo mass, redshift, and gas metallicity (gas has not
 formed yet, so `Z_gas_prev = 0`):
 
@@ -140,7 +140,7 @@ pop3 channel:  z_min=15, M_halo_min=1e6, Z_gas_max=1e-4, M_seed=100
   => triggered, seed_mass = 100.0 Msun
 ```
 
-**Potential issue -- needs human review** (`ashvini/black_holes_growth.py`,
+**Potential issue -- needs human review** (`ashvini/components/black_hole_pznk11.py`,
 `seeding_mask_and_mass`, and its fiducial thresholds in `run_params.yaml`):
 for *any* halo whose earliest resolved redshift is >= 15 and mass >= 1e6
 Msun -- true of essentially every halo in a mass_bin=1e10 forest -- the
@@ -574,7 +574,7 @@ recomputed by hand.
 ## 11. Out of scope for this example
 
 - The alternative BH growth model (`growth_model="hobbs_slimdisk"`,
-  `ashvini/black_holes_growth_slimdisk.py`) -- not the fiducial
+  `ashvini/components/black_hole_slimdisk.py`) -- not the fiducial
   configuration, not exercised here.
 - The optional M-sigma self-regulation AGN coupling
   (`black_holes.sigma_feedback.enabled`) -- off by default, not exercised.
@@ -583,7 +583,7 @@ recomputed by hand.
   direct search) not called anywhere in the `run_forest`/`run1` pipeline
   traced here; they are separate, standalone models.
 - The Planck15 (`ashvini/reionization.py`)/Planck18 (`ashvini/utils.py`,
-  `ashvini/black_holes_growth.py`) cosmology split -- a pre-existing,
+  `ashvini/components/black_hole_pznk11.py`) cosmology split -- a pre-existing,
   disclosed inconsistency (see `MODELS.md`); this document did not
   quantify whether it is numerically material for the redshifts/masses
   used here.

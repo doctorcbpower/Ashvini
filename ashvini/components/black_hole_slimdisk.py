@@ -2,12 +2,12 @@
 Alternative BH nuclear accretion + super-Eddington cap + AGN feedback
 model ("hobbs_slimdisk"), selected via black_holes.growth_model:
 "hobbs_slimdisk" in run_params.yaml (default remains "pznk11_freefall",
-i.e. the pre-existing black_holes_growth.py path -- unchanged).
+i.e. the pre-existing black_hole_pznk11.py path -- unchanged).
 
 Ported and adapted from the standalone prototype developed for the 2026
 "Differential Growth" paper (see
 docs/2026_paper_session_code_catalogue.md). Three physical differences
-from the existing black_holes_growth.py/agn_feedback.py default:
+from the existing black_hole_pznk11.py/agn_feedback.py default:
 
 1. Nuclear accretion supply is a free-fall estimate on the *total
    enclosed mass* M_enc = M_BH + M_gas + M_star at a fixed nuclear radius
@@ -29,7 +29,7 @@ from the existing black_holes_growth.py/agn_feedback.py default:
 Radiative efficiency epsilon (which sets the standard Eddington rate
 normalisation, kappa_edd below) is exposed as a genuine free parameter
 here, via ashvini.processes.spin.epsilon_from_spin(a_star) -- unlike
-black_holes_growth.eddington_bh_growth, which has no epsilon dependence
+black_hole_pznk11.eddington_bh_growth, which has no epsilon dependence
 at all (see that module; its kappa_per_s bakes in a specific, implicit
 convention). See MODELS.md for the full equations and the paper's
 Section 5.5 for why epsilon (and, through it, BH spin) turns out to be
@@ -53,13 +53,13 @@ docs/2026_paper_session_code_catalogue.md.
 
 import numpy as np
 
-from .run_params import PARAMS
-from .processes.spin import epsilon_from_spin
-from . import black_holes_growth as pznk11  # reuse velocity_dispersion() for the King wind term
+from ..run_params import PARAMS
+from ..processes.spin import epsilon_from_spin
+from . import black_hole_pznk11 as pznk11  # reuse velocity_dispersion() for the King wind term
 
-from .constants import c, Gyr_s, Msun_g, pc_cm
-from .processes.black_holes import eddington_rate_per_unit_mass
-from .processes.free_fall import free_fall_time
+from ..constants import c, Gyr_s, Msun_g, pc_cm
+from ..processes.black_holes import eddington_rate_per_unit_mass
+from ..processes.free_fall import free_fall_time
 
 _slim = PARAMS.bh.slimdisk
 
@@ -85,7 +85,7 @@ def time_freefall_enclosed(M_enc_msun, R_nuc_pc=R_nuc_pc):
     to handle (Hobbs, Power, Nayakshin & King 2012). M_enc <= 0
     (unformed/empty nucleus) returns +inf (zero accretion), guarded the
     same way other undefined-quantity cases are handled elsewhere in this
-    package (e.g. black_holes_growth.velocity_dispersion).
+    package (e.g. black_hole_pznk11.velocity_dispersion).
     """
     return free_fall_time(np.asarray(M_enc_msun, dtype=float) * Msun_g, R_nuc_pc * pc_cm) / Gyr_s
 
@@ -116,7 +116,7 @@ def eddington_rate_std_per_unit_mass(epsilon=epsilon_rad):
     i.e. 1/t_Sal with t_Sal = [epsilon/(1-epsilon)] * t_Edd,
     t_Edd = sigma_T*c/(4*pi*G*m_p) = 0.450 Gyr -- matching the paper's
     Section 2.1 convention exactly (and NOT the same convention as
-    black_holes_growth.eddington_bh_growth, which has no epsilon
+    black_hole_pznk11.eddington_bh_growth, which has no epsilon
     dependence at all -- these are two independently configurable growth
     models, not required to agree on this choice).
     """
@@ -226,7 +226,7 @@ def king_agn_wind_rate(bh_growth_rate, halo_mass, redshift, epsilon_f=epsilon_f)
     """
     King (2003) energy-driven AGN wind: Mdot_wind = (2*epsilon_f*c^2 /
     sigma^2) * Mdot_BH, sigma the isothermal-sphere velocity dispersion
-    (reusing black_holes_growth.velocity_dispersion, CGS) -- the
+    (reusing black_hole_pznk11.velocity_dispersion, CGS) -- the
     self-regulation mechanism underlying the M_BH-sigma relation
     (Power, Zubovas, Nayakshin & King 2011), used here as a direct,
     constant-epsilon_f coupling rather than the existing package's

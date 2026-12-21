@@ -45,7 +45,7 @@ def set_params(
     control black hole growth and AGN feedback (see MODELS.md's "Black hole
     growth"/"AGN feedback" sections). growth_cap_enabled is only
     physically meaningful with sigma_feedback_enabled=True too (see
-    black_holes_growth.growth_ceiling) but isn't validated against it
+    black_hole_pznk11.growth_ceiling) but isn't validated against it
     here -- set both explicitly if you want the hard-cap self-regulation
     variant.
 

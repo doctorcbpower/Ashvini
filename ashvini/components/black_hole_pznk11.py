@@ -1,12 +1,12 @@
 import numpy as np
 
-from .utils import Hubble_time, z_at_time, h_of_z, hubble_rate_per_s
-from .processes.halo import isothermal_velocity_dispersion
-from .processes.black_holes import inverse_eddington_time
+from ..utils import Hubble_time, z_at_time, h_of_z, hubble_rate_per_s
+from ..processes.halo import isothermal_velocity_dispersion
+from ..processes.black_holes import inverse_eddington_time
 
-from .config import resolve
-from .star_formation import time_freefall   # the one free-fall time, shared with star formation
-from .constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, Z_SUN
+from ..config import resolve
+from ..star_formation import time_freefall   # the one free-fall time, shared with star formation
+from ..constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, Z_SUN
 
 # Black hole growth parameters (efficiency, Eddington multiplier, sigma-feedback options, seeding) are read
 # from the Config passed as `cfg`, or from config.DEFAULT: black_holes.efficiency is the growth efficiency
@@ -182,7 +182,7 @@ def seeding_mask_and_mass(halo_mass, redshift, gas_metallicity, already_seeded, 
 
     return triggered, seed_mass
 
-from .config import retire_module_values as _retire  # noqa: E402
+from ..config import retire_module_values as _retire  # noqa: E402
 
 _retire(__name__, {
     "e_bh": "config.bh.efficiency", "eddington_multiplier": "config.bh.eddington_multiplier",

@@ -11,7 +11,7 @@ import warnings
 import numpy as np
 
 import ashvini as av
-from ashvini.parameters import KNOBS, knob_range
+from ashvini.interface.parameters import KNOBS, knob_range
 
 warnings.filterwarnings("ignore")
 CACHE = sys.argv[1] if len(sys.argv) > 1 else "cache"

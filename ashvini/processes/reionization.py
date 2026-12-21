@@ -32,7 +32,7 @@ def c_omega(omega):
     """
     Derived normalisation constant used by the suppression shape function s(x, omega). Depends
     only on omega. (Previously duplicated inline inside s(x, y)'s own formula and, separately, as
-    a module-level global in ashvini.components.reionization and ashvini.configure -- s() below now calls
+    a module-level global in ashvini.components.reionization and ashvini.interface.configure -- s() below now calls
     this directly instead of re-deriving the same sub-expression.)
     """
     return 2 ** (omega / 3) - 1

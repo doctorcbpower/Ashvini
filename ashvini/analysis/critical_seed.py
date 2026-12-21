@@ -38,8 +38,8 @@ import copy
 
 import numpy as np
 
-from . import main
-from .config import resolve
+from .. import main
+from ..config import resolve
 
 STRICT_EDDINGTON_R_CRIT = 1e12
 # r_crit=1.0 does NOT give strict Eddington-limited growth, despite an

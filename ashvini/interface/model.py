@@ -14,7 +14,7 @@ import difflib
 
 import numpy as np
 
-from .config import DEFAULT, override
+from ..config import DEFAULT, override
 from .parameters import KNOBS, knob_range, _get
 
 PRESETS = {
@@ -31,7 +31,7 @@ def _knob(name):
     if name not in KNOBS:
         close = difflib.get_close_matches(name, KNOBS, n=3)
         hint = f" Did you mean {', '.join(close)}?" if close else ""
-        raise KeyError(f"{name!r} is not a knob.{hint} Knobs: {', '.join(KNOBS)} (see ashvini.parameters.parameters()).")
+        raise KeyError(f"{name!r} is not a knob.{hint} Knobs: {', '.join(KNOBS)} (see ashvini.interface.parameters.parameters()).")
     return KNOBS[name]
 
 
@@ -114,11 +114,11 @@ class Model:
 
     def run(self, halo_mass, halo_mass_rate, redshift, theta=None, **kwargs):
         """run_forest on the given haloes with the Config at `theta`; returns its dictionary of arrays."""
-        from .main import run_forest
+        from ..main import run_forest
         return run_forest(halo_mass, halo_mass_rate, redshift, config=self.config(theta), **kwargs)
 
     def relation(self, sample, theta=None, y="bh_mass", x="stars_mass", bins=None, **kwargs):
-        """Run `sample` (a TreeSample) at `theta` and return the relation of y given x (relation.Relation); see ashvini.relation.relation."""
+        """Run `sample` (a TreeSample) at `theta` and return the relation of y given x (relation.Relation); see ashvini.interface.relation.relation."""
         from .relation import relation
         kw = dict(bins=bins) if bins is not None else {}
         return relation(sample.run(self, theta), y=y, x=x, log_mh_range=sample.settings.get("log_mh"), **kw, **kwargs)

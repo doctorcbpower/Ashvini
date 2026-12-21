@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from ashvini.components import reionization as reion
-from ashvini import configure
+from ashvini.interface import configure
 
 
 def teardown_function(_):

@@ -96,7 +96,7 @@ def test_v1_is_z_zero_only():
 
 @pytest.mark.skipif(not os.path.exists(DEFAULT_CONFIG), reason="the foraois config is not available")
 def test_build_cache_and_run(tmp_path, monkeypatch):
-    from ashvini.model import Model
+    from ashvini.interface.model import Model
     from ashvini.trees import pymctrees_adapter
     kw = dict(n_trees=12, seed=7, cache_dir=str(tmp_path), z_max=10.0, dz=0.05)
     s = TreeSample.build((10.0, 12.0), **kw)

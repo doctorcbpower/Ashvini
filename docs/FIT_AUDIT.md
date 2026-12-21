@@ -112,7 +112,7 @@ Consequences for the plan
 
 ## 11. Registry changes after the scan (3 Nov 2026)
 
-Agreed: add the Eddington multiplier and the M-sigma cap as knobs, extend the accretion-efficiency range. Done in `ashvini/parameters.py` and `ashvini/model.py`:
+Agreed: add the Eddington multiplier and the M-sigma cap as knobs, extend the accretion-efficiency range. Done in `ashvini/interface/parameters.py` and `ashvini/interface/model.py`:
 - `bh_accretion_eff`: range now 1e-6 to 1e-2 (provisional; the exploration used 3e-4 to 1e-2).
 - `bh_eddington_multiplier` (new): 0.1 to 10, log; pznk11_freefall growth model only.
 - `bh_msigma_baryon_fraction` (new): 0.05 to 0.3, linear; needs the M-sigma growth cap, which the new preset `m_sigma_cap` switches on (`bh.sigma_feedback.enabled` and `growth_cap_enabled`). Its physical value is 0.16, so freeing it makes a theory prediction into a calibration; I kept it because it is the only continuous parameter of the cap, and noted that in its description.
@@ -134,7 +134,7 @@ Findings
 - **With the M-sigma cap, M_BH at the cap is proportional to f_g** (0.5 dex per factor 3.2) and independent of the accretion efficiency, as long as the cap is reached. At an efficiency of 1e-5 the cap is not reached and the result is accretion-limited, the same as without the cap. So the cap and the accretion efficiency are two regimes of one relation: M_BH = the smaller of the two. A fit that frees both will have a knee-shaped, non-Gaussian posterior along their trade-off. That is the first place in this problem where an MCMC (rather than a grid) is justified.
 - The cap changes the slope slightly (1.07) and the scatter (0.13).
 
-## 12. Implemented: Data, likelihood, prior, grid posterior (3 Nov 2026): `ashvini/fit.py`, `tests/test_fit.py`
+## 12. Implemented: Data, likelihood, prior, grid posterior (3 Nov 2026): `ashvini/interface/fit.py`, `tests/test_fit.py`
 
 Agreed: I1 to I4, A4 and A5 as proposed (Gaussian in log y with `s_int` free, bootstrap model error in the variance, linear interpolation between unflagged bin centres, intrinsic scatter free and uniform in log between 0.01 and 1 dex). The star-formation fixed set and the first data set are still open; neither is needed yet.
 
@@ -150,7 +150,7 @@ Not yet done: `fit()` with emcee and its convergence diagnostics; the binding to
 
 ## 13. Implemented: `fit()` with emcee and the Model binding (4 Nov 2026)
 
-`ashvini/fit.py`:
+`ashvini/interface/fit.py`:
 - `fit(problem, n_steps, n_walkers, n_runs=2, seed, pool)`: `n_runs` independent emcee ensembles (default 2, at least 16 walkers, 4 per dimension), each started from different prior draws with a finite posterior; `pool` takes a `multiprocessing.Pool` or an MPI pool. Returns a `FitResult` (chain, tau, acceptance, R-hat, `summary()`, `physical()`, `corner()`).
 - Convergence (N2): kept steps at least 50 times the integrated autocorrelation time; acceptance fraction between 0.1 and 0.9; split R-hat between the ensembles below 1.1. Any failure is in `FitResult.warnings` and issued as a warning.
 - Bound pile-up (test 7): more than 10 per cent of the posterior within 2 per cent of the prior range at one end (a flat posterior puts 2 per cent there) gives a warning naming the parameter and the side.

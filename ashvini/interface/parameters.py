@@ -10,7 +10,7 @@ were chosen for this registry and have not been tested: treat them as a first gu
 """
 from dataclasses import dataclass
 
-from .config import DEFAULT
+from ..config import DEFAULT
 
 
 @dataclass(frozen=True)

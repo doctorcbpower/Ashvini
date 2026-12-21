@@ -5,7 +5,7 @@ import warnings
 import numpy as np
 import pytest
 
-from ashvini.relation import relation, relation_from_arrays
+from ashvini.interface.relation import relation, relation_from_arrays
 from ashvini.trees.tree_sample import DEFAULT_CONFIG, TreeSample, abundance_weights, draw_log_masses
 
 SLOPE = 0.9
@@ -122,7 +122,7 @@ def test_stars_mass_carries_the_note_and_functions_can_define_x_and_y():
 
 @pytest.mark.skipif(not os.path.exists(DEFAULT_CONFIG), reason="the foraois config is not available")
 def test_model_relation_on_a_real_tree_sample(tmp_path):
-    from ashvini.model import Model
+    from ashvini.interface.model import Model
     s = TreeSample.build((10.0, 12.5), n_trees=12, seed=7, cache_dir=str(tmp_path), z_max=10.0, dz=0.05)
     bins = np.array([4.0, 7.0, 11.0])
     rel = Model("fiducial", free=["sf_efficiency"]).relation(s, [0.03], y="gas_mass", bins=bins, min_ess=1, n_boot=5)

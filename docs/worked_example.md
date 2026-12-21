@@ -365,7 +365,7 @@ this halo's actual history. Not corrected here.
 **Correction to a naively "clean" A/B split**: the code has no flag that
 turns BH seeding/growth off structurally -- `run_forest()` always computes
 `seeding_mask_and_mass`/BH growth/AGN terms unconditionally every step.
-Variants A-D below approximate "off" via `ashvini.configure.set_params`
+Variants A-D below approximate "off" via `ashvini.interface.configure.set_params`
 (`bh_enabled=False` disables every seeding channel, so `bh_mass` stays
 identically 0 and the AGN terms it would otherwise produce become 0 too --
 mathematically equivalent to "off", implemented as a parameter override,
@@ -378,7 +378,7 @@ rather than silently hidden from the "stripped-down" variant.
 ### 6.2 Final-state values, halo 0, full run (z=25 -> z=5)
 
 Each variant below is the *entire* 301-step history for the same halo,
-run to completion, with `ashvini.configure.set_params` toggling
+run to completion, with `ashvini.interface.configure.set_params` toggling
 `sn_type` ("no" vs. "delayed"), `bh_enabled`, `eta_agn`, and
 `uv_background` as shown. Variant E is the unmodified fiducial
 configuration and matches `tests/test_run1.py::REFERENCE_FINAL_VALUES`
@@ -519,7 +519,8 @@ not do. This is noted as a gap, not fixed here.
 
 ```python
 import numpy as np
-from ashvini import utils, configure
+from ashvini import utils
+from ashvini.interface import configure
 from ashvini.main import run1
 from ashvini.processes import reionization as rp
 from ashvini.run_params import PARAMS
@@ -539,7 +540,7 @@ Mc = rp.M_c(z[idx], PARAMS.reion.z_reion, PARAMS.reion.gamma)
 mu = rp.mu_c(z[idx], m[idx], PARAMS.reion.z_reion, PARAMS.reion.gamma)
 s_val = rp.s(mu, PARAMS.reion.omega)
 
-# Section 6: model variants via ashvini.configure.set_params
+# Section 6: model variants via ashvini.interface.configure.set_params
 for kw in [
     dict(sn_type="no", bh_enabled=False, uv_background=False),          # A
     dict(sn_type="delayed", bh_enabled=False, uv_background=False),     # B
@@ -578,7 +579,7 @@ recomputed by hand.
   configuration, not exercised here.
 - The optional M-sigma self-regulation AGN coupling
   (`black_holes.sigma_feedback.enabled`) -- off by default, not exercised.
-- `ashvini/critical_seed.py`, `ashvini/seed_mass_function.py`,
+- `ashvini/analysis/critical_seed.py`, `ashvini/analysis/seed_mass_function.py`,
   `ashvini/paper_reservoir.py`/`reservoir_stock*.py` -- confirmed (by
   direct search) not called anywhere in the `run_forest`/`run1` pipeline
   traced here; they are separate, standalone models.

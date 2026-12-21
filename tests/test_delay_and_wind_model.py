@@ -127,7 +127,7 @@ def test_kernel_matrix_agrees_with_the_wind_in_a_run(imf_cfg):
 
 
 def test_stochocc_preset_gives_the_same_star_formation_rate_and_a_valid_config():
-    from ashvini.presets import ashvini_efficiency_for_stochocc, stochocc_smooth_control
+    from ashvini.interface.presets import ashvini_efficiency_for_stochocc, stochocc_smooth_control
     assert ashvini_efficiency_for_stochocc(0.02178) == pytest.approx(0.015, rel=1e-3)
     cfg = stochocc_smooth_control()
     assert (cfg.sn.delay_distribution, cfg.sn.wind_model, cfg.sn.m_sn_max) == ("stellar_lifetimes", "momentum", 100.0)

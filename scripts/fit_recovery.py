@@ -23,8 +23,8 @@ import time
 import numpy as np
 from scipy import stats
 
-from ashvini.fit import Curve, Data, fit, problem_for_model
-from ashvini.model import Model
+from ashvini.interface.fit import Curve, Data, fit, problem_for_model
+from ashvini.interface.model import Model
 from ashvini.trees.tree_sample import TreeSample
 
 CLUSTER_OUT = "/fred/oz009/cpower/Ashvini"          # OzSTAR project storage: used when it exists, unless SHMR_OUT says otherwise

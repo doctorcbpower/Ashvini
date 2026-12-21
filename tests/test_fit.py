@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from ashvini.fit import Curve, Data, Problem, grid_posterior, log_likelihood, n_excluded
+from ashvini.interface.fit import Curve, Data, Problem, grid_posterior, log_likelihood, n_excluded
 
 NODES = np.array([8.0, 9.0, 10.0, 11.0])
 
@@ -44,7 +44,7 @@ def test_points_outside_the_nodes_are_left_out_and_counted_not_extrapolated():
 
 
 def test_a_curve_from_a_relation_uses_only_unflagged_bins(monkeypatch):
-    from ashvini.relation import relation_from_arrays
+    from ashvini.interface.relation import relation_from_arrays
     rng = np.random.default_rng(3)
     n = 4000
     mh = rng.uniform(10.5, 13.0, n)
@@ -156,7 +156,7 @@ def test_grid_and_problem_are_deterministic():
 # ---------------------------------------------------------------------------------------------------------------------------------------------
 # emcee (docs/FIT_AUDIT.md, tests 4 to 7 on the closed-form model; the real-model recovery is run on OzSTAR)
 
-from ashvini.fit import fit, problem_for_model
+from ashvini.interface.fit import fit, problem_for_model
 
 
 def test_the_fit_recovers_the_truth_and_reports_its_diagnostics():
@@ -217,7 +217,7 @@ class FakeModel:
         self.n_boot_seen = []
 
     def relation(self, sample, theta=None, y="bh_mass", x="stars_mass", bins=None, n_boot=200, **kw):
-        from ashvini.relation import relation_from_arrays
+        from ashvini.interface.relation import relation_from_arrays
         self.n_boot_seen.append(n_boot)
         eff = 1e-3 if theta is None else float(np.asarray(theta)[0])
         yy = eff * self.x * 10 ** self.noise

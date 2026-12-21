@@ -1,10 +1,10 @@
 """
-Tests for ashvini.configure.set_params -- see its module docstring: it changes values of config.DEFAULT in
+Tests for ashvini.interface.configure.set_params -- see its module docstring: it changes values of config.DEFAULT in
 place, and nothing is cached in module-level copies, so every module sees the change on its next call.
 """
 import numpy as np
 
-from ashvini import configure
+from ashvini.interface import configure
 from ashvini import main as amain
 from ashvini import supernovae_feedback as asn
 from ashvini.components import reionization as areion

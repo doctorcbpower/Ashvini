@@ -44,7 +44,10 @@ Note: the growth-rate column of the test fixture does not integrate to its mass 
 | State | `state.py` | The arrays that evolve, one per quantity, shape (haloes, steps). |
 | Components | `components/` | One piece of physics each: `star_formation`, `inflow`, `delay` (how long after formation stars explode), `wind_model` (the wind model: how much gas each supernova removes), `gas` (the gas and stellar mass balance), `chemistry` (metals, dust), `blackholes`, `ode` (the exact solution of a linear equation over a step). |
 | Time integrators | `integrators/grid.py`, `integrators/events.py` | Apply the components in order and advance in time. |
-| Supporting | `imf.py`, `stellar_lifetimes.py`, `halo.py`, `samplers.py`, `trajectory.py`, `presets.py` | The IMF and supernova rate, the lifetime tables, halo scales (virial radius, escape speed, T_vir), the random or expected supernovae of a stellar population, the halo history for the event integrator, ready-made parameter sets. |
+| Supernova samplers | `integrators/samplers.py` | The random or expected supernovae of a stellar population, for the event integrator. |
+| Supporting physics | `processes/imf.py`, `processes/stellar_lifetimes.py`, `processes/halo.py` | The IMF and supernova rate, the lifetime tables, halo scales (virial radius, escape speed, T_vir). |
+| Trees | `trees/` | Tree builders, tree samples and the halo history for the event integrator. |
+| Interface and analysis | `interface/`, `analysis/` | Models with free knobs, parameter presets, relations and fits; the critical seed mass. |
 | Processes and models | `processes/`, `models/` | The physical processes as pure functions, one module per process, and the complete models built from them (`models/nuclear_reservoir.py`). See `docs/RESERVOIRS.md`. |
 
 Rule of thumb: **physics goes in a component, parameters in the Config, the order of operations in the time integrator**. If you find yourself editing the integrator to change an equation, the equation probably wants to be a component.

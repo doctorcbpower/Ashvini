@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from ashvini.seed_mass_function import fraction_requiring_boost, boosted_fractions_by_channel, DEFAULT_CHANNELS
+from ashvini.analysis.seed_mass_function import fraction_requiring_boost, boosted_fractions_by_channel, DEFAULT_CHANNELS
 
 
 def test_fraction_requiring_boost_at_median_is_half():

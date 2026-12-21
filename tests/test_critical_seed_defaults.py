@@ -10,7 +10,7 @@ so a well-intentioned but wrong "simplification" back to 1.0 cannot land silentl
 
 import inspect
 
-from ashvini import critical_seed
+from ashvini.analysis import critical_seed
 
 
 def test_critical_seed_default_r_crit_is_not_one():

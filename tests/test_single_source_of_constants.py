@@ -64,7 +64,7 @@ def test_the_free_fall_time_is_defined_once():
     from ashvini.utils import Hubble_time
     z = np.array([0.5, 5.0, 20.0])
     assert np.array_equal(star_formation.time_freefall(z), C.FREEFALL_IN_HUBBLE_TIMES * Hubble_time(z))
-    from ashvini import presets
+    from ashvini.interface import presets
     assert presets.ASHVINI_FREEFALL_IN_HUBBLE_TIMES == C.FREEFALL_IN_HUBBLE_TIMES
 
 

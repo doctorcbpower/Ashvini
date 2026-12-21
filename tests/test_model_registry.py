@@ -3,8 +3,8 @@ import numpy as np
 import pytest
 
 from ashvini.config import DEFAULT, override
-from ashvini.model import Model, PRESETS
-from ashvini.parameters import KNOBS, knob_range, parameters, _get
+from ashvini.interface.model import Model, PRESETS
+from ashvini.interface.parameters import KNOBS, knob_range, parameters, _get
 
 
 def test_every_knob_path_exists_and_default_is_a_number():

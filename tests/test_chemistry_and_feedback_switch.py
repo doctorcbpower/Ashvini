@@ -8,7 +8,8 @@ import warnings
 import numpy as np
 import pytest
 
-from ashvini import configure, main, utils
+from ashvini.interface import configure
+from ashvini import main, utils
 from ashvini.constants import Z_SUN
 from ashvini.processes.imf import nu_SN
 from ashvini.run_params import PARAMS, load_params

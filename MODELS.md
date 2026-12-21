@@ -377,7 +377,7 @@ Mdot_wind = (2*epsilon_f*c^2 / sigma^2) * Mdot_BH
 | epsilon_f | `black_holes.slimdisk.epsilon_f` | 5.0e-4 | King (2003) AGN wind coupling |
 | a_star | `black_holes.slimdisk.a_star` | 0.5 | BH spin -> radiative efficiency via `spin.epsilon_from_spin` |
 
-A companion utility, [`seed_mass_function.py`](ashvini/seed_mass_function.py),
+A companion utility, [`seed_mass_function.py`](ashvini/analysis/seed_mass_function.py),
 converts a critical-seed-mass boundary curve (`M_seed,crit(M_halo)`, the
 seed mass below which strict-Eddington growth under this model cannot
 reach a target `f_BH` by some anchor redshift -- see the paper) into
@@ -386,7 +386,7 @@ predicted boosted-fractions for standard seed-formation channels
 log-normal-in-log10(mass) population models for each. Not a rigorously
 derived population synthesis -- see the module docstring.
 
-## Critical seed mass ([`critical_seed.py`](ashvini/critical_seed.py))
+## Critical seed mass ([`critical_seed.py`](ashvini/analysis/critical_seed.py))
 
 General-purpose companion to `seed_mass_function.py` above: given a halo's
 assembly history, finds the black-hole seed mass `M_seed,crit(M_halo)` at

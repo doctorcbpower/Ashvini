@@ -70,7 +70,33 @@ where its own table integrates to 9711. The paper does not use this rule, so it 
 Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent), the H2 mass gate, metals, momentum closure, top-heavy IMF and the
 coupling variants of the panel runs.
 
+## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `scripts/stochocc_parity/ozstar/submit_panel.sbatch`)
+
+Trees are anchored at z_obs = 15, 10, 5 with masses 5e5 x 1.4663^k (tree seeds 10000+i, M_res = 1e4), and each is run through the H2 (M_h >= 7e5) and,
+where it applies, the HI (T_vir >= 1e4 K) gate, with reionisation at z = 8 and the 27 configurations in `panel_configs.py`. Both codes read the tree's own
+nodes (`dump_panel_histories.py --native`), the merger nodes included.
+
+Smooth controls. The median ratio of Ashvini to stochocc stellar mass is 1.0004-1.0010 in every configuration, and the stellar metallicity agrees to 1.0000-1.0015.
+Ranges are within +-0.7% for the base, weak, return, metal and momentum variants. Three cells lie outside 1.5%, all on the tree
+`5.0_2.297e+07_10000` (`H2_strong` 0.968, `H2_e03` and `H2_cut3e7_e03` 0.982); they are not understood. The heavy tree `5.0_1.062e+08_10000` agrees to 0.03-0.06%.
+
+Stochastic realisations. The per-configuration mean of (Ashvini minus stochocc) in the offset <M*>/M*,smooth - 1, over trees, is within 3 sigma of zero for every
+configuration. The largest are `H2_tophv` -4.7 +- 2.1 pp, `H2_strong` -3.0 +- 1.2, `H2_cut1e7_e01` -2.2 +- 0.8, `H2_cut3e7_e03` -2.2 +- 0.9 and `H2_base` -0.9 +- 0.5. Twenty
+of the 27 means are negative, by about 1 pp on average. That is not significant, but it is the one systematic hint left; more realisations on a few trees would settle it.
+With only 8 realisations the per-tree offsets are heavy-tailed, and an apparent +11 pp in `H2_return` that appeared in an earlier run was noise (+0.1 +- 1.3 pp at 100 realisations).
+
+Findings on the way:
+
+- A merger is two nodes at the same redshift in a stochocc tree. `HaloHistory` sorted with an unstable `argsort`, which scrambled those ties and gave the heavy tree 31985
+  against 20337 Msun. The sort is now stable and a test covers it (`tests/test_halo_history.py`). The mass profile then matches the tree to 1e-14.
+- Resampling a tree onto 2001 uniform times turns each merger into a ~1.3 Myr ramp and lets the start-of-substep supply rule integrate up it (+18% on the heavy tree).
+  The panel therefore uses the tree's nodes. Neither code's physics was at fault.
+- The 1 Myr production step is not converged at strong coupling (eps = 0.5): on `15.0_1.075e+06_10000` Ashvini gives 420.5, 408.9 and 408.1 Msun at 1, 0.25 and 0.0625 Myr, stochocc 415.7,
+  409.4 and 410.3. The codes agree to about 0.5% when converged, and each is 1-3% high at 1 Myr. The paper's strong-coupling numbers use the 1 Myr step.
+- Speed. A black-hole step converted a growing list to an array every substep, making a run quadratic, and redshift lookups were repeated 13 times per substep. After the
+  fixes (bit-identical results) the heavy tree takes 17 s against 10 s for stochocc, and Ashvini is within 1.5-2x on other trees.
+
 ## Not covered
 
-Other presets (reionisation, the H2 gate, metals, momentum closure, top-heavy IMF, coupling variants) were not compared. The cosmology
+The cosmology
 is not matched (Ashvini's events use Planck18), only the threshold is. Ashvini's grid integrator is not part of this comparison.

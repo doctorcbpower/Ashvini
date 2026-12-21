@@ -16,7 +16,14 @@ The repository holds **source only**. Results, figures and run records are writt
 papers/<paper>/
     REPRODUCE.md          figure/table -> command -> data table; the commit, foraois commit and environment used
     data_manifest.json    every archived file: path, size, SHA-256; the Zenodo DOI
+    specs/                what each run does, as JSON: model or comparison, every keyword, trees, grids, seeds
+    run.py                the command line: load a specification and run it (as a recorded run, or one task of it)
+    plots/                one script per figure
+    (anything else particular to the paper: tree handling, comparison scripts, ...)
+paper_drivers/            the machinery every paper shares: run specification, provenance, manifest. No paper-specific code.
 ```
+
+hzbh and stochocc follow this layout; a new paper copies it. Models and physics are never in a paper's directory: they are in `ashvini/`.
 
 `REPRODUCE.md` template:
 

@@ -1,0 +1,487 @@
+{
+ "paper": "stochocc",
+ "created": "2026-12-21T10:00:34+00:00",
+ "zenodo_doi": null,
+ "files": [
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.062e+08_10000.json",
+   "bytes": 11024,
+   "sha256": "345d7ad18d8de2633edfea86731441178a6e5487edec93263218391a01c1afb0"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.062e+08_10001.json",
+   "bytes": 11058,
+   "sha256": "416e14ef6cebe73148fc0cf55b4ffacd2b743010c7c5f1b9529048a909f20749"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.062e+08_10002.json",
+   "bytes": 11036,
+   "sha256": "734eda56d5da6860dbe354eba0026c83b5cb46cae0e4fff9be40d33a48edb9f6"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.062e+08_10003.json",
+   "bytes": 11086,
+   "sha256": "4d2e5cb668e6566378a9803153d5c7ecba92ca216d0d7d3a24f8784663237f99"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.075e+06_10000.json",
+   "bytes": 6644,
+   "sha256": "a248b6c6464aa8526c7bddad1c6413b24370e68c490bd8db5e3832e96801a309"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.075e+06_10001.json",
+   "bytes": 6782,
+   "sha256": "460fcf418e6476255bc0fc7865dce44140df2df48522f403e331700bdeeb2f09"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.075e+06_10002.json",
+   "bytes": 6590,
+   "sha256": "7ddb44932be97eec28f4d1f2b58f496f394e8080a1aeb17f1cba2adf2c59c228"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_1.075e+06_10003.json",
+   "bytes": 6619,
+   "sha256": "1fe51495ed43b284a10cadc60b05018016f98c26e7c49519119f5d5c2e7c9eb4"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_2.297e+07_10000.json",
+   "bytes": 10287,
+   "sha256": "98738da9b905f5970c903fcda744538ee5b2f084ffb3ad2d93a0c455d603701f"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_2.297e+07_10001.json",
+   "bytes": 11154,
+   "sha256": "09d40d66d98996974611f3090ff228296b66a15765ca3de0803c06e5d5cfc7c6"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_2.297e+07_10002.json",
+   "bytes": 10931,
+   "sha256": "48c2395252a17643b3010674973b3a681014ba63ee532f101e5bb4ccd2ce4bd8"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_2.297e+07_10003.json",
+   "bytes": 10922,
+   "sha256": "3683362b4695ce4cdb2086da92abb30ad45a96b8c688d86f1f6cde387b525c19"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_4.969e+06_10000.json",
+   "bytes": 7488,
+   "sha256": "b18e531e8a65146f9da4c4440c6af829317a7a72acc96966e12b95892cc0d061"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_4.969e+06_10001.json",
+   "bytes": 7146,
+   "sha256": "7ac09915bfbad1d0852b90c84f1d53692e65b3bff5dcc5b1a8eb851b7ca01ef3"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_4.969e+06_10002.json",
+   "bytes": 7499,
+   "sha256": "2f398626b2b496dac8956f49bf89c4a402ef8f62f7cb2e6730b648688e30e343"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_10.0_4.969e+06_10003.json",
+   "bytes": 7269,
+   "sha256": "ef6b31d10663d1472f7f3edc3ec541e0526ab0aa648e49307cb16b0a50647863"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.062e+08_10000.json",
+   "bytes": 10826,
+   "sha256": "230a03b30951583e6447748fcc65ab9026661c7033f2fd61c0b59702414fd8bf"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.062e+08_10001.json",
+   "bytes": 10970,
+   "sha256": "5531c3af999b889b7c0312adfc075e366148aeeeb8879ee66829f198059dc40f"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.062e+08_10002.json",
+   "bytes": 10969,
+   "sha256": "7fcaf2022449be88229945c7adb52e2a9ef4ac3d19cf20b3374b6bc8adf2fb16"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.062e+08_10003.json",
+   "bytes": 10968,
+   "sha256": "d4703c5fc1ae865404c2a163f64db43c7c7371be9bc70574e4015e7f7019f564"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.075e+06_10000.json",
+   "bytes": 6399,
+   "sha256": "1f0a562581d45ce8123fdcf381223af85dc28edfe1bb4df77460bbcf4f935f60"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.075e+06_10001.json",
+   "bytes": 6908,
+   "sha256": "ac939861e24a788eb35e3a74306578df56c8e41107142f6978eae1486bda0ae4"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.075e+06_10002.json",
+   "bytes": 6736,
+   "sha256": "0dcccd5d21a3238aa6e0e2929463beeca85537cbbd399190bc08ccbd43b5165d"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_1.075e+06_10003.json",
+   "bytes": 6703,
+   "sha256": "4b846aece505023c7c351efcf22bb10fbe614d3bcf79381614a3015750c3deb1"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_2.297e+07_10000.json",
+   "bytes": 11170,
+   "sha256": "536acf9ecd596c44ba5427ec50980c217ae82d51995a50fa9830b6814ab0e167"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_2.297e+07_10001.json",
+   "bytes": 11039,
+   "sha256": "a3401c16c8d853278c4afa3d1e6de0e00c4d0f8d2296daaf3700112d5dee40ce"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_2.297e+07_10002.json",
+   "bytes": 10899,
+   "sha256": "322746326cbd5f682671883388e4bcc2f4b14ba7f6a347648acaa0d5c4f975fb"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_2.297e+07_10003.json",
+   "bytes": 10901,
+   "sha256": "cc5272bd0385d59e786e5a79c82f82fcad137b08da9b8eb455e7625dbf872831"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_4.969e+06_10000.json",
+   "bytes": 7395,
+   "sha256": "eda9d27afa78b635d7cc614d16826f3ff71284eb86a4e299d4d1b65b5e852c7f"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_4.969e+06_10001.json",
+   "bytes": 7211,
+   "sha256": "663e018c611ed54f018457f1384963e6ce8086ca4c39718c274d05a409fe0c9a"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_4.969e+06_10002.json",
+   "bytes": 7793,
+   "sha256": "92d036ec9668626dbb4fa1cda4f9ce51f49554ce76f4b95ffdad291b52828510"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_15.0_4.969e+06_10003.json",
+   "bytes": 7396,
+   "sha256": "ac9ab9beb9ad0a8edc3fd1054608765b2cdcbe72c6d7536afd3c50efd5ef6c3f"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.062e+08_10000.json",
+   "bytes": 10890,
+   "sha256": "93e5e8b306667b936baf66b0fa14dc1da61692494234e6fc2b39812344f88119"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.062e+08_10001.json",
+   "bytes": 11000,
+   "sha256": "e1a6bc9b63abb262c97b5f75cb052e95e9924763e4381906736759d0bab1e003"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.062e+08_10002.json",
+   "bytes": 11018,
+   "sha256": "3bac5b9cbccf6350ebf1b2c3ce69cf372454f4fdb30c510f25d1d259d9a0e121"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.062e+08_10003.json",
+   "bytes": 10978,
+   "sha256": "93a4ce1e72aa86ac79d33578e09426929332321d60ce941b876e053fef943c89"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.075e+06_10000.json",
+   "bytes": 3365,
+   "sha256": "335ca2a324357b1fdeb935814ec13f4b7a2a1c481fe40f11b3c34ffce21d2d19"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.075e+06_10001.json",
+   "bytes": 6748,
+   "sha256": "cef6efc69d5a614a49b7a9c7989b5e20895f57627fd13a10c27c9ae4721ff334"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.075e+06_10002.json",
+   "bytes": 6565,
+   "sha256": "c25283f02f66f53a4fbab4b150f82be5353f17a2a0353a97f61da5f76063d9cc"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_1.075e+06_10003.json",
+   "bytes": 6198,
+   "sha256": "2a7a303b2e150925e66c0ab79e8c21124392f46d4b22dbacadfaa9583fbfa0dc"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_2.297e+07_10000.json",
+   "bytes": 7367,
+   "sha256": "420b9b07215d7c58bc46c3a39a7a981907d7fa983e73e24930ccdb76dad3fb4c"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_2.297e+07_10001.json",
+   "bytes": 7638,
+   "sha256": "11fa26ac982d49c8f8b41bab3c3da40cbdfbc4e43de9132dded4d34ea8365961"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_2.297e+07_10002.json",
+   "bytes": 7541,
+   "sha256": "e02f411187ac562e39d5ed5a9281547e72ff56469b0378495baf4d13a0cd9634"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_2.297e+07_10003.json",
+   "bytes": 7664,
+   "sha256": "08094a18b1aa7c325481b7ed03e57a97c3c2cb0f52367e1af649b26b1464b11e"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_4.969e+06_10000.json",
+   "bytes": 6690,
+   "sha256": "49404c7f3992afd9a54e9fd168047aa5b37fbb07f2075a7d568f8f9584ec1c0e"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_4.969e+06_10001.json",
+   "bytes": 6813,
+   "sha256": "9524822d977ab470d98e40d1f73182dda8dbc2b6ac47e32a881e6e4367c1f43b"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_4.969e+06_10002.json",
+   "bytes": 6889,
+   "sha256": "72931531b9ea3ad31095933bd4572822899ddb0fa05d1e50294b873d4863441e"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/A_5.0_4.969e+06_10003.json",
+   "bytes": 7403,
+   "sha256": "86e6566f7ecb9d1e4e192da588b9e09d168fcb482756c6f79b1a061b0e139d10"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.062e+08_10000.json",
+   "bytes": 10768,
+   "sha256": "a1e77f435651e08d6f575f01b74959bd2fc1a4ca751630150d88784226eb198a"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.062e+08_10001.json",
+   "bytes": 10807,
+   "sha256": "76c26c5555170c1133248c00e2f7cf4513c8473c2f300acd683e56284678c158"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.062e+08_10002.json",
+   "bytes": 10802,
+   "sha256": "5c016cf869e04154ff0b04f0cedad2b0a975cd054a2c678fec2f6a2c9f410cfc"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.062e+08_10003.json",
+   "bytes": 10838,
+   "sha256": "7e985a7ec42682b7f3c441b658fab9a26c58dce5ea3fa71274456e0a1367edd1"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.075e+06_10000.json",
+   "bytes": 6514,
+   "sha256": "33754d8ba4d1fd97edc715df5eff3552c5502f4c1554d7d1aab9cfca99ece503"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.075e+06_10001.json",
+   "bytes": 6611,
+   "sha256": "00ec8b66c535e47dc60e8af8e926f9d94c44d355b3f9262df5e9dc7c6f9a2da4"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.075e+06_10002.json",
+   "bytes": 6452,
+   "sha256": "c2751a5b92a02b91e74df6de3da9bdd491ddc7198f42b39b3c2bfd9eb290f77f"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_1.075e+06_10003.json",
+   "bytes": 6465,
+   "sha256": "7e7d79d4edf00a9a62805a2f637bea0ccc9d247c142c0498f4e24974726adedb"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_2.297e+07_10000.json",
+   "bytes": 10185,
+   "sha256": "14fc785577eadc3107e0ed489c4653866f3edb5712f9c567d22eeac74ff227c3"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_2.297e+07_10001.json",
+   "bytes": 10861,
+   "sha256": "abc41cb5714f9bbaad36bfafb05a7339b09d3fd5fbb56638d4ec759d1df1dae7"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_2.297e+07_10002.json",
+   "bytes": 10689,
+   "sha256": "acd3aa6e9d985b2382e342cede75f6ce14e25953b8e4783cfce4671f57c2a8dd"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_2.297e+07_10003.json",
+   "bytes": 10853,
+   "sha256": "3372821d9627c535cc539966c03b22d3d01cd9b3e5fc8cfc2735f7603f89d2ca"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_4.969e+06_10000.json",
+   "bytes": 7342,
+   "sha256": "3351fcbefa55dc6e6c391eaf78d13ff9a55dbe9a862ddbc0833c44e6f1f3fbc5"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_4.969e+06_10001.json",
+   "bytes": 7028,
+   "sha256": "b68d81ec1b24630e5cec80029904e54d1397f93b5a8bf80b22c3bff81c6bf89a"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_4.969e+06_10002.json",
+   "bytes": 7456,
+   "sha256": "efc2460228ead3a6dff1eaa2eda13f56ffa16af39e9fdc7f0ee2d01f24747c42"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_10.0_4.969e+06_10003.json",
+   "bytes": 6979,
+   "sha256": "d282e0e96de35ff31e3a7b811f31416abbeb981f862fd1ecb63e15713871feaf"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.062e+08_10000.json",
+   "bytes": 10575,
+   "sha256": "9a9179c4cb2b2654da1ac7e0cc6c36327e94556025707c088e335af9e4f1544b"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.062e+08_10001.json",
+   "bytes": 10697,
+   "sha256": "d02b98d95ce401641c44e094525038558d0220b6a81230645487b99db37f1da8"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.062e+08_10002.json",
+   "bytes": 10698,
+   "sha256": "a972b73df2e495dae81ffadfbe0f364fa6b71fcd1af7a63877b46798df708687"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.062e+08_10003.json",
+   "bytes": 10697,
+   "sha256": "e73031fff4a647ad7224b339ea510d283d0d335bf52c9b4661d0bd4546105efa"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.075e+06_10000.json",
+   "bytes": 6250,
+   "sha256": "def7b3acf7796c3e66643b97ae0168bcaa47db56339976ea0437da6917f1aa4b"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.075e+06_10001.json",
+   "bytes": 6763,
+   "sha256": "4569f5b805802599163545c12e0a7a50e5db808b8f6050c84a5d9bd017f1a367"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.075e+06_10002.json",
+   "bytes": 6562,
+   "sha256": "773c06096a30e8d9f498a745bd95250e96b678b5d488b152faff8d6efa096c10"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_1.075e+06_10003.json",
+   "bytes": 6554,
+   "sha256": "510e13d3a753782c6010c19206e0bbe3298db87ffec0c7c0c67a71db9472d68d"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_2.297e+07_10000.json",
+   "bytes": 10849,
+   "sha256": "d860dbd2c93652d5dd6e5f98df88ed57befa857046f47442e0a71adeb61fd77e"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_2.297e+07_10001.json",
+   "bytes": 10787,
+   "sha256": "f2a23e38c4f96741fa539090cd183fd8767e6f3a672289e145d6c4a01d701a32"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_2.297e+07_10002.json",
+   "bytes": 10642,
+   "sha256": "99d9678143b07a7fb4af95e0fe494fd748e6f08d3580240d25652f16c94baca5"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_2.297e+07_10003.json",
+   "bytes": 10645,
+   "sha256": "685c86eba08bf9fed06b6011e2c19f1b16e65468e4048cc0bbc72a0759639bac"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_4.969e+06_10000.json",
+   "bytes": 7370,
+   "sha256": "298d374117d245d884840c42982ef35d69dd25a7fb1dd751dcd11d9763120734"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_4.969e+06_10001.json",
+   "bytes": 7035,
+   "sha256": "3fe4b020979e08df9f34fa76393803e5ee323a9b8ef718cb46c5954d949dd2a8"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_4.969e+06_10002.json",
+   "bytes": 7637,
+   "sha256": "c285e2f82c2e5ba6217fe3b13d2756408d6accad6ac8e41d78cc261ff8541c99"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_15.0_4.969e+06_10003.json",
+   "bytes": 7173,
+   "sha256": "3e8c246d5a22ff291e2f5aac4a61c9068587b797289cad99a0b23f006934b76a"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.062e+08_10000.json",
+   "bytes": 10640,
+   "sha256": "1844842a094fa0d3bee361fb5b1514ffaeea6a2a33ed167292f0e152f91d8972"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.062e+08_10001.json",
+   "bytes": 10736,
+   "sha256": "3c1acc286e4b103427a288d77e6f16bd83289ed945262c2008281ce7f955ed31"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.062e+08_10002.json",
+   "bytes": 10748,
+   "sha256": "a5e1a7333d49952c92ca57be619d260372d5cc4eeadf97f0f79c68954042b533"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.062e+08_10003.json",
+   "bytes": 10730,
+   "sha256": "565e635b42672d9acfb0db12c0d77679694aeb477de2d24cc9f634b4d793610b"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.075e+06_10000.json",
+   "bytes": 3364,
+   "sha256": "904ccb3a3ce6a4e094ad89c3b0cc88ddc0af34574236afa93598f62fc8836ca6"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.075e+06_10001.json",
+   "bytes": 6587,
+   "sha256": "90b6f340d3cb8b4107bc30dd9aa0bc56dc7ca4c26a11af50e7c1441a68801027"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.075e+06_10002.json",
+   "bytes": 6402,
+   "sha256": "305e348e1f633044252c4495a12647f1ae17fb0dc53207464afce3caf5763238"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_1.075e+06_10003.json",
+   "bytes": 6173,
+   "sha256": "47c96329a6eb07665af42515e79b69e39b3c55477bf2083e07e60da22faa695a"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_2.297e+07_10000.json",
+   "bytes": 7227,
+   "sha256": "f7837850bc0f7dc8d0e6e368426bf414636f7b62358b71e86010f797075bb580"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_2.297e+07_10001.json",
+   "bytes": 7494,
+   "sha256": "05560da2ad36a853a5fc2926f474fa37107a627d9456f799334a9d20eeeab772"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_2.297e+07_10002.json",
+   "bytes": 7399,
+   "sha256": "5e09ea1a0460410aa6e6aec8f59ea9db359abd863bfe59f41d6e799a6945c2d6"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_2.297e+07_10003.json",
+   "bytes": 7513,
+   "sha256": "52128f7f2ea9454348353df6fb19a90bc3fc3e1a4ed7412b6caec28ae18bb935"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_4.969e+06_10000.json",
+   "bytes": 6541,
+   "sha256": "b755f74e1e1b2e9a77124d9a0d105780e110299d21bb2d0eac97a519c80554cd"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_4.969e+06_10001.json",
+   "bytes": 6677,
+   "sha256": "a08f2e830bc493a72d34dd84405494256de48d3866c4631ee6004c050caedc1d"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_4.969e+06_10002.json",
+   "bytes": 6755,
+   "sha256": "ba405f3211985da7e7dcf0c00267b85a2b212c992f6bda12e01ac0e20829c70d"
+  },
+  {
+   "path": "results_panel_native/results_panel_native/S_5.0_4.969e+06_10003.json",
+   "bytes": 7090,
+   "sha256": "0437b03c972803581da498918513d6dcba264b510ea4337ab64b17935fc322f6"
+  }
+ ]
+}

@@ -67,8 +67,7 @@ table follows stochocc's to 1% in cumulative supply, but the two do not give the
 starts before the threshold crossing and smears the merger step at the crossing across a coarse interval, so for history 4015 it supplies 17171 Msun
 where its own table integrates to 9711. The paper does not use this rule, so it is left off in Ashvini by default.
 
-Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent), the H2 mass gate, metals, momentum closure, top-heavy IMF and the
-coupling variants of the panel runs.
+Not run: `main_texp`, `clipoff`, `linear` and `kscale` (no Ashvini equivalent). The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
 
 ## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `scripts/stochocc_parity/ozstar/submit_panel.sbatch`)
 

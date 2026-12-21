@@ -5,7 +5,7 @@ from ..processes.halo import isothermal_velocity_dispersion
 from ..processes.black_holes import inverse_eddington_time
 
 from ..config import resolve
-from ..star_formation import time_freefall   # the one free-fall time, shared with star formation
+from ..processes.star_formation import time_freefall   # the one free-fall time, shared with star formation
 from ..constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, Z_SUN
 
 # Black hole growth parameters (efficiency, Eddington multiplier, sigma-feedback options, seeding) are read
@@ -103,23 +103,6 @@ def growth_ceiling(halo_mass, redshift, cfg=None):
     sigma_200 = sigma / 200.0e5  # 200 km/s in cm/s
     overshoot_frac = 0.41 * sigma_200 / h_of_z(redshift)
     return m_sigma(sigma, cfg) * (1.0 + overshoot_frac)
-
-
-def black_hole_growth_rate(t, M_BH, gas_mass, cfg=None):
-    """
-    dM_BH/dt (Msun/Gyr): gas-supply-limited growth capped at
-    eddington_multiplier x the Eddington rate (eddington_multiplier=1 by
-    default; >1 allows super-Eddington growth, per PARAMS.bh.
-    eddington_multiplier). M_BH (the ODE state) is the first argument
-    after t, matching the calling convention the other RHS functions in
-    this package (update_gas_reservoir, evolve_gas_metals, ...) already
-    use for solve_ivp.
-    """
-    bh = resolve(cfg).bh
-    redshift = z_at_time(t)
-    growth_rate = (bh.efficiency / time_freefall(redshift)) * gas_mass
-    growth_rate = min(growth_rate, bh.eddington_multiplier * eddington_bh_growth(M_BH))
-    return np.asarray(growth_rate)
 
 
 def seeding_mask_and_mass(halo_mass, redshift, gas_metallicity, already_seeded, cfg=None):

@@ -17,6 +17,7 @@ from ashvini import agn_feedback as agn
 from ashvini.run_params import PARAMS
 from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import main
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini import utils
 
 FIXTURE_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "merger_trees_fixture.h5")
@@ -330,7 +331,7 @@ def test_run_forest_matches_scalar_reference_with_sigma_feedback_enabled(monkeyp
     halo_mass_rate = np.gradient(halo_mass, utils.time_at_z(z))
 
     fast = main.run_forest(halo_mass, halo_mass_rate, z)
-    slow = main.run1_scalar(halo_mass, halo_mass_rate, z)
+    slow = run1_scalar(halo_mass, halo_mass_rate, z)
 
     rtol = {"bh_mass": 0.03}
     default_rtol = 0.02
@@ -465,7 +466,7 @@ def test_run_forest_matches_scalar_reference_with_growth_cap_enabled(monkeypatch
     halo_mass_rate = np.gradient(halo_mass, utils.time_at_z(z))
 
     fast = main.run_forest(halo_mass, halo_mass_rate, z)
-    slow = main.run1_scalar(halo_mass, halo_mass_rate, z)
+    slow = run1_scalar(halo_mass, halo_mass_rate, z)
 
     rtol = {"bh_mass": 0.03}
     default_rtol = 0.02

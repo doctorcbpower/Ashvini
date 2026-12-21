@@ -1,7 +1,7 @@
 """
 Tests for BH accretion as a genuine gas-mass sink, the Eddington-growth
 multiplier, and the (optionally delayed) AGN wind term -- see
-gas_evolve.update_gas_reservoir, black_hole_pznk11.py, and main.py's
+solve_ivp_reference.update_gas_reservoir, black_hole_pznk11.py, and main.py's
 run_forest/run1_scalar.
 
 Under the default run_params.yaml (eddington_multiplier=1.0,
@@ -20,12 +20,13 @@ import pytest
 from ashvini import agn_feedback as agn
 from ashvini.run_params import PARAMS
 from ashvini.components import black_hole_pznk11 as bh_growth
-from ashvini import gas_evolve
 from ashvini import main
+from ashvini.processes.black_holes import strict_eddington_step
+from ashvini.reference import solve_ivp as solve_ivp_reference
 
 
 # ---------------------------------------------------------------------------
-# BH accretion as a gas-mass sink (gas_evolve.update_gas_reservoir)
+# BH accretion as a gas-mass sink (solve_ivp_reference.update_gas_reservoir)
 # ---------------------------------------------------------------------------
 
 def test_bh_accretion_rate_reduces_gas_mass_evolution_rate():
@@ -33,8 +34,8 @@ def test_bh_accretion_rate_reduces_gas_mass_evolution_rate():
         t=1.0, gas_mass=1e8, gas_accretion_rate=1e6, halo_mass=1e11,
         stellar_metallicity=0.01, past_sfr=1e5, kind="no",
     )
-    rate_no_bh = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=0.0)
-    rate_with_bh = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=1e4, agn_wind_growth_rate=0.0)
+    rate_no_bh = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=0.0)
+    rate_with_bh = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=1e4, agn_wind_growth_rate=0.0)
 
     # a genuine sink: the rate should be reduced by exactly bh_accretion_rate
     assert rate_with_bh == pytest.approx(rate_no_bh - 1e4)
@@ -45,8 +46,8 @@ def test_agn_wind_growth_rate_reduces_gas_mass_evolution_rate():
         t=1.0, gas_mass=1e8, gas_accretion_rate=1e6, halo_mass=1e11,
         stellar_metallicity=0.01, past_sfr=1e5, kind="no", bh_accretion_rate=0.0,
     )
-    rate_no_wind = gas_evolve.update_gas_reservoir(**kwargs, agn_wind_growth_rate=0.0)
-    rate_with_wind = gas_evolve.update_gas_reservoir(**kwargs, agn_wind_growth_rate=1e4)
+    rate_no_wind = solve_ivp_reference.update_gas_reservoir(**kwargs, agn_wind_growth_rate=0.0)
+    rate_with_wind = solve_ivp_reference.update_gas_reservoir(**kwargs, agn_wind_growth_rate=1e4)
 
     expected_wind = agn.agn_wind_mass_rate(1e4)
     assert expected_wind > 0  # sanity: eta_agn > 0 in default config
@@ -61,10 +62,10 @@ def test_bh_accretion_and_agn_wind_are_independent_terms():
         t=1.0, gas_mass=1e8, gas_accretion_rate=1e6, halo_mass=1e11,
         stellar_metallicity=0.01, past_sfr=1e5, kind="no",
     )
-    base = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=0.0)
-    sink_only = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=5e3, agn_wind_growth_rate=0.0)
-    wind_only = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=5e3)
-    both = gas_evolve.update_gas_reservoir(**kwargs, bh_accretion_rate=5e3, agn_wind_growth_rate=5e3)
+    base = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=0.0)
+    sink_only = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=5e3, agn_wind_growth_rate=0.0)
+    wind_only = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=0.0, agn_wind_growth_rate=5e3)
+    both = solve_ivp_reference.update_gas_reservoir(**kwargs, bh_accretion_rate=5e3, agn_wind_growth_rate=5e3)
 
     assert sink_only != pytest.approx(base)
     assert wind_only != pytest.approx(base)
@@ -84,10 +85,10 @@ def test_eddington_multiplier_scales_the_cap(monkeypatch):
 
     monkeypatch.setattr(PARAMS.bh, "eddington_multiplier", 1.0)
     huge_gas = 1e20  # gas-unlimited regime, so growth is purely Eddington-capped
-    rate_1x = bh_growth.black_hole_growth_rate(t=0.0, M_BH=M_BH, gas_mass=huge_gas)
+    rate_1x = solve_ivp_reference.black_hole_growth_rate(t=0.0, M_BH=M_BH, gas_mass=huge_gas)
 
     monkeypatch.setattr(PARAMS.bh, "eddington_multiplier", 3.0)
-    rate_3x = bh_growth.black_hole_growth_rate(t=0.0, M_BH=M_BH, gas_mass=huge_gas)
+    rate_3x = solve_ivp_reference.black_hole_growth_rate(t=0.0, M_BH=M_BH, gas_mass=huge_gas)
 
     assert float(rate_1x) == pytest.approx(float(base_rate))
     assert float(rate_3x) == pytest.approx(3.0 * float(base_rate))
@@ -99,8 +100,8 @@ def test_bh_growth_step_respects_multiplied_eddington_cap():
     A_bh = 1e300  # effectively gas-unlimited, forces the Eddington branch
     dt = 0.1  # Gyr
 
-    grown_1x = main._bh_growth_step(np.array([M_BH0]), np.array([A_bh]), kappa, dt)
-    grown_3x = main._bh_growth_step(np.array([M_BH0]), np.array([A_bh]), 3.0 * kappa, dt)
+    grown_1x = strict_eddington_step(np.array([M_BH0]), np.array([A_bh]), kappa, dt)
+    grown_3x = strict_eddington_step(np.array([M_BH0]), np.array([A_bh]), 3.0 * kappa, dt)
 
     # pure exponential growth at rate kappa (or 3*kappa) over dt
     assert grown_1x[0] == pytest.approx(M_BH0 * np.exp(kappa * dt), rel=1e-6)
@@ -117,7 +118,7 @@ def test_agn_delay_time_zero_uses_same_step_growth_rate(monkeypatch):
     # exactly the pre-existing instantaneous behaviour: agn_delay_idx[j]==j
     # for every j (see _delay_lookback_index's docstring/tests), so the
     # wind term always uses THIS step's own growth rate.
-    from ashvini.main import _delay_lookback_index
+    from ashvini.components.delay import delay_lookback_index as _delay_lookback_index
 
     cosmic_time = np.linspace(0.1, 1.0, 50)
     agn_delay_idx = _delay_lookback_index(cosmic_time, 0.0)

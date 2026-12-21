@@ -76,7 +76,7 @@ class PZNK11BlackHole(_BlackHole):
         if self.growth_cap:
             grown = np.minimum(grown, bh_growth.growth_ceiling(hm_prev, z_mid, self.cfg))
         # Step-midpoint M_BH, for the wind's optional M-sigma self-regulation coupling only (see
-        # gas_evolve.update_gas_reservoir's bh_mass_for_wind docstring).
+        # reference/solve_ivp.update_gas_reservoir's bh_mass_for_wind docstring).
         mid = strict_eddington_step(bh_prev, A_bh, self.kappa_edd, 0.5 * dt)
         if self.growth_cap:
             mid = np.minimum(mid, bh_growth.growth_ceiling(hm_prev, z_mid, self.cfg))

@@ -13,7 +13,8 @@ from ashvini.constants import Z_SUN
 from ashvini.processes.imf import nu_SN
 from ashvini.run_params import PARAMS, load_params
 from ashvini import supernovae_feedback as sn
-from ashvini.metallicity import igm_metallicity
+from ashvini.components.chemistry import igm_metallicity
+from ashvini.components.inflow import gas_inflow_rate
 
 warnings.filterwarnings("ignore")
 
@@ -62,7 +63,7 @@ def test_no_feedback_switches_off_dust_destruction_and_wind_removal_too():
 def test_stars_and_gas_conserve_baryons_without_feedback():
     # Without feedback, gas + stars must equal the integrated inflow: no first-order lag in the stars.
     res = _run("no")
-    A = main.gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
+    A = gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
     inflow = np.sum(A[:-1] * np.diff(res["cosmic_time"]))
     total = res["gas_mass"][0, -1] + res["stars_mass"][0, -1]
     assert total == pytest.approx(inflow, rel=1e-9)
@@ -78,7 +79,7 @@ def test_stellar_mass_step_dependence_is_only_the_inflow_rule():
 
 def test_stellar_metals_conserve_metals_without_feedback():
     res = _run("no")
-    A = main.gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
+    A = gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
     inflow_metals = igm_metallicity() * np.sum(A[:-1] * np.diff(res["cosmic_time"]))
     total = res["gas_metals"][0, -1] + res["stars_metals"][0, -1]
     assert total == pytest.approx(inflow_metals, rel=1e-9)
@@ -91,7 +92,7 @@ def test_dust_is_converged_in_step_size():
 
 
 def test_dust_destruction_scales_with_dust_to_gas_ratio():
-    from ashvini.dust import update_dust_reservoir
+    from ashvini.reference.solve_ivp import update_dust_reservoir
     kw = dict(t=1.0, gas_mass=1e6, halo_mass=1e9, wind_sfr=1e4, stellar_metallicity=0.0)
     r0 = float(update_dust_reservoir(kw["t"], 0.0, kw["gas_mass"], kw["halo_mass"], kw["wind_sfr"], 0.0))
     r1 = float(update_dust_reservoir(kw["t"], 1e3, kw["gas_mass"], kw["halo_mass"], kw["wind_sfr"], 0.0))

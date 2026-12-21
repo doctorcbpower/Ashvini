@@ -29,7 +29,8 @@ import numpy as np
 import pytest
 
 from ashvini import utils
-from ashvini.main import run1, run1_scalar
+from ashvini.main import run1
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.run_params import PARAMS
 
 FIXTURE_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "merger_trees_fixture.h5")
@@ -265,7 +266,7 @@ def test_delay_lookback_index_uses_actual_elapsed_time():
     # non-uniform one (mimicking a redshift-uniform tree, where dt/dz
     # varies enormously with z) and confirms the *time gap*, not the step
     # count, stays close to t_d throughout.
-    from ashvini.main import _delay_lookback_index
+    from ashvini.components.delay import delay_lookback_index as _delay_lookback_index
 
     # non-uniform cosmic_time: fine steps early, coarse steps late (same
     # qualitative shape as a redshift-uniform grid's z->t mapping)

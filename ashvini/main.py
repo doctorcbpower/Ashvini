@@ -3,242 +3,16 @@ import time
 import numpy as np
 import h5py
 
-from scipy.integrate import solve_ivp
-
 from . import utils as utils
-from . import supernovae_feedback as sn
-from .components import black_hole_pznk11 as bh_growth
-from .components import black_hole_slimdisk as bh_slimdisk
-from . import agn_feedback as agn
-from .processes.spin import epsilon_from_spin
-
-from .star_formation import star_formation_rate, time_freefall
-from .gas_evolve import gas_inflow_rate, update_gas_reservoir
-from .metallicity import evolve_gas_metals, evolve_stars_metals
-from .dust import update_dust_reservoir
-
 from .run_params import print_config
 from .config import resolve
 from .integrators.grid import GridIntegrator
 from .integrators.events import EventIntegrator
-from .components.ode import linear_ode_step as _linear_ode_step
-from .components.delay import effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type, delay_lookback_index as _delay_lookback_index
-from .processes.black_holes import strict_eddington_step as _bh_growth_step
-from .dust import supernovae_per_msun
-from .metallicity import igm_metallicity
-
-tiny = 1e-15  # small number for numerical gymnastics...
-
-method = "LSODA"
-
-
-def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
-    """
-    Original per-halo, per-timestep solve_ivp integrator.
-
-    Kept as a reference implementation for validating run1()/run_forest()
-    below (see tests/test_run1.py::test_vectorized_matches_scalar_reference)
-    -- the same role pymctrees' build_tree() plays alongside its vectorised
-    build_forest_numpy()/build_forest_numba() backends. Not used by run().
-    """
-    cfg = resolve(config)
-    cosmic_time = utils.time_at_z(redshift)  # Gyr
-
-    n = len(cosmic_time)
-    gas_mass = np.zeros(n)
-    gas_metals = np.zeros(n)
-    stars_mass = np.zeros(n)
-    stars_metals = np.zeros(n)
-    sfr = np.zeros(n)
-    stellar_metallicity = np.zeros(n)
-    dust_mass = np.zeros(n)
-    bh_mass = np.zeros(n)
-
-    gas_accretion_rate = gas_inflow_rate(
-        redshift, halo_mass, halo_mass_rate, cfg=config
-    )
-
-    eff_sn_type = _effective_sn_type(cfg)
-    growth_cap = cfg.bh.sigma_feedback.growth_cap_enabled
-    delay_idx = _delay_lookback_index(cosmic_time, cfg.sn.delay_time)
-    agn_delay_idx = _delay_lookback_index(cosmic_time, cfg.bh.feedback_delay_time)
-    bh_growth_rate_history = np.zeros(n)
-
-    for j in range(1, n):
-        t_span = [cosmic_time[j - 1], cosmic_time[j]]
-
-        has_delay_history = delay_idx[j] >= 0
-        feedback_type = _step_feedback_type(eff_sn_type, has_delay_history)
-        # The star formation rate that drives supernova feedback, for gas, metals and dust alike:
-        # zero ("no"), the delayed rate ("delayed"), or the present rate ("instantaneous", frozen at the
-        # start of the step for the metals and dust, as in the vectorised path).
-        if feedback_type == "delayed":
-            sfr_feedback = sfr[delay_idx[j]]
-        elif feedback_type == "instantaneous":
-            sfr_feedback = star_formation_rate(t_span[0], gas_mass[j - 1], cfg=cfg)
-        else:
-            sfr_feedback = 0.0
-
-        # Black hole seeding + growth (computed before gas mass, since gas
-        # mass's AGN wind term needs this step's BH growth rate)
-        gas_metallicity_prev = (
-            gas_metals[j - 1] / gas_mass[j - 1] if gas_mass[j - 1] > 0 else 0.0
-        )
-        newly_seeded, seed_mass = bh_growth.seeding_mask_and_mass(
-            halo_mass[j - 1],
-            redshift[j - 1],
-            gas_metallicity_prev,
-            bh_mass[j - 1] > 0,
-            cfg=cfg,
-        )
-        bh_mass_y0 = float(seed_mass) if bool(newly_seeded) else bh_mass[j - 1]
-
-        sol = solve_ivp(
-            bh_growth.black_hole_growth_rate,
-            t_span,
-            [bh_mass_y0],
-            method=method,
-            args=(gas_mass[j - 1], cfg),
-        )
-        bh_mass[j] = max(sol.y[0, -1], 0.0)
-        # Optional hard cap at PZNK11's predicted ceiling (see run_forest's
-        # matching comment): dM_BH/dt is never negative in this model, so
-        # clipping solve_ivp's endpoint result is exactly equivalent to a
-        # "freeze once M_BH reaches the ceiling" ODE, without needing to
-        # thread the cap into black_hole_growth_rate's own RHS.
-        if growth_cap:
-            ceiling = bh_growth.growth_ceiling(halo_mass[j - 1], redshift[j - 1], cfg)
-            bh_mass[j] = min(bh_mass[j], float(ceiling))
-        agn_growth_rate = (bh_mass[j] - bh_mass_y0) / (t_span[1] - t_span[0])
-        bh_growth_rate_history[j] = agn_growth_rate
-
-        has_agn_delay_history = agn_delay_idx[j] >= 0
-        agn_wind_growth_rate = (
-            bh_growth_rate_history[agn_delay_idx[j]] if has_agn_delay_history else 0.0
-        )
-
-        # Step-midpoint M_BH, for agn.agn_wind_mass_rate's optional
-        # M-sigma self-regulation coupling (sigma_feedback_enabled) only --
-        # a closed-form estimate (same _bh_growth_step used by
-        # run_forest(), evaluated at dt/2 instead of dt) rather than
-        # bh_mass[j] itself, so the AGN coupling doesn't depend on the
-        # step's own not-yet-known end state. Cheap and unused when
-        # sigma_feedback is disabled (the default).
-        z_mid = utils.z_at_time(0.5 * (t_span[0] + t_span[1]))
-        A_bh_mid = (cfg.bh.efficiency / bh_growth.time_freefall(z_mid)) * gas_mass[j - 1]
-        kappa_edd = bh_growth.EDDINGTON_RATE_PER_UNIT_MASS * cfg.bh.eddington_multiplier
-        bh_mass_mid = float(
-            _bh_growth_step(bh_mass_y0, A_bh_mid, kappa_edd, 0.5 * (t_span[1] - t_span[0]))
-        )
-        if growth_cap:
-            bh_mass_mid = min(bh_mass_mid, float(bh_growth.growth_ceiling(halo_mass[j - 1], z_mid, cfg)))
-
-        # Update gas mass and stellar mass together: the stars formed in the step are the integral of
-        # the star formation rate of the evolving gas, not of the gas mass at the start of the step.
-        gas_args = (
-            gas_accretion_rate[j - 1],
-            halo_mass[j - 1],
-            stellar_metallicity[j - 1],
-            sfr_feedback,
-            feedback_type,
-            agn_growth_rate,       # instantaneous: BH's own accretion, a gas-mass sink
-            agn_wind_growth_rate,  # possibly delayed: drives the AGN wind term
-            bh_mass_mid,           # step-midpoint M_BH, for the AGN coupling switch
-            config,
-        )
-        sol = solve_ivp(
-            lambda t, y: [
-                float(update_gas_reservoir(t, y[0], *gas_args)),
-                float(star_formation_rate(t, y[0], cfg=cfg)),
-            ],
-            t_span,
-            [gas_mass[j - 1], stars_mass[j - 1]],
-            method=method,
-        )
-        gas_mass[j], stars_mass[j] = sol.y[0, -1], sol.y[1, -1]
-
-        # Update gas metals and stellar metals together (metals are locked into stars at e_ff/t_ff * M_Z)
-        metal_args = (
-            gas_mass[j - 1],
-            gas_accretion_rate[j - 1],
-            halo_mass[j - 1],
-            stellar_metallicity[j - 1],
-            sfr_feedback,
-            feedback_type,
-            cfg,
-        )
-        sol = solve_ivp(
-            lambda t, y: [
-                float(evolve_gas_metals(t, y[0], *metal_args)),
-                float(evolve_stars_metals(t, y[0], cfg=cfg)),
-            ],
-            t_span,
-            [gas_metals[j - 1], stars_metals[j - 1]],
-            method=method,
-        )
-        gas_metals[j], stars_metals[j] = sol.y[0, -1], sol.y[1, -1]
-
-        # Update dust mass (driven by the same star formation rate as the supernova wind)
-        sol = solve_ivp(
-            update_dust_reservoir,
-            t_span,
-            [dust_mass[j - 1]],
-            method=method,
-            args=(
-                gas_mass[j - 1],
-                halo_mass[j - 1],
-                sfr_feedback,
-                stellar_metallicity[j - 1],
-                cfg,
-            ),
-        )
-        dust_mass[j] = sol.y[0, -1]
-
-        # Enforce non-negativity (gas_mass first -- see run_forest's
-        # matching comment for why sfr must be computed from the clamped
-        # value, not solve_ivp's raw output)
-        gas_mass[j] = max(gas_mass[j], 0.0)
-
-        # Star formation rate at current time
-        sfr[j] = star_formation_rate(cosmic_time[j], gas_mass[j], cfg=cfg)
-
-        gas_metals[j] = max(gas_metals[j], 0.0)
-        stars_mass[j] = max(stars_mass[j], 0.0)
-        stars_metals[j] = max(stars_metals[j], 0.0)
-        dust_mass[j] = max(dust_mass[j], 0.0)
-        bh_mass[j] = max(bh_mass[j], 0.0)
-
-        # No gas metals or dust if no gas
-        if gas_mass[j] <= 0:
-            gas_metals[j] = 0.0
-            dust_mass[j] = 0.0
-
-        # Stellar metallicity
-        if stars_mass[j] > 0:
-            stellar_metallicity[j] = stars_metals[j] / stars_mass[j]
-        else:
-            stellar_metallicity[j] = 0.0
-            stars_metals[j] = 0.0
-
-    return {
-        "gas_mass": gas_mass,
-        "stars_mass": stars_mass,
-        "gas_metals": gas_metals,
-        "stars_metals": stars_metals,
-        "dust_mass": dust_mass,
-        "bh_mass": bh_mass,
-        "sfr": sfr,
-        "cosmic_time": cosmic_time,
-        "halo_mass": halo_mass,
-        "halo_mass_rate": halo_mass_rate,
-        "redshift": redshift,
-    }
-
 
 # ---------------------------------------------------------------------------
 # Vectorised ODE stepping
 # ---------------------------------------------------------------------------
-# run1_scalar() above profiles at ~0.15-0.28s / halo for a 200-step history,
+# The reference solve_ivp integrator (reference/solve_ivp.py) profiles at ~0.15-0.28s / halo for a 200-step history,
 # dominated by solve_ivp call overhead (995 calls/halo, 5 per step -- see the
 # code audit, Section 3). Two of the five ODEs (stars_mass, stars_metals)
 # don't actually depend on the solved state within a step -- their RHS only
@@ -255,21 +29,17 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
 # pymctrees already uses for its own tree-building hot loop.
 #
 # This is a genuine change in the numerical integration scheme (not just an
-# interpolation swap), so run1_scalar() above is kept as a slow-but-trusted
+# interpolation swap), so reference/solve_ivp.py is kept as a slow-but-trusted
 # reference and tests/test_run1.py cross-checks the two implementations
 # agree to within the accuracy expected of this approximation.
 # ---------------------------------------------------------------------------
-
-
-# The closed-form step, the delay lookback, the black hole growth step and the feedback-type helpers now
-# live in ashvini/components/; these names stay for run1_scalar and older callers.
 
 
 def run_forest(halo_mass, halo_mass_rate, redshift, growth_model=None,
                a_star=None, epsilon=None, r_crit=None, epsilon_f=None, eta_acc=None,
                gas_mass0=0.0, stars_mass0=0.0, config=None):
     """
-    Vectorised replacement for joblib.Parallel(run1_scalar): integrates all
+    Vectorised replacement for joblib.Parallel(reference.solve_ivp.run1_scalar): integrates all
     N haloes in halo_mass/halo_mass_rate (shape (N, n)) simultaneously,
     looping only over the n shared redshift steps instead of over N haloes.
     See the module-level comment above for the numerical scheme.
@@ -359,7 +129,7 @@ def run_events(halo_mass, halo_mass_rate, redshift, config=None, sampler="smooth
 def run1(halo_mass, halo_mass_rate, redshift, config=None):
     """
     Vectorised single-halo integrator (fast path, replaces the old
-    solve_ivp-based implementation -- see run1_scalar() for the reference
+    solve_ivp-based implementation -- see reference/solve_ivp.py for the reference
     version and the module comment above for the numerical scheme).
     """
     result = run_forest(

@@ -1,4 +1,4 @@
-from ..star_formation import time_freefall
+from ..processes.star_formation import time_freefall
 
 
 class FreeFallStarFormation:

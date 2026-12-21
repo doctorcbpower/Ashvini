@@ -12,6 +12,7 @@ from scipy.integrate import solve_ivp
 from ashvini.components import black_hole_slimdisk as bs
 from ashvini.run_params import PARAMS
 from ashvini import main
+from ashvini.processes.black_holes import strict_eddington_step
 from ashvini.processes.spin import epsilon_from_spin, isco_radius
 
 
@@ -82,7 +83,7 @@ def test_nuclear_accretion_rate_light_seed_dominated_by_gas_not_bh_mass():
 def test_slimdisk_reduces_to_pznk11_two_regime_model_as_rcrit_to_infinity():
     # As r_crit -> infinity, the slim-disc throttled regime (S) never
     # applies for any y0 > 0 (its upper mass boundary M1 -> 0), so this
-    # must reduce exactly to main._bh_growth_step's Eddington-limited /
+    # must reduce exactly to strict_eddington_step's Eddington-limited /
     # gas-supply-limited two-regime solver.
     y0 = np.array([1e2, 1e4, 1e7])
     A_bh = np.array([1e8, 1e6, 1e5])
@@ -90,7 +91,7 @@ def test_slimdisk_reduces_to_pznk11_two_regime_model_as_rcrit_to_infinity():
     dt = 0.01
 
     slimdisk_huge_rcrit = bs.bh_growth_step_slimdisk(y0, A_bh, kappa_edd, 1e12, dt)
-    reference = main._bh_growth_step(y0, A_bh, kappa_edd, dt)
+    reference = strict_eddington_step(y0, A_bh, kappa_edd, dt)
     assert slimdisk_huge_rcrit == pytest.approx(reference, rel=1e-6)
 
 
@@ -178,7 +179,7 @@ def test_slimdisk_light_seed_grows_faster_than_pznk11_default_for_same_supply():
     dt = 0.05
 
     slimdisk_result = bs.bh_growth_step_slimdisk(y0, A_bh, kappa_edd, 8.0, dt)[0]
-    pznk11_result = main._bh_growth_step(y0, A_bh, kappa_edd, dt)[0]
+    pznk11_result = strict_eddington_step(y0, A_bh, kappa_edd, dt)[0]
     assert slimdisk_result > pznk11_result
 
 

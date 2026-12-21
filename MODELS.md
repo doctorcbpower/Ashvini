@@ -14,7 +14,7 @@ Used by both star formation and BH growth:
 t_ff(z) = 0.141 * t_Hubble(z)     [Gyr],   t_Hubble(z) = 1/H(z)
 ```
 
-## Star formation ([`star_formation.py`](ashvini/star_formation.py))
+## Star formation ([`components/star_formation.py`](ashvini/components/star_formation.py))
 
 ```
 dM_star/dt = SFR(t, M_gas) = (epsilon_ff / t_ff(z(t))) * M_gas
@@ -24,7 +24,7 @@ dM_star/dt = SFR(t, M_gas) = (epsilon_ff / t_ff(z(t))) * M_gas
 |---|---|---|---|
 | epsilon_ff | `star_formation.efficiency` | 0.015 | Star formation efficiency per free-fall time |
 
-## Gas reservoir ([`gas_evolve.py`](ashvini/gas_evolve.py))
+## Gas reservoir ([`reference/solve_ivp.py`](ashvini/reference/solve_ivp.py), [`components/inflow.py`](ashvini/components/inflow.py))
 
 Cosmological inflow, suppressed by the UV background if enabled:
 
@@ -50,7 +50,7 @@ dM_gas/dt = Mdot_acc - SFR(t,M_gas) - eta_w(z,M_halo,Z_star)*SFR_wind - Mdot_BH 
 |---|---|---|---|
 | UV_background enabled | `reionization.UVB_enabled` | True | Whether inflow is suppressed by the UV background |
 
-## Metal enrichment ([`metallicity.py`](ashvini/metallicity.py))
+## Metal enrichment ([`components/chemistry.py`](ashvini/components/chemistry.py))
 
 Gas-phase metal mass. All metallicities are absolute mass fractions inside the code; the config states them in units of Z_sun (`constants.Z_SUN = 0.015`) and the run header prints both:
 
@@ -74,7 +74,7 @@ Stellar metallicity `Z_star = M_Z,star/M_star` (0 if `M_star=0`) feeds back into
 | Z_IGM | `metallicity.Z_IGM_Zsun` | 1.0e-3 | Metallicity of inflowing IGM gas, in units of Z_sun (= 1.5e-5 as a mass fraction) |
 | Z_yield | `metallicity.Z_yield` | 0.06 | Mass of metals returned per unit mass of stars formed (a mass ratio, not in Z_sun) |
 
-## Dust ([`dust.py`](ashvini/dust.py))
+## Dust ([`components/chemistry.py`](ashvini/components/chemistry.py))
 
 ```
 growth_rate       = Y_d * SFR_wind
@@ -114,7 +114,7 @@ eta_w(z, M_halo, Z_star) = epsilon_p * pi_fid * (10^11.5 / M_halo)^(1/3) * (9/(1
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
-| type | `supernova.type` | `"delayed"` | `"no"` / `"instantaneous"` / `"delayed"` -- which SFR drives the wind (see [gas reservoir](#gas-reservoir-gas_evolvepy)) |
+| type | `supernova.type` | `"delayed"` | `"no"` / `"instantaneous"` / `"delayed"` -- which SFR drives the wind (see [gas reservoir](#gas-reservoir-referencesolve_ivppy-componentsinflowpy)) |
 | delay_time | `supernova.delay_time` | 0.015 Gyr | Lookback time for the delayed-feedback SFR |
 | epsilon_p | `supernova.epsilon_p` | 5 | Mass-loading normalization |
 | pi_fid | `supernova.pi_fid` | 1 | Fiducial mass-loading efficiency multiplier |
@@ -523,7 +523,7 @@ Excluded: black-hole mergers, super-Eddington growth, nuclear dark matter, an ev
 
 ## Numerical scheme
 
-`run1()`/`run_forest()` (the production path) integrate the same five ODEs as `run1_scalar()` (the `solve_ivp` reference), but using closed-form/quadrature updates chosen per-equation:
+`run1()`/`run_forest()` (the production path) integrate the same five ODEs as `reference/solve_ivp.py` (`run1_scalar()`, the `solve_ivp` reference), but using closed-form/quadrature updates chosen per-equation:
 
 - **Stellar mass and stellar metals**: from mass balance over the step: for `dy/dt = F - D*y` the time integral of `D*y` is `y0 + F*dt - y1`, so the stars formed are `(B_sf / D) * (y0 + F*dt - y1)`, exact and conserving mass to round-off (`components/gas.py`, `components/chemistry.py`).
 - **Gas mass, gas metals, dust mass**: each is affine, `dy/dt = forcing - decay*y`, with forcing/decay frozen at the step midpoint redshift -> solved exactly via an exponential integrator (`components/ode.linear_ode_step`).

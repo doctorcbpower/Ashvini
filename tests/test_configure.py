@@ -25,7 +25,7 @@ def teardown_function(_):
 
 
 def test_eps_sf_patches_the_config():
-    from ashvini.star_formation import star_formation_rate
+    from ashvini.reference.solve_ivp import star_formation_rate
     configure.set_params(eps_sf=0.1)
     assert PARAMS.sf.efficiency == 0.1
     ratio = star_formation_rate(1.0, 1.0) / star_formation_rate(1.0, 1.0, cfg=_with(sf_efficiency=1.0))

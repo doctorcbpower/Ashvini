@@ -314,7 +314,7 @@ A_acc(UV disabled) = (Omega_b/Omega_m) * Mdot_halo * 1.0    = 1.8248e8 Msun/Gyr
 
 This is the exact same `A_acc` term traced in section 4.3/4.4 above -- UV
 suppression is not a separate stage, it is one multiplicative factor
-inside `gas_evolve.gas_inflow_rate`, which then flows into the same
+inside `components.inflow.gas_inflow_rate`, which then flows into the same
 gas-mass ODE (section 4.4).
 
 ### 5.4 Potential issue -- needs human review
@@ -433,7 +433,7 @@ solved inside the same per-step loop as gas mass, using the same frozen
 coefficients, and (section 6.1) cannot currently be switched off.
 
 **Where metals are produced** (`ashvini/main.py`'s gas-metals update,
-mirroring `ashvini/metallicity.py::evolve_gas_metals`): two source terms,
+mirroring `ashvini/reference/solve_ivp.py::evolve_gas_metals`): two source terms,
 (1) `Z_IGM * A_acc` -- freshly accreted gas carries the fixed IGM
 metallicity (`Z_IGM=1e-3`, `run_params.yaml`), and (2) `Z_yield * wind_sfr`
 -- gas returned by the delayed SN wind carries a fixed yield
@@ -454,7 +454,7 @@ to how much *mass* the wind removes) is the same mass-loading factor
 the gas reservoir at the ambient gas metal fraction, not preferentially
 enriched or depleted in the wind.
 
-**Where dust is produced**: `ashvini/dust.py::update_dust_reservoir`
+**Where dust is produced**: `ashvini/reference/solve_ivp.py::update_dust_reservoir`
 (mirrored in `main.py`'s vectorised loop) -- growth term `Y_d * past_sfr`
 (`Y_d=0.004`, `run_params.yaml`), i.e. dust production tracks the
 *delayed* SFR history (the same `t_d`-lagged lookup used for SN feedback),

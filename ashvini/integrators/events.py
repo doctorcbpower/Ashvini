@@ -48,7 +48,7 @@ from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
 from ..processes.imf import sn_per_msun
 from ..samplers import make_sampler
-from ..star_formation import time_freefall
+from ..processes.star_formation import time_freefall
 from ..state import State
 from ..trees.trajectory import HaloHistory
 

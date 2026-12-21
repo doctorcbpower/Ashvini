@@ -86,28 +86,18 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 
 | Module | Responsibility |
 |---|---|
-| `config.py`, `state.py` | `Config` (the parameter tree; `DEFAULT`, `override`, `validate`) and `State` (the evolving arrays) |
-| `components/` | One piece of physics each: `star_formation`, `inflow`, `delay` (time between a star forming and exploding), `wind_model` (the wind model: how much gas each supernova removes), `gas`, `chemistry`, `blackholes`, `ode` |
+| `config.py`, `state.py`, `run_params.py` / `run_params.yaml` | `Config` (the parameter tree; `DEFAULT`, `override`, `validate`), `State` (the evolving arrays) and the dataclass-based loader |
+| `constants.py`, `cosmology.py`, `utils.py`, `fiducial_parameters.py` | Physical constants (one value each), the cosmologies, merger-tree I/O with cosmic time/redshift interpolation, and the fiducial parameter set (`fiducial_parameters.yaml`) |
+| `processes/` | Pure physics: functions of arrays and explicit parameters, no `Config`. `accretion`, `halo_growth`, `halo_structure`, `halo`, `reionization` (the equilibrium form and the rate-dependent correction), `angular_momentum`, `free_fall`, `star_formation`, `black_holes`, `feedback`, `cooling`, `budget`, `imf`, `stellar_lifetimes` (Ekstrom 2012, Georgy 2013), `hot_halo_correa18`, `spin` (BH spin to radiative efficiency) |
+| `components/` | Config-bound objects, one piece of physics each: `star_formation`, `disc`, `inflow` (cosmological accretion with the UV suppression), `reionization`, `delay` (time between a star forming and exploding), `wind_model` (how much gas each supernova removes), `gas`, `chemistry`, `blackholes`, `black_hole_pznk11` (default seeding and Eddington-limited growth; `growth_model: "pznk11_freefall"`), `black_hole_slimdisk` (`growth_model: "hobbs_slimdisk"`; see MODELS.md), `ode` |
 | `chain.py` | `Chain`, `Process` and `Frame`: an ordered list of named physical processes run in turn on the quantities of one interval; both integrators are chains, and a process is replaced, inserted or removed by name (see [docs/PROCESS_CHAIN.md](docs/PROCESS_CHAIN.md)) |
 | `integrators/` | The two time integrators: `grid.py` (`GridIntegrator`: all haloes of a forest, step by step on the tree grid) and `events.py` (`EventIntegrator`: individual supernovae at the moment each explodes, with optional cooling threshold, delayed inflow, gas falling back, stored explosion energy, ...) |
-| `imf.py`, `stellar_lifetimes.py`, `halo.py`, `samplers.py`, `trajectory.py`, `presets.py` | IMF and supernova rate; main-sequence lifetimes (Ekstrom 2012, Georgy 2013); halo scales; random or expected supernovae of a stellar population; the halo history for the event integrator; ready-made parameter sets |
-| `main.py` | Drives the integration: `run1()` (vectorised, fast path), `run1_scalar()` (solve_ivp reference), `run_forest()` (all haloes at once), `run()` (CLI entry point, reads or generates trees, writes HDF5) |
-| `run_params.py` / `run_params.yaml` | Dataclass-based config loader |
-| `pymctrees_adapter.py` | pymctrees <-> Ashvini tree-format conversion (unit/ordering conversions, pre-formation-prefix handling), shared by `scripts/build_trees_from_pymctrees.py` (offline) and `run()`'s live `tree_source: pymctrees` path |
-| `gas_evolve.py` | Cosmological gas accretion and the gas-mass reservoir ODE |
-| `star_formation.py` | Star formation rate |
-| `metallicity.py` | Gas-phase and stellar metal enrichment |
-| `dust.py` | Dust mass evolution |
-| `supernovae_feedback.py` | Mass-loaded supernova winds |
-| `black_hole_pznk11.py` | BH seeding (three configurable channels) and Eddington-limited growth (`black_holes.eddington_multiplier` allows super-Eddington); default `growth_model: "pznk11_freefall"` |
-| `black_hole_slimdisk.py` | Alternative BH growth model (`growth_model: "hobbs_slimdisk"`): enclosed-mass free-fall accretion, graded `r_crit` super-Eddington cap, King (2003) energy-driven feedback -- see MODELS.md |
-| `spin.py` | BH spin -> radiative efficiency (Novikov-Thorne ISCO relation), used by `black_hole_slimdisk.py` |
-| `seed_mass_function.py` | Converts a critical-seed-mass boundary curve into predicted boosted-fractions for standard seed-formation channels |
-| `agn_feedback.py` | AGN-driven gas wind, proportional to BH accretion rate |
-| `reionization.py` | UV background suppression of gas accretion, bound to the Config (the equilibrium form is `processes/reionization.py`) |
-| `utils.py` | Merger-tree I/O, cosmic time/redshift interpolation |
 | `models/` | Complete models, each a short file that orders the processes of `processes/`. `nuclear_reservoir.py`: galaxy and nuclear gas reservoirs fed by angular-momentum selection, a growing black hole, and its critical seed mass |
-| `processes/` | The physical processes as pure functions of arrays, one module per process: `accretion`, `halo_growth`, `halo_structure`, `reionization`, `angular_momentum`, `free_fall`, `star_formation`, `black_holes`, `feedback`, `cooling`, `budget` |
+| `trees/` | Merger trees and halo histories: `pymctrees_adapter` (pymctrees <-> Ashvini tree-format conversion, shared by `scripts/build_trees_from_pymctrees.py` and the live `tree_source: pymctrees` path), `pch08_main_branch`, `tree_sample`, `trajectory` (the halo history the event integrator follows) |
+| `main.py` | Entry points: `run_forest()` (all haloes at once), `run_events()`, `run1()` (one halo), `run()` (CLI, reads or generates trees, writes HDF5) |
+| `reference/` | `solve_ivp.py`: the grid model solved with scipy's `solve_ivp`, one halo and one step at a time; the slow independent check that the tests compare the closed-form integrators with. Not imported by the package |
+| `supernovae_feedback.py`, `agn_feedback.py`, `samplers.py`, `presets.py` | Mass-loaded supernova winds; the AGN wind and the optional M-sigma coupling; random or expected supernovae of a stellar population; the named parameter presets |
+| `seed_mass_function.py` | Converts a critical-seed-mass boundary curve into predicted boosted-fractions for standard seed-formation channels |
 | `critical_seed.py` | General-purpose bisection for the black-hole seed mass at which strict Eddington-limited growth reaches a target overmassiveness (`M_BH(z_anchor) = f_bh*M_star(z_anchor)`), against `main.run_forest()`; vectorised across an ensemble of haloes/trees, one independent bisection per halo |
 
 ## Reproducing figures

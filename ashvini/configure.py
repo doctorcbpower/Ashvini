@@ -52,7 +52,7 @@ def set_params(
     bh_enabled=False sets every seeding channel's `enabled` to False (no
     new BH is ever seeded, so growth/feedback are moot regardless of
     eta_agn/eddington_multiplier -- this is the only way to get a genuine
-    "no BH" baseline, since run_forest()/run1_scalar() always compute BH
+    "no BH" baseline, since run_forest() and the reference integrator always compute BH
     seeding/growth/AGN terms unconditionally). bh_enabled=True restores
     all three channels to enabled -- if you'd previously disabled only
     some channels by hand via the seeding config directly, this will

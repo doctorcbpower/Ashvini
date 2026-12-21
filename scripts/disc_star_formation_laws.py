@@ -26,7 +26,7 @@ warnings.filterwarnings("ignore")
 
 from ashvini import utils  # noqa: E402
 from ashvini.config import DEFAULT, override  # noqa: E402
-from ashvini.star_formation import time_freefall  # noqa: E402
+from ashvini.processes.star_formation import time_freefall  # noqa: E402
 from ashvini.integrators.grid import GridIntegrator  # noqa: E402
 
 TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "merger_trees_fixture.h5")

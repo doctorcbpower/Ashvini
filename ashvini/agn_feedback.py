@@ -54,7 +54,7 @@ def agn_wind_mass_rate(bh_growth_rate, bh_mass=None, halo_mass=None, redshift=No
     eta_agn * coupling_switch(bh_mass, M_sigma(halo_mass, redshift)) --
     bh_mass, halo_mass, redshift are then required, and should be the
     step-midpoint-frozen values used for every other time-varying ODE
-    coefficient (see main.py's run_forest/run1_scalar), not the ODE's own
+    coefficient (see main.py's run_forest and reference/solve_ivp.py), not the ODE's own
     continuously-evolving state -- M_BH varies within the same step this
     term is being evaluated for, and letting eta_agn_eff depend on it at
     the step's own (not-yet-known) end would make the gas-mass ODE

@@ -14,6 +14,7 @@ import json
 import numpy as np
 
 from ashvini import main, utils
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.run_params import PARAMS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -75,7 +76,7 @@ def run_case(case):
 
 def run_scalar_reference():
     halo_mass, rate, z = read_bin(1e10)
-    res = main.run1_scalar(halo_mass[0], rate[0], z)
+    res = run1_scalar(halo_mass[0], rate[0], z)
     return {k: {"final": [float(res[k][-1])], "sum": float(np.sum(res[k]))} for k in KEYS}
 
 

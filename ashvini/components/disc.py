@@ -113,7 +113,7 @@ def implied_efficiency(cfg, redshift, halo_mass, gas_mass):
     that would give the same star formation rate right now. Compare it with sf.efficiency (0.015) to see how far the
     disc law is from the usual one, and how much it changes with mass, redshift and gas content.
     """
-    from ..star_formation import time_freefall
+    from ..processes.star_formation import time_freefall
     return make_star_formation(cfg).halo_rate_coefficient(redshift, halo_mass, gas_mass) * time_freefall(redshift)
 
 

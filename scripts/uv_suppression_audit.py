@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Audit of the UV-suppression term in the general model (main.run_forest via gas_evolve.gas_inflow_rate).
+Audit of the UV-suppression term in the general model (main.run_forest via components.inflow.gas_inflow_rate).
 
 Variants, all on identical Zhang-Hui CDM trees (z0=0, z_max=30, M_res=1e-4 M0):
   current      reionization.uv_suppression as shipped: s(mu)[(1+X) - 2 eps_code M X (1+z) H / Mdot], z <= 10

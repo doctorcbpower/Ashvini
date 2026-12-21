@@ -128,7 +128,7 @@ def test_equilibrium_uv_form_is_the_mass_and_redshift_suppression_of_the_reservo
 def test_the_equilibrium_form_does_not_depend_on_the_halo_growth_rate_and_is_selectable():
     import numpy as np
     from ashvini.config import DEFAULT, override
-    from ashvini.gas_evolve import gas_inflow_rate
+    from ashvini.components.inflow import gas_inflow_rate
     eq = override(DEFAULT, **{"reion.form": "equilibrium"})
     z, m = np.array([4.0]), np.array([3e9])
     a = gas_inflow_rate(z, m, np.array([1e8]), cfg=eq) / 1e8

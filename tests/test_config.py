@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from ashvini import main, utils
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.config import DEFAULT, override, validate, load_config, resolve
 from ashvini.state import State
 
@@ -65,7 +66,7 @@ def test_scalar_and_vectorised_integrators_accept_the_same_config():
     Mh, Md, z = _history(n=60)
     cfg = override(DEFAULT, **{"sn.type": "instantaneous", "reion.UVB_enabled": False})
     vec = main.run_forest(Mh, Md, z, config=cfg)
-    scal = main.run1_scalar(Mh[0], Md[0], z, config=cfg)
+    scal = run1_scalar(Mh[0], Md[0], z, config=cfg)
     assert vec["stars_mass"][0, -1] == pytest.approx(scal["stars_mass"][-1], rel=0.05)
 
 

@@ -76,15 +76,20 @@ REFERENCE_FINAL_VALUES = {
     #     fraction of 0.1, so it now operates;
     # (4) dust production, destruction and wind removal follow the supernova feedback switch, and
     #     destruction uses nu_SN * SFR (IMF, 8-40 Msun) times the dust-to-gas ratio.
+    #
+    # Recaptured 2026-12 after (a) the CODATA constants (02d899d), which moves bh_mass by 0.45% and nothing else, and (b) the
+    # fix of the UV suppression's H(z) units (the rate-dependent form shut off the inflow for most of the history; see
+    # docs/UV_SUPPRESSION_AUDIT.md), which moves gas, stars, metals, dust and the star formation rate. Before: gas_mass 17004104.15,
+    # stars_mass 1335784.89, gas_metals 45057.18, stars_metals 1579.856, dust_mass 2617.961, bh_mass 998.4929, sfr 1032083.2.
     # Previous values, for the record: gas_mass 16773599.01, stars_mass 1328598.90, gas_metals 60997.95,
     # stars_metals 2858.104, dust_mass 3008.997, sfr 1018092.47 (bh_mass unchanged).
-    "gas_mass": 17004104.153841224,
-    "stars_mass": 1335784.89,
-    "gas_metals": 45057.18271,
-    "stars_metals": 1579.855933,
-    "dust_mass": 2617.960831,
-    "bh_mass": 998.4929263552812,
-    "sfr": 1032083.235,
+    "gas_mass": 104653903.57280236,
+    "stars_mass": 2490522.615932652,
+    "gas_metals": 101233.97295628565,
+    "stars_metals": 2100.4464886751666,
+    "dust_mass": 6121.3608321107795,
+    "bh_mass": 1002.9441061203584,
+    "sfr": 6352086.436804944,
 }
 
 

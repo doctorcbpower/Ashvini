@@ -2,7 +2,8 @@
 import numpy as np
 import pytest
 
-from ashvini import halo, utils
+from ashvini.processes import halo
+from ashvini import utils
 from ashvini.components import disc
 from ashvini.components.disc import make_star_formation
 from ashvini.components.star_formation import FreeFallStarFormation

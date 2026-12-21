@@ -125,8 +125,8 @@ class LifetimeDistributionDelay:
     """
 
     def __init__(self, cfg, cosmic_time):
-        from ..imf import quantile_progenitor_masses, progenitor_slope
-        from ..stellar_lifetimes import t_ms_myr
+        from ..processes.imf import quantile_progenitor_masses, progenitor_slope
+        from ..processes.stellar_lifetimes import t_ms_myr
         self.eff_type = cfg.sn.type
         masses = quantile_progenitor_masses(
             cfg.sn.n_progenitor_masses, cfg.sn.m_sn_min, cfg.sn.m_sn_max, progenitor_slope(cfg.sn.imf)

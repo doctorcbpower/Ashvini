@@ -35,7 +35,7 @@ stated to work for z = 0-4. Use at z = 5 is an extrapolation.
 """
 import numpy as np
 
-from .constants import k_B, m_p, m_H, Msun_g, Gyr_s
+from ..constants import k_B, m_p, m_H, Msun_g, Gyr_s
 
 X_H = 0.752                 # hydrogen mass fraction
 MU_HOT = 0.59               # mean molecular weight of ionised gas

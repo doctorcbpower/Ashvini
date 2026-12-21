@@ -117,7 +117,7 @@ Consequence for TreeSample
 - M_BH relations are trustworthy for M_h(z=0) of about 1e11 Msun and above (M* of about 3e8 and above in the fiducial model). Below that, the black hole mass and occupation depend on the tree resolution through the priority order of the seeding channels. `TreeSample` should warn when a BH relation is requested below that mass.
 - Making the dwarf regime resolution-independent needs a change to the seeding prescription itself, which is a modelling decision and needs its own audit.
 
-## 11. Implemented (3 Nov 2026): `ashvini/tree_sample.py`
+## 11. Implemented (3 Nov 2026): `ashvini/trees/tree_sample.py`
 
 Decisions applied: continuous halo masses (stratified, even in log10 M), fixed resolution ratio M_res/M0 = 1e-4 built in batches of 0.1 dex (never finer than 1e-4), Sheth-Tormen weights from foraois, z = 0 only, BH relations flagged below 1e11 Msun (`TreeSample.bh_reliable`; the warning itself belongs to the relation step, which knows which haloes were selected).
 

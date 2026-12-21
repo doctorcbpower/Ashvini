@@ -68,7 +68,7 @@ import warnings
 
 import numpy as np
 
-from .utils import time_at_z
+from ..utils import time_at_z
 
 # Empirically-derived convergence threshold on m_res/mass_bin, from a
 # joint dz x M_res grid test of the z=0 stellar-to-halo mass relation

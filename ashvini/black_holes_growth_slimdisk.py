@@ -28,7 +28,7 @@ from the existing black_holes_growth.py/agn_feedback.py default:
 
 Radiative efficiency epsilon (which sets the standard Eddington rate
 normalisation, kappa_edd below) is exposed as a genuine free parameter
-here, via ashvini.spin.epsilon_from_spin(a_star) -- unlike
+here, via ashvini.processes.spin.epsilon_from_spin(a_star) -- unlike
 black_holes_growth.eddington_bh_growth, which has no epsilon dependence
 at all (see that module; its kappa_per_s bakes in a specific, implicit
 convention). See MODELS.md for the full equations and the paper's
@@ -54,7 +54,7 @@ docs/2026_paper_session_code_catalogue.md.
 import numpy as np
 
 from .run_params import PARAMS
-from .spin import epsilon_from_spin
+from .processes.spin import epsilon_from_spin
 from . import black_holes_growth as pznk11  # reuse velocity_dispersion() for the King wind term
 
 from .constants import G, c, m_p, sigma_thomson, Gyr_s, Msun_g, pc_cm

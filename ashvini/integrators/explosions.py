@@ -9,7 +9,7 @@ the processes that do not apply to an event do nothing.
 """
 import numpy as np
 
-from .. import halo as halo_scales
+from ..processes import halo as halo_scales
 from ..chain import Process
 from ..constants import Gyr_s, Msun_g
 

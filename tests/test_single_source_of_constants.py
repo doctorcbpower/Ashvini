@@ -68,7 +68,7 @@ def test_the_free_fall_time_is_defined_once():
 
 
 def test_the_neutral_mean_molecular_weight_is_defined_once():
-    from ashvini import halo
+    from ashvini.processes import halo
     from ashvini.processes import cooling
     assert halo.MU_NEUTRAL == C.MU_NEUTRAL == inspect.signature(cooling.cooling_halo_mass_threshold).parameters["mu"].default
 

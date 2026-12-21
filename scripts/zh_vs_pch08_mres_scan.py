@@ -24,7 +24,8 @@ import time
 
 import numpy as np
 
-from ashvini import main, pymctrees_adapter as pa
+from ashvini import main
+from ashvini.trees import pymctrees_adapter as pa
 from ashvini.utils import time_at_z  # noqa: F401  (imported to fail early if cosmology is broken)
 
 CONFIG = foraois_config("planck2018_camb.yml")

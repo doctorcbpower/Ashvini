@@ -12,9 +12,9 @@ This is the "offline" path (write once, read like any other input
 catalogue via tree_source: file in run_params.yaml): builds the forest,
 writes it to a file, and never touches Ashvini's run() itself. For
 generating a forest fresh on every run instead, see tree_source: pymctrees
-in run_params.yaml's basics section (ashvini.pymctrees_adapter.
+in run_params.yaml's basics section (ashvini.trees.pymctrees_adapter.
 build_forest_live, used from main.py's run()) -- both paths share the same
-tree-generation/unit-conversion logic in ashvini.pymctrees_adapter, so they
+tree-generation/unit-conversion logic in ashvini.trees.pymctrees_adapter, so they
 produce identical trees for the same parameters.
 
 M0_array is built from --mass-bins interpreted as the halo mass (Msun) at
@@ -41,11 +41,7 @@ import sys
 import h5py
 import numpy as np
 
-from ashvini.pymctrees_adapter import (
-    _import_pymctrees,
-    build_forest_for_bin,
-    compute_growth_rates,
-)
+from ashvini.trees.pymctrees_adapter import _import_pymctrees, build_forest_for_bin, compute_growth_rates
 from ashvini.utils import mass_bin_group_name
 
 

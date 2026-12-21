@@ -253,7 +253,7 @@ def test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma(monkeypat
     # implement -- see MODELS.md's "Isothermal-sphere M-sigma
     # self-regulation" section for the documented caveat.
     pytest.importorskip("pymctrees")
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
 
     # Same synthetic-config pattern as test_pymctrees_adapter.py /
     # test_run_tree_source.py -- avoids depending on where pymctrees'
@@ -396,7 +396,7 @@ def test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling(monkeypatch, tmp
     # (unlike the wind alone) actually holds M_BH near its predicted
     # ceiling rather than letting it grow unboundedly past it.
     pytest.importorskip("pymctrees")
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
 
     config_path = tmp_path / "planck_like.yml"
     config_path.write_text(

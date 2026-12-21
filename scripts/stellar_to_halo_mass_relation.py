@@ -36,7 +36,8 @@ import time as _time
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini import main, pymctrees_adapter
+from ashvini import main
+from ashvini.trees import pymctrees_adapter
 from ashvini.run_params import PARAMS
 
 

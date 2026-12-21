@@ -37,7 +37,7 @@ def test_cooling_threshold_keeps_a_small_halo_from_forming_stars_until_it_is_hot
     without = run_events(M, np.zeros_like(M), z, config=base)
     with_threshold = run_events(M, np.zeros_like(M), z, config=override(base, **{"events.cooling_T_vir_K": 5.0e3}))
     first = np.argmax(with_threshold["stars_mass"][0] > 0)
-    from ashvini import halo
+    from ashvini.processes import halo
     assert halo.T_vir_K(M[0, first], z[first]) >= 5.0e3 > halo.T_vir_K(M[0, first - 2], z[first - 2])
     assert np.all(with_threshold["stars_mass"][0, :first] == 0.0)
     assert with_threshold["gas_mass"][0, first - 1] > without["gas_mass"][0, first - 1]      # the gas waits
@@ -105,7 +105,7 @@ def test_stored_energy_spends_stored_energy_on_arriving_gas_and_decays():
     from ashvini.constants import Msun_g
     from ashvini.main import run_events
     from ashvini.integrators.events import EventIntegrator, _Reservoirs
-    from ashvini.trajectory import HaloHistory
+    from ashvini.trees.trajectory import HaloHistory
     z = np.arange(20.0, 10.0 - 1e-9, -0.2)
     M = P.MINIHALO(z)
     base = P.base_config(**P.OPTION_BASE["ash"])
@@ -144,7 +144,7 @@ def test_stored_energy_agrees_with_stochocc():
 def test_reachable_gas_fraction_caps_what_one_explosion_can_remove():
     from ashvini.config import override
     from ashvini.integrators.events import EventIntegrator, _Reservoirs
-    from ashvini.trajectory import HaloHistory
+    from ashvini.trees.trajectory import HaloHistory
     z = np.arange(20.0, 10.0 - 1e-9, -0.2)
     base = P.base_config(**{**P.OPTION_BASE["ash"], "sn.eps_fb": 50.0})       # an explosion could unbind far more than exists
     hist = HaloHistory(P.MINIHALO(z), z)
@@ -166,7 +166,7 @@ def test_reachable_gas_fraction_agrees_with_stochocc():
 def test_coupling_change_uses_the_high_mass_coupling_at_the_explosion_time():
     from ashvini.config import override
     from ashvini.integrators.events import EventIntegrator, _Reservoirs
-    from ashvini.trajectory import HaloHistory
+    from ashvini.trees.trajectory import HaloHistory
     z = np.arange(20.0, 10.0 - 1e-9, -0.2)
     hist = HaloHistory(P.MINIHALO(z), z)
     base = P.base_config(**{**P.OPTION_BASE["ash"], "sn.eps_fb": 1.0})
@@ -193,7 +193,7 @@ def test_wind_travel_time_fixes_the_mass_at_the_explosion_and_removes_it_later()
     from ashvini.config import override
     from ashvini.main import run_events
     from ashvini.integrators.events import EventIntegrator, _Reservoirs
-    from ashvini.trajectory import HaloHistory
+    from ashvini.trees.trajectory import HaloHistory
     z = np.arange(20.0, 10.0 - 1e-9, -0.2)
     hist = HaloHistory(P.MINIHALO(z), z)
     base = P.base_config(**{**P.OPTION_BASE["ash"], "sn.eps_fb": 1.0})

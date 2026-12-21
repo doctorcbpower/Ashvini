@@ -29,8 +29,8 @@ and redshift. It would only differ if the spin differed between haloes or the ci
 """
 import numpy as np
 
-from .. import halo
-from ..components.star_formation import FreeFallStarFormation
+from ..processes import halo
+from .star_formation import FreeFallStarFormation
 from ..constants import kpc_cm
 
 

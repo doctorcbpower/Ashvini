@@ -13,7 +13,7 @@ def mass_bin_group_name(mass_bin):
     """
     HDF5 group-naming convention for a mass bin, e.g. 1e10 -> "01e10",
     5e8 -> "05e08". Shared by read_trees() below and by
-    ashvini.pymctrees_adapter (both the offline scripts/
+    ashvini.trees.pymctrees_adapter (both the offline scripts/
     build_trees_from_pymctrees.py path and the live tree_source='pymctrees'
     path) -- kept in one place so they can't drift apart.
     """

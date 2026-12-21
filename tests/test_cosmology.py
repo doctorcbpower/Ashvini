@@ -4,7 +4,7 @@ The shared cosmology and halo-scale functions: one implementation.
 import numpy as np
 import pytest
 
-from ashvini import halo
+from ashvini.processes import halo
 from ashvini.constants import G, Msun_g, pc_cm
 from ashvini.cosmology import FlatLCDM, MENON_POWER_2024, PLANCK18, interpolate_tree_onto_grid
 from ashvini.processes.halo_structure import virial_radius_velocity

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from ashvini.relation import relation, relation_from_arrays
-from ashvini.tree_sample import DEFAULT_CONFIG, TreeSample, abundance_weights, draw_log_masses
+from ashvini.trees.tree_sample import DEFAULT_CONFIG, TreeSample, abundance_weights, draw_log_masses
 
 SLOPE = 0.9
 F = 1e-2                         # M* = F * M_h (times scatter)

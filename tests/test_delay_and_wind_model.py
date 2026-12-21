@@ -2,13 +2,14 @@
 import numpy as np
 import pytest
 
-from ashvini import halo, imf, utils
+from ashvini.processes import halo, imf
+from ashvini import utils
 from ashvini.constants import Msun_g
 from ashvini.components.wind_model import AshviniLoading, EnergyDrivenWind, MomentumDrivenWind, make_wind_model
-from ashvini.components.delay import (LifetimeDistributionDelay, SupernovaDelay, explosion_time_fractions, make_delay)
+from ashvini.components.delay import LifetimeDistributionDelay, SupernovaDelay, explosion_time_fractions, make_delay
 from ashvini.config import DEFAULT, override
 from ashvini.main import run_forest
-from ashvini.stellar_lifetimes import t_ms_myr
+from ashvini.processes.stellar_lifetimes import t_ms_myr
 
 
 @pytest.fixture

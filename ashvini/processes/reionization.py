@@ -12,7 +12,7 @@ docstring for why (its own audit found the rate-dependent form behaves problemat
 Every function here takes its physical parameters explicitly (`z_rei`, `gamma`, `omega`) -- none of
 them are read from a global, a config object, or any Ashvini-specific state. `m_halo` is physical
 Msun throughout (not Msun/h) -- Ashvini's own callers already convert from the tree's Msun/h before
-calling into this module (see `ashvini/pymctrees_adapter.py`).
+calling into this module (see `ashvini/trees/pymctrees_adapter.py`).
 
 Mathematical definitions are copied verbatim from the pre-extraction `ashvini/reionization.py`
 (module-level `beta`/`c_omega` derivation, and the bodies of `M_c`, `mu_c`, `s`); see

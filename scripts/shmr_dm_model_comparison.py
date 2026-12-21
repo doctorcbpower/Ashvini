@@ -25,7 +25,8 @@ import time as _time
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini import main, pymctrees_adapter
+from ashvini import main
+from ashvini.trees import pymctrees_adapter
 
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 

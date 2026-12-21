@@ -24,7 +24,8 @@ import time as _time
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini import main, pymctrees_adapter, reionization as reion
+from ashvini import main, reionization as reion
+from ashvini.trees import pymctrees_adapter
 from ashvini.processes import reionization as reion_physics
 from ashvini.run_params import PARAMS
 

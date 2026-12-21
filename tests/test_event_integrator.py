@@ -7,7 +7,7 @@ from ashvini.config import DEFAULT, override
 from ashvini.main import run_events, run_forest
 from ashvini.samplers import SmoothSampler, StochasticSampler, make_sampler
 from ashvini.integrators.events import EventIntegrator, exact_substep
-from ashvini.trajectory import HaloHistory
+from ashvini.trees.trajectory import HaloHistory
 
 NO_SEEDS = {"bh.seeding.pop3.enabled": False, "bh.seeding.direct_collapse.enabled": False,
             "bh.seeding.halo_mass_threshold.enabled": False, "reion.UVB_enabled": False}

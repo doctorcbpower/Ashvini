@@ -29,8 +29,7 @@ from ..components.wind_model import make_wind_model
 from ..components.delay import make_delay
 from ..components.inflow import CosmicInflow
 from ..components.disc import make_star_formation
-from .steps import (Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation,
-                    start_interval)
+from .steps import Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation, start_interval
 
 
 class GridIntegrator:

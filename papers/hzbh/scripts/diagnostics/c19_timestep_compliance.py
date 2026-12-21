@@ -46,7 +46,7 @@ def checkpoint_indices(n_nodes, k):
 
 def worker(a):
     M0, k, s, N, seed = a
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     from ashvini.cosmology import interpolate_tree_onto_grid
     from ashvini.processes.halo_growth import grumpy_halo_growth_rate
     from ashvini.models import nuclear_reservoir

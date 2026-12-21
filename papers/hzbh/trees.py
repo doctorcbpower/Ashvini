@@ -8,7 +8,7 @@ A tree source is described by a settings dictionary that goes into the run speci
      "dz_grid": 0.05, "seed0": 1000, "target_nupper": 0.1}
 
 The fixture is the small tree file in the test suite (5 haloes of the 1e10 Msun bin). It is for smoke tests. "pch08" calls
-``ashvini.pch08_main_branch.build_main_branches``, which is seeded (seed0 + tree index) and so reproducible, and needs
+``ashvini.trees.pch08_main_branch.build_main_branches``, which is seeded (seed0 + tree index) and so reproducible, and needs
 foraois (FORAOIS_ROOT). A built set is stored in ``cache_dir/trees_<key>.npz`` next to a JSON sidecar holding the settings,
 the foraois commit and the SHA-256 of the npz. The key is a hash of the settings and the foraois commit, so a different
 foraois commit never reuses an old file. Loading checks the stored SHA-256 and refuses a file that has changed.
@@ -44,7 +44,7 @@ def _build_pch08(settings: dict, foraois_root) -> tuple:
         raise RuntimeError("PCH08 trees need foraois: set FORAOIS_ROOT (or pass foraois_root)")
     root = Path(foraois_root)
     sys.path.insert(0, str(root / "src"))
-    from ashvini import pch08_main_branch
+    from ashvini.trees import pch08_main_branch
     hm, zz, stats = pch08_main_branch.build_main_branches(
         str(root / "config" / "menon_power_2024.yml"), settings["M0_msun"], settings["n_trees"], z0=settings["z0"],
         z_max=settings["z_max"], m_res_msun=settings["m_res_msun"], dz_grid=settings["dz_grid"], seed0=settings["seed0"],

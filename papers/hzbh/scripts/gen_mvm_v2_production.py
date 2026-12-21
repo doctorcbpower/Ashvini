@@ -81,14 +81,14 @@ def build_trees(M0, idx, args):
     sys.path.insert(0, FORAOIS_SRC)
     if args.tree_algorithm == "pch08":
         # Compliant PCH08: adaptive step per branch with expected splits per step <= 0.1, main progenitor only.
-        from ashvini import pch08_main_branch
+        from ashvini.trees import pch08_main_branch
         hm, zz, stats = pch08_main_branch.build_main_branches(
             FORAOIS_CONFIG, M0, args.n_trees, z0=5.0, z_max=25.0, m_res_msun=args.m_res, dz_grid=args.dz, seed0=1000 * (idx + 1),
             target_nupper=args.target_nupper)
         return np.asarray(hm), np.asarray(zz), stats
     from foraois import cosmo_utils, ZhangHuiMergerTree
     from foraois.utils import io
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     rp = io.get_params(FORAOIS_CONFIG)
     h = rp["Cosmology"]["h"]
     cd = cosmo_utils.CosmoData(rp, redshift=[5.0])

@@ -4,8 +4,7 @@ import os
 import numpy as np
 import pytest
 
-from ashvini.tree_sample import (BH_RELIABLE_HALO_MASS, TreeSample, abundance_weights, draw_log_masses, halo_range_for_stellar_masses,
-                                 weighted_quantile, DEFAULT_CONFIG)
+from ashvini.trees.tree_sample import BH_RELIABLE_HALO_MASS, TreeSample, abundance_weights, draw_log_masses, halo_range_for_stellar_masses, weighted_quantile, DEFAULT_CONFIG
 
 SLOPE = 0.9
 
@@ -98,7 +97,7 @@ def test_v1_is_z_zero_only():
 @pytest.mark.skipif(not os.path.exists(DEFAULT_CONFIG), reason="the foraois config is not available")
 def test_build_cache_and_run(tmp_path, monkeypatch):
     from ashvini.model import Model
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     kw = dict(n_trees=12, seed=7, cache_dir=str(tmp_path), z_max=10.0, dz=0.05)
     s = TreeSample.build((10.0, 12.0), **kw)
     assert s.halo_masses.shape == (12, len(s.redshifts)) and s.growth_rates.shape == s.halo_masses.shape
@@ -119,7 +118,7 @@ def test_build_cache_and_run(tmp_path, monkeypatch):
 def test_foraois_mass_function_matches_an_independent_sheth_tormen():
     """CAMB P(k) -> top-hat sigma(M) -> the standard Sheth-Tormen form (A = 0.3222, a = 0.707, p = 0.3, delta_c = 1.686), none of it foraois code."""
     camb = pytest.importorskip("camb")
-    from ashvini.tree_sample import foraois_mass_function
+    from ashvini.trees.tree_sample import foraois_mass_function
     H0, OB, OM = 67.556, 0.048275, 0.3120456
     h = H0 / 100
     pars = camb.set_params(H0=H0, ombh2=OB * h ** 2, omch2=(OM - OB) * h ** 2, As=2.215e-9, ns=0.9619, tau=0.0925, mnu=0.0, kmax=2000.0, redshifts=[0.0])

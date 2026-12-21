@@ -31,7 +31,7 @@ import warnings
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini import pymctrees_adapter
+from ashvini.trees import pymctrees_adapter
 
 
 def _figure_path(name):

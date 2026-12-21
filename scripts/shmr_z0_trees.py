@@ -22,7 +22,7 @@ def main(index):
     if os.path.exists(path):
         print(f"mass {index}: trees exist, skipping")
         return
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     mass = C.MASSES[index]
     t0 = time.time()
     hm, hg, z, merger = pymctrees_adapter.build_forest_live(

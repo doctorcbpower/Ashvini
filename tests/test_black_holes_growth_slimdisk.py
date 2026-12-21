@@ -12,7 +12,7 @@ from scipy.integrate import solve_ivp
 from ashvini import black_holes_growth_slimdisk as bs
 from ashvini.run_params import PARAMS
 from ashvini import main
-from ashvini.spin import epsilon_from_spin, isco_radius
+from ashvini.processes.spin import epsilon_from_spin, isco_radius
 
 
 # ---------------------------------------------------------------------------
@@ -312,7 +312,7 @@ def test_run_forest_epsilon_direct_override_matches_a_star_when_equivalent():
     halo_mass = np.linspace(1e10, 1e12, n)
     halo_mass_rate = np.gradient(halo_mass, main.utils.time_at_z(z))
 
-    from ashvini.spin import epsilon_from_spin
+    from ashvini.processes.spin import epsilon_from_spin
     eps = epsilon_from_spin(0.9)
     bh_via_a_star = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.9)["bh_mass"]
     bh_via_epsilon = _run_slimdisk(halo_mass, halo_mass_rate, z, epsilon=eps)["bh_mass"]

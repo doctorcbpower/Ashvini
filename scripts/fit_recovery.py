@@ -25,7 +25,7 @@ from scipy import stats
 
 from ashvini.fit import Curve, Data, fit, problem_for_model
 from ashvini.model import Model
-from ashvini.tree_sample import TreeSample
+from ashvini.trees.tree_sample import TreeSample
 
 CLUSTER_OUT = "/fred/oz009/cpower/Ashvini"          # OzSTAR project storage: used when it exists, unless SHMR_OUT says otherwise
 LOCAL_OUT = str(output_dir("shmr_z0"))

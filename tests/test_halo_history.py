@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from ashvini.trajectory import HaloHistory
+from ashvini.trees.trajectory import HaloHistory
 
 
 def test_merger_as_two_nodes_at_one_redshift_is_a_step():

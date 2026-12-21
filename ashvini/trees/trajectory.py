@@ -6,7 +6,8 @@ tabulated redshift range it is zero. Times are in Gyr, on Ashvini's clock (utils
 """
 import numpy as np
 
-from . import halo, utils
+from ..processes import halo
+from .. import utils
 
 
 class HaloHistory:

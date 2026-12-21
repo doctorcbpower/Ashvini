@@ -18,7 +18,7 @@ Z_LOW_GRID = 0.002     # Georgy et al. 2013
 MASS_MIN = 8.0         # Msun, the tabulated range that the supernova progenitors must lie in
 MASS_MAX = 100.0
 
-_DATA = Path(__file__).resolve().parent / "data"
+_DATA = Path(__file__).resolve().parents[1] / "data"
 _FILES = {Z_SOLAR_GRID: "ms_lifetimes_ekstrom2012_Z0.014.dat", Z_LOW_GRID: "ms_lifetimes_georgy2013_Z0.002.dat"}
 _GRIDS = {}
 

@@ -3,7 +3,7 @@ import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__
 import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree, PCHMergerTree
 from foraois.utils import io
-from ashvini import pymctrees_adapter
+from ashvini.trees import pymctrees_adapter
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
 cd0 = cosmo_utils.CosmoData(rp, redshift=[0.0]); cd5 = cosmo_utils.CosmoData(rp, redshift=[5.0])
 def st(gen, M0, z0, zt, N=60, dz=0.05, mres=1e4, seed=3):

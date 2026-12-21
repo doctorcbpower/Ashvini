@@ -10,7 +10,7 @@ import pytest
 
 from ashvini import configure, main, utils
 from ashvini.constants import Z_SUN
-from ashvini.imf import nu_SN
+from ashvini.processes.imf import nu_SN
 from ashvini.run_params import PARAMS, load_params
 from ashvini import supernovae_feedback as sn
 from ashvini.metallicity import igm_metallicity

@@ -10,7 +10,7 @@ class PymctreesSourceParams:
     basics.tree_source is 'pymctrees'. Cosmology, dm_model,
     window_function_type etc. all live in the referenced pymctrees config
     file, not here; this only covers the tree-building call itself (see
-    ashvini.pymctrees_adapter.build_forest_live, which takes exactly these
+    ashvini.trees.pymctrees_adapter.build_forest_live, which takes exactly these
     as arguments).
     """
     config: str          # path to a pymctrees YAML config, e.g. config/planck2018_camb.yml
@@ -212,7 +212,7 @@ class SlimDiskParams:
     compaction_boost: float = 1.0  # fixed Phi_hat multiplier (>=1); see module docstring re: no time-varying/stochastic version here
     r_crit: float = 8.0          # supply/standard-Eddington ratio threshold for the slim-disc cap to engage
     epsilon_f: float = 5.0e-4    # King (2003) energy-driven AGN wind coupling
-    a_star: float = 0.5          # BH spin, via ashvini.spin.epsilon_from_spin -> radiative efficiency epsilon
+    a_star: float = 0.5          # BH spin, via ashvini.processes.spin.epsilon_from_spin -> radiative efficiency epsilon
 
 
 @dataclass
@@ -396,7 +396,7 @@ def print_config(params: Params):
     section("Disc", asdict(params.disc))
 
     from .constants import Z_SUN
-    from .imf import nu_SN
+    from .processes.imf import nu_SN
     print("\n[Resolved units]")
     print(f"  Z_sun (mass fraction)        : {Z_SUN}")
     print(f"  Z_IGM                        : {params.metals.Z_IGM_Zsun} Zsun = {params.metals.Z_IGM_Zsun * Z_SUN:.3e} (mass fraction)")

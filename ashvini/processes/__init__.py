@@ -18,6 +18,11 @@ one draws from, is decided in the model (``ashvini.models``) and not here, so a 
     free_fall         free-fall time of the gas within a radius
     star_formation    star formation demand of a reservoir
     black_holes       Eddington-limited growth, the two ways of feeding the black hole
+    halo              halo scales (virial radius, temperature, escape speed) from the mass and redshift
+    imf               initial mass function and the number of supernova progenitors per Msun of stars
+    stellar_lifetimes main-sequence lifetimes of the stars that explode as supernovae
+    hot_halo_correa18 hot-halo suppression of baryonic inflow (Correa+18)
+    spin              black hole spin to radiative efficiency (Novikov & Thorne)
     feedback          supernova and AGN winds, and how they are taken from the gas
     cooling           optional cooling threshold on halo mass
     budget            sharing a reservoir between competing demands

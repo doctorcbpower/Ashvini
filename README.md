@@ -55,7 +55,7 @@ This integrates every halo in the input merger-tree file and writes the results 
 
 **Ashvini** needs halo merger histories as input. You can download a merger tree file [here](https://drive.google.com/file/d/1eAiONNCOHSAw829n3zbR1izsIU6JNCO4/view?usp=sharing). This consists of merger histories of 100 haloes in each mass bin, where the bins are linearly distributed within $10^6\leq M_{\rm h}/M_\odot \leq 10^{11}$ at $z=5$.
 
-Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) (the renamed, actively-maintained successor to the `pymctrees` package this script and the notebook below are still named after -- see `ashvini/pymctrees_adapter.py`'s own note) and adapted to Ashvini's expected HDF5 layout with `scripts/build_trees_from_pymctrees.py`:
+Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) (the renamed, actively-maintained successor to the `pymctrees` package this script and the notebook below are still named after -- see `ashvini/trees/pymctrees_adapter.py`'s own note) and adapted to Ashvini's expected HDF5 layout with `scripts/build_trees_from_pymctrees.py`:
 
 ```
 pip install -e /path/to/foraois[camb]   # foraois is not an Ashvini dependency

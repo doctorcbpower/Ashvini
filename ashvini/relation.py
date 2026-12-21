@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .tree_sample import BH_RELIABLE_HALO_MASS, weighted_quantile
+from .trees.tree_sample import BH_RELIABLE_HALO_MASS, weighted_quantile
 
 STARS_NOTE = ("stars_mass is all the mass ever formed into stars (no stellar mass loss; Salpeter IMF), while observed stellar masses are present-day "
               "(Chabrier or Kroupa). x_scale = {x_scale:g} applies no correction beyond that factor.")

@@ -57,7 +57,7 @@ def summarise(mass, ratio, seed, hm, hg, z):
 
 
 def run():
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     os.makedirs(OUTDIR, exist_ok=True)
     for mass in MASSES:
         for ratio, seed in CASES:

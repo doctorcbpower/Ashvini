@@ -8,9 +8,9 @@ not a derivation). CGS; halo mass in Msun. The cosmology is an argument; the one
 """
 import numpy as np
 
-from .constants import Msun_g, m_p, k_B, MU_NEUTRAL
-from .cosmology import PLANCK18
-from .processes.halo_structure import virial_radius_velocity
+from ..constants import Msun_g, m_p, k_B, MU_NEUTRAL
+from ..cosmology import PLANCK18
+from .halo_structure import virial_radius_velocity
 
 
 

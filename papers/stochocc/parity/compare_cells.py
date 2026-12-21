@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path.home() / "MyCodes" / "Stochastic_Occupation" / "src"))
 
-from ashvini import halo as AH                          # noqa: E402
+from ashvini.processes import halo as AH                          # noqa: E402
 from ashvini import utils                               # noqa: E402
 from ashvini.main import run_events                     # noqa: E402
 from tests import stochocc_comparison as P             # noqa: E402

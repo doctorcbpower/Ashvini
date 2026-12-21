@@ -4,7 +4,7 @@ import numpy as np
 from .. import agn_feedback as agn
 from .. import black_holes_growth as bh_growth
 from .. import black_holes_growth_slimdisk as bh_slimdisk
-from ..spin import epsilon_from_spin
+from ..processes.spin import epsilon_from_spin
 from .delay import delay_lookback_index
 
 

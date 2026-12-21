@@ -21,7 +21,8 @@ import numpy as np
 from scipy.special import expit
 
 sys.path.insert(0, "scripts")
-from ashvini import main, pymctrees_adapter as pa, reionization as R  # noqa: E402
+from ashvini import main, reionization as R
+from ashvini.trees import pymctrees_adapter as pa  # noqa: E402
 import shmr_mvm_vs_general as S  # noqa: E402
 from ashvini.reionization import uv_suppression_equilibrium
   # noqa: E402

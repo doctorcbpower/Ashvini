@@ -36,7 +36,7 @@ ZG = np.arange(Z0, ZMAX + 1e-9, 0.25)
 RES = None
 
 def pch08(m_res, n_trees, seed):
-    from ashvini.pch08_main_branch import build_main_branches
+    from ashvini.trees.pch08_main_branch import build_main_branches
     hm, zz, st = build_main_branches(os.environ["CORREA_CONFIG"], M0, n_trees, Z0, 25.0, m_res, 0.05, seed)
     return np.asarray(hm), np.asarray(zz), int(np.asarray(st)[:, 2].sum())
 
@@ -44,7 +44,7 @@ def pch08(m_res, n_trees, seed):
 def zhang_hui(n_trees, seed):
     from foraois import cosmo_utils, ZhangHuiMergerTree
     from foraois.utils import io
-    from ashvini import pymctrees_adapter
+    from ashvini.trees import pymctrees_adapter
     rp = io.get_params(os.environ["CORREA_CONFIG"])
     cdz = cosmo_utils.CosmoData(rp, redshift=[Z0])
     tg = ZhangHuiMergerTree(cdz, rp, model="cdm")

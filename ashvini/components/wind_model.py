@@ -19,10 +19,10 @@ reservoir held enough gas; the limit at the gas actually present is applied by t
 """
 import numpy as np
 
-from .. import halo
+from ..processes import halo
 from .. import supernovae_feedback as sn
 from ..constants import Msun_g
-from ..imf import sn_per_msun
+from ..processes.imf import sn_per_msun
 
 
 class AshviniLoading:

@@ -5,7 +5,7 @@ basics:
   # tree_source: "file" (default) reads tree_file below, exactly as before.
   # tree_source: "pymctrees" instead generates a forest live via pymctrees
   # on every run (requires pymctrees installed separately -- see
-  # ashvini/pymctrees_adapter.py -- and a pymctrees YAML config for
+  # ashvini/trees/pymctrees_adapter.py -- and a pymctrees YAML config for
   # cosmology/dm_model/window_function_type, referenced via
   # pymctrees.config below, not duplicated here). No caching: tree
   # generation is fast enough (seconds for typical halo counts) that
@@ -84,7 +84,7 @@ black_holes:
   #   compaction_boost: 1.0    # fixed Phi_hat multiplier (>=1; no time-varying version here, see module docstring)
   #   r_crit: 8.0              # supply/standard-Eddington ratio threshold for the slim-disc cap
   #   epsilon_f: 5.0e-4        # King (2003) AGN wind coupling
-  #   a_star: 0.5              # BH spin -> radiative efficiency via ashvini.spin.epsilon_from_spin
+  #   a_star: 0.5              # BH spin -> radiative efficiency via ashvini.processes.spin.epsilon_from_spin
 
   # Optional replacement for the constant eta_agn coupling above: King
   # (2003, 2005) / Power, Zubovas, Nayakshin & King (2011) isothermal-sphere

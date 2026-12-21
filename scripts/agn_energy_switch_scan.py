@@ -11,7 +11,8 @@ sys.path.insert(0, "scripts")
 import agn_energy_switch as E  # noqa: E402
 import shmr_mvm_vs_general as S  # noqa: E402
 import uv_suppression_audit as A  # noqa: E402
-from ashvini import black_holes_growth as bg, main, pymctrees_adapter as pa, reionization as R  # noqa: E402
+from ashvini import black_holes_growth as bg, main, reionization as R
+from ashvini.trees import pymctrees_adapter as pa  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar  # noqa: E402
 

@@ -12,7 +12,7 @@ A parameter sweep (e.g. reproducing Menon & Power 2024's Figures 4-7, which vary
 epsilon_sf/epsilon_fb/t_d/z_rei one at a time against a fixed fiducial) is the typical use.
 """
 from .config import DEFAULT
-from .imf import nu_SN
+from .processes.imf import nu_SN
 
 
 def set_params(

@@ -76,7 +76,7 @@ from the local timings (30 trees: about 14 s per variant at 801 nodes, 68 s for 
 
 The production script now defaults to `--tree-algorithm pch08`: the main progenitor from compliant, adaptive Parkinson, Cole
 & Helly (2008) trees, with the step chosen per branch so that the expected number of splits per step is at most
-`--target-nupper` (0.1), as in the Stochastic_Occupation paper. Implementation: `ashvini/pch08_main_branch.py` (secondary
+`--target-nupper` (0.1), as in the Stochastic_Occupation paper. Implementation: `ashvini/trees/pch08_main_branch.py` (secondary
 branches are discarded, which does not affect the main branch because the step is chosen per branch). Output is on the same
 uniform redshift grid as before (`--dz` is now only the output spacing), so the variants A to F run unchanged. Trees are seeded
 as 1000*(mass index + 1) + tree index and are reproducible; `trees_M<idx>.npz` also stores `tree_stats` (steps, resolved

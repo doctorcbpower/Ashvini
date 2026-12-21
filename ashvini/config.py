@@ -71,7 +71,7 @@ def validate(cfg):
         raise ValueError(f"basics.tree_source must be one of {TREE_SOURCES}; got {cfg.io.tree_source!r}.")
     if cfg.bh.sigma_feedback.growth_cap_enabled and not cfg.bh.sigma_feedback.enabled:
         raise ValueError("black_holes.sigma_feedback.growth_cap_enabled needs sigma_feedback.enabled: True.")
-    from .imf import nu_SN
+    from .processes.imf import nu_SN
     nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)  # raises on a bad IMF or progenitor range
     return cfg
 

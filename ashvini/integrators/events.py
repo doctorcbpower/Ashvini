@@ -32,14 +32,12 @@ import heapq
 
 import numpy as np
 
-from .. import halo as halo_scales
+from ..processes import halo as halo_scales
 from .. import utils
 from ..chain import Chain, Frame
-from .explosions import (DustDestruction, Eject, HaloAtExplosion, RecyclingReturn, RecyclingSchedule, Removal, StoredEnergy, Wind,
-                         Yields)
+from .explosions import DustDestruction, Eject, HaloAtExplosion, RecyclingReturn, RecyclingSchedule, Removal, StoredEnergy, Wind, Yields
 from .reservoirs import Reservoirs
-from .steps import (Dust, EventBlackHoleStep, EventFeedback, EventSupply, ExplosionSampling, Floors, GasAndStars, Metals,
-                    StarFormation, StarFormationThreshold, start_interval)
+from .steps import Dust, EventBlackHoleStep, EventFeedback, EventSupply, ExplosionSampling, Floors, GasAndStars, Metals, StarFormation, StarFormationThreshold, start_interval
 from ..config import resolve
 from ..constants import Gyr_s, Msun_g
 from ..processes.reionization import mu_c, s as uv_shape
@@ -48,11 +46,11 @@ from ..components.chemistry import MetalsAndDust
 from ..components.ode import exact_substep  # noqa: F401  (re-exported: tests and older code import it from here)
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
-from ..imf import sn_per_msun
+from ..processes.imf import sn_per_msun
 from ..samplers import make_sampler
 from ..star_formation import time_freefall
 from ..state import State
-from ..trajectory import HaloHistory
+from ..trees.trajectory import HaloHistory
 
 _GL_X, _GL_W = np.polynomial.legendre.leggauss(16)
 MYR_GYR = 1.0e-3

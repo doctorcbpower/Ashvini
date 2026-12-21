@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--outdir", required=True)
     a = ap.parse_args()
     sys.path.insert(0, FORAOIS_SRC)
-    from ashvini import pch08_main_branch
+    from ashvini.trees import pch08_main_branch
 
     idx, M0 = a.mass_index, MASSES[a.mass_index]
     m_res = M0 / a.ratio

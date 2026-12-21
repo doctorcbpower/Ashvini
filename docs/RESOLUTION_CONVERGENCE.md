@@ -14,7 +14,7 @@
 > intrinsic PCH08 resolution dependence. Zhang-Hui also draws one split per step, so its own
 > steps should be checked against the EPS expected number of splits; the runs here have not been
 > repeated at compliant steps. `_warn_if_timestep_noncompliant` in
-> `ashvini/pymctrees_adapter.py` now warns when the maximum `N_upper` (PCH08) or EPS expected
+> `ashvini/trees/pymctrees_adapter.py` now warns when the maximum `N_upper` (PCH08) or EPS expected
 > splits (Zhang-Hui) exceeds 0.1. The `dz` result and the `z_max` finding below are unaffected as
 > statements about those runs. Results: `scripts/output/zh_vs_pch08_mres_scan.json`.
 
@@ -106,7 +106,7 @@ joint `dz x m_res` grid that produced the conclusion above).
 
 ## Code changes made as a result
 
-`ashvini/pymctrees_adapter.py`'s `build_forest_live()` now calls
+`ashvini/trees/pymctrees_adapter.py`'s `build_forest_live()` now calls
 `_warn_if_mres_unconverged()`, which emits a `UserWarning` whenever
 `m_res/mass_bin >= 1e-3` (the empirically-known-bad default) is used. This
 is a "known insufficient" floor, not a "verified converged" ceiling --

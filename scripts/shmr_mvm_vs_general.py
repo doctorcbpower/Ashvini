@@ -24,7 +24,8 @@ import numpy as np
 
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from ashvini.models import nuclear_reservoir
-from ashvini import main, pymctrees_adapter as pa
+from ashvini import main
+from ashvini.trees import pymctrees_adapter as pa
 
 CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)

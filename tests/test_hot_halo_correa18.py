@@ -1,9 +1,9 @@
-"""Tests of the Correa et al. (2018) hot-halo suppression option (ashvini/hot_halo_correa18.py and run_reservoir_v2(hot_halo=...))."""
+"""Tests of the Correa et al. (2018) hot-halo suppression option (ashvini/processes/hot_halo_correa18.py and run_reservoir_v2(hot_halo=...))."""
 import numpy as np
 import pytest
 from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
-from ashvini.hot_halo_correa18 import (f_cold_waterval25, f_acc_hot, f_hot_gas, hot_gas_slope, cooling_radius_ratio, zeta_correa18)
+from ashvini.processes.hot_halo_correa18 import f_cold_waterval25, f_acc_hot, f_hot_gas, hot_gas_slope, cooling_radius_ratio, zeta_correa18
 from ashvini.constants import Msun_g
 from ashvini.processes.halo_structure import virial_radius_velocity
 

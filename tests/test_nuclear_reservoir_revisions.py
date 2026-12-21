@@ -150,7 +150,7 @@ def test_pch08_main_branch_reproducible_and_compliant():
     from pathlib import Path
     root = Path(os.environ["FORAOIS_ROOT"])
     sys.path.insert(0, str(root / "src"))
-    from ashvini.pch08_main_branch import build_main_branches
+    from ashvini.trees.pch08_main_branch import build_main_branches
     cfg = root / "config" / "menon_power_2024.yml"
     kw = dict(M0_msun=3e10, n_trees=2, z0=5.0, z_max=10.0, m_res_msun=1e4, dz_grid=0.05, seed0=7)
     hm1, zz, st = build_main_branches(cfg, **kw)

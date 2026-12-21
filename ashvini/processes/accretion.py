@@ -15,7 +15,7 @@ Mdot_halo is either the tabulated growth rate ('rate') or the mass the halo actu
 import numpy as np
 
 from ..constants import Gyr_s, Msun_g
-from ..hot_halo_correa18 import zeta_correa18
+from .hot_halo_correa18 import zeta_correa18
 from ..fiducial_parameters import FIDUCIAL
 from ..reionization import uv_suppression_equilibrium
 from . import reionization

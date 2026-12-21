@@ -5,7 +5,7 @@ import numpy as np
 from . import supernovae_feedback as sn
 from . import utils as utils
 from .config import resolve
-from .imf import nu_SN
+from .processes.imf import nu_SN
 
 
 @functools.lru_cache(maxsize=None)

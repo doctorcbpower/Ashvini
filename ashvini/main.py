@@ -10,7 +10,7 @@ from . import supernovae_feedback as sn
 from . import black_holes_growth as bh_growth
 from . import black_holes_growth_slimdisk as bh_slimdisk
 from . import agn_feedback as agn
-from .spin import epsilon_from_spin
+from .processes.spin import epsilon_from_spin
 
 from .star_formation import star_formation_rate, time_freefall
 from .gas_evolve import gas_inflow_rate, update_gas_reservoir
@@ -22,11 +22,7 @@ from .config import resolve
 from .integrators.grid import GridIntegrator
 from .integrators.events import EventIntegrator
 from .components.ode import linear_ode_step as _linear_ode_step
-from .components.delay import (
-    effective_sn_type as _effective_sn_type,
-    step_feedback_type as _step_feedback_type,
-    delay_lookback_index as _delay_lookback_index,
-)
+from .components.delay import effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type, delay_lookback_index as _delay_lookback_index
 from .components.blackholes import bh_growth_step as _bh_growth_step
 from .dust import supernovae_per_msun
 from .metallicity import igm_metallicity
@@ -380,7 +376,7 @@ def run(config=None):
     print_config(cfg)
 
     if cfg.io.tree_source == "pymctrees":
-        from . import pymctrees_adapter
+        from .trees import pymctrees_adapter
 
         p = cfg.io.pymctrees
         if p is None:

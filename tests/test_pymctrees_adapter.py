@@ -1,5 +1,5 @@
 """
-Tests for ashvini.pymctrees_adapter -- the adapter that turns a pymctrees
+Tests for ashvini.trees.pymctrees_adapter -- the adapter that turns a pymctrees
 forest into ashvini.utils.read_trees' expected layout, shared by the
 offline scripts/build_trees_from_pymctrees.py path and the live
 tree_source='pymctrees' path (see main.py's run()).
@@ -19,7 +19,7 @@ pymctrees = pytest.importorskip("pymctrees")
 from pymctrees.cosmo_utils import CosmoData
 from pymctrees.pch_trees import PCHMergerTree
 
-from ashvini import pymctrees_adapter as adapter
+from ashvini.trees import pymctrees_adapter as adapter
 from ashvini import utils
 from ashvini.main import run1
 

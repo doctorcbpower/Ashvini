@@ -8,7 +8,7 @@ off. The gas stays in its reservoirs and is used once the threshold is passed.
 import numpy as np
 
 from ..constants import Msun_g, m_p, m_H, k_B, MU_NEUTRAL
-from ..hot_halo_correa18 import MU_HOT, X_H, cooling_function_cie
+from .hot_halo_correa18 import MU_HOT, X_H, cooling_function_cie
 from .halo_structure import virial_radius_velocity
 
 def cooling_halo_mass_threshold(halo_mass, z, cosmology, *, T_vir_K=None, mass=None, reionised_below_z=None, T_vir_reionised_K=1.0e4, mu=MU_NEUTRAL):

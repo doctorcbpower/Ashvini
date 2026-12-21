@@ -2,12 +2,12 @@
 import numpy as np
 
 from ..constants import G
-from ..paper_reservoir_params import PAPER_PARAMS
+from ..fiducial_parameters import FIDUCIAL
 
 __all__ = ["virial_radius_velocity", "nfw_dark_matter_mass", "galaxy_radius"]
 
 
-def virial_radius_velocity(halo_mass_g, z, cosmology, delta_vir=PAPER_PARAMS.delta_vir):
+def virial_radius_velocity(halo_mass_g, z, cosmology, delta_vir=FIDUCIAL.delta_vir):
     """
     R_vir (cm) and V_vir (cm/s) of a halo of mass ``halo_mass_g`` (g) at redshift z, from
 
@@ -20,7 +20,7 @@ def virial_radius_velocity(halo_mass_g, z, cosmology, delta_vir=PAPER_PARAMS.del
     return R_vir_cm, np.sqrt(G * M_g / R_vir_cm)
 
 
-def nfw_dark_matter_mass(halo_mass, x, c_nfw=PAPER_PARAMS.c_nfw, f_b=PAPER_PARAMS.f_b):
+def nfw_dark_matter_mass(halo_mass, x, c_nfw=FIDUCIAL.c_nfw, f_b=FIDUCIAL.f_b):
     """
     Dark matter mass inside r = x R_vir for an NFW halo of concentration c_nfw,
 

@@ -16,7 +16,7 @@ import json
 import re
 from pathlib import Path
 
-from .provenance import paper_parameters, resolved_kwargs, sha256_obj
+from .provenance import fiducial_parameters, resolved_kwargs, sha256_obj
 
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
@@ -54,7 +54,7 @@ class RunSpec:
         d = dict(
             name=self.name, purpose=self.purpose, model=self.model,
             model_kwargs=resolved_kwargs(self.function(), self.model_kwargs),
-            inputs=self.inputs, paper_parameters=paper_parameters(),
+            inputs=self.inputs, fiducial_parameters=fiducial_parameters(),
         )
         if self.analysis:
             # Only the analysis function's own named keywords are resolved here. Its **kwargs are the model's keywords,

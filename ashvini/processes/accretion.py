@@ -16,7 +16,7 @@ import numpy as np
 
 from ..constants import Gyr_s, Msun_g
 from ..hot_halo_correa18 import zeta_correa18
-from ..paper_reservoir_params import PAPER_PARAMS
+from ..fiducial_parameters import FIDUCIAL
 from ..reionization import uv_suppression_equilibrium
 from . import reionization
 from .halo_structure import virial_radius_velocity
@@ -36,7 +36,7 @@ def halo_growth_this_step(halo_mass_now, halo_mass_next, dt, scheme, tabulated_r
     return np.maximum(dM, 0.0) / dt, np.maximum(dM, 0.0), np.maximum(-dM, 0.0)
 
 
-def cold_hot_mode_suppression(M_halo_msun, M_hot=PAPER_PARAMS.M_hot, phi=PAPER_PARAMS.phi_coldhot):
+def cold_hot_mode_suppression(M_halo_msun, M_hot=FIDUCIAL.M_hot, phi=FIDUCIAL.phi_coldhot):
     """
     zeta_ch(M_halo) = 1 - s(M_halo/M_hot, phi) -- Eq. coldhot: the soft
     step-function suppression of baryonic inflow once the halo grows

@@ -48,12 +48,7 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------------------------------------------
 # Constants (cgs) and cosmology
 # ----------------------------------------------------------------------------------------------------------------
-SIGMA_T = 6.6524587321e-25     # cm^2
-C_LIGHT = 2.99792458e10        # cm / s
-G_GRAV = 6.67430e-8            # cm^3 / g / s^2
-M_PROTON = 1.67262192369e-24   # g
-GYR_S = 3.15576e16             # s in a Julian Gyr
-MPC_CM = 3.0856775814913673e24
+from ashvini.constants import G as G_GRAV, Gyr_s as GYR_S, Mpc_cm as MPC_CM, c as C_LIGHT, m_p as M_PROTON, sigma_thomson as SIGMA_T   # noqa: E402
 
 H0_KMS_MPC = 67.8
 OMEGA_M = 0.308

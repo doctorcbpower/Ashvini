@@ -7,7 +7,7 @@
     22332603.201415356
   ],
   "created_with_commit": "bc2305774743517c25d6beba4487f04feecc2682",
-  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from papers/hzbh/specs/smoke_fixture_v2_seed_at_start.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m papers.hzbh.run and copy M_crit and spec_sha256.",
+  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from papers/hzbh/specs/smoke_fixture_v2_seed_at_start.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m papers.hzbh.run and copy M_crit and spec_sha256. The spec hash was recomputed on 2026-12-21 when the recorded key 'paper_parameters' was renamed 'fiducial_parameters'; the critical seeds are unchanged.",
   "note": "The critical seeds the revised model gave before 2026-12-07, when the default placed the seed in the first node (seed_trigger='start'). Equal to the earlier reference to round-off; kept so the numbers in the first draft stay reproducible.",
-  "spec_sha256": "40d685fcd8ad4d6ac521763bce61bb0c22f0195c1a06fac09528988e4fd758ca"
+  "spec_sha256": "efdfb761fde4fa9aa5a3202ad7ccc89ef202f9a67752b994815fb147d866dd98"
 }

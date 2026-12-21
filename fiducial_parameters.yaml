@@ -1,9 +1,6 @@
-# Fiducial parameters for ashvini/paper_reservoir.py (the 2026
-# "Differential Growth" paper's reservoir model). Parsed by
-# ashvini.paper_reservoir_params.load_paper_reservoir_params into the
-# module-level PAPER_PARAMS singleton, which paper_reservoir.py's own
-# module-level *_FIDUCIAL constants and function-signature defaults are
-# sourced from. See that module's docstring for the rationale.
+# Fiducial parameters of the nuclear reservoir model (ashvini/models/nuclear_reservoir.py) and the processes it calls. Parsed by
+# ashvini.fiducial_parameters.load_fiducial_parameters into the module-level FIDUCIAL, which the models and processes take their
+# defaults from. See that module's docstring for the rationale.
 #
 # Note: YAML 1.1's safe_load only parses a bare-exponent number (1e11)
 # as a float if it has a decimal point AND an explicit sign on the

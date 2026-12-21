@@ -7,7 +7,7 @@ Ashvini holds the physics; `paper_drivers/` (specification, provenance, manifest
 
 1. Write a run specification (`RunSpec`): the model function (`"module:function"`), overrides of its keyword arguments, and
    every other input the numbers depend on (halo masses, tree settings and seeds, grids, seed masses). Store it as JSON.
-2. Commit. A production run refuses to start if anything under `ashvini/`, `paper_drivers/`, `papers/`, `paper_reservoir_params.yaml` or
+2. Commit. A production run refuses to start if anything under `ashvini/`, `paper_drivers/`, `papers/`, `fiducial_parameters.yaml` or
    `run_params.yaml` (and, if `FORAOIS_ROOT` is set, foraois `src/` and `config/`) differs from the commit.
    `python -m paper_drivers.manifest check` says whether a run could start now.
 3. Run inside the context manager:

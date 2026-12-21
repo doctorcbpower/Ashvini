@@ -29,7 +29,7 @@ import numpy as np
 
 from ..constants import Gyr_s, MU_NEUTRAL, Msun_g, pc_cm
 from ..cosmology import MENON_POWER_2024, PLANCK18
-from ..paper_reservoir_params import PAPER_PARAMS
+from ..fiducial_parameters import FIDUCIAL
 from ..processes import accretion, angular_momentum as amom, black_holes as bh_proc, feedback
 from ..processes import halo_structure as hs
 from ..processes.halo_growth import smooth_halo_growth_rate
@@ -43,19 +43,19 @@ from ..processes.star_formation import star_formation_demand
 # ---------------------------------------------------------------------------------------------------------------------
 PARAMETERS = dict(
     # halo structure and angular momentum of the infalling gas
-    f_b=PAPER_PARAMS.f_b,                   # cosmic baryon fraction
-    lam_median=PAPER_PARAMS.lam_median,  # median halo spin parameter
-    sigma_lnj=PAPER_PARAMS.sigma_lnj,   # scatter of ln j about the median
-    n_rd=PAPER_PARAMS.n_rd,             # galaxy radius in disc scale lengths
-    c_nfw=PAPER_PARAMS.c_nfw,           # halo concentration
-    R_nuc_pc=PAPER_PARAMS.R_nuc_pc,     # nuclear radius (pc)
+    f_b=FIDUCIAL.f_b,                   # cosmic baryon fraction
+    lam_median=FIDUCIAL.lam_median,  # median halo spin parameter
+    sigma_lnj=FIDUCIAL.sigma_lnj,   # scatter of ln j about the median
+    n_rd=FIDUCIAL.n_rd,             # galaxy radius in disc scale lengths
+    c_nfw=FIDUCIAL.c_nfw,           # halo concentration
+    R_nuc_pc=FIDUCIAL.R_nuc_pc,     # nuclear radius (pc)
     dm_nuclear=True,                    # include the NFW dark matter inside R_nuc in the nuclear enclosed mass
     f_deliv=0.0,                        # fraction of the gas that passes the galaxy cut delivered to the nucleus whatever its j
     # accretion onto the halo
     inflow="conservative",              # 'conservative' (halo mass gained on the grid) or 'rate' (halo_growth_rate, Msun/Gyr, default the smooth mean rate)
     hot_halo="step",                    # cold-mode fraction: 'step' (at M_hot) or 'correa18' (Correa et al. 2018)
-    M_hot=PAPER_PARAMS.M_hot,               # step: transition mass
-    phi_coldhot=PAPER_PARAMS.phi_coldhot,   # step: sharpness
+    M_hot=FIDUCIAL.M_hot,               # step: transition mass
+    phi_coldhot=FIDUCIAL.phi_coldhot,   # step: sharpness
     hot_halo_options=None,              # correa18: dict of keywords of hot_halo_correa18.zeta_correa18
     # hot halo reservoir. None: the cold-mode factor above multiplies the inflow and the rest is lost (the reproduced model).
     # 'fraction' or 'cooling_time': the share of the inflow that is not cold (1 - the 'step' cold fraction) is stored as hot gas
@@ -64,10 +64,10 @@ PARAMETERS = dict(
     eta_cool=1.0,                       # 'fraction': fraction of the hot gas that reaches the galaxy per halo dynamical time
     Z_hot=0.1,                          # 'cooling_time': metallicity of the hot gas (solar units)
     # star formation
-    epsilon_sf=PAPER_PARAMS.epsilon_sf,  # efficiency per free-fall time
+    epsilon_sf=FIDUCIAL.epsilon_sf,  # efficiency per free-fall time
     # black hole
     epsilon=None,                       # radiative efficiency; None takes the paper value
-    eta_acc=PAPER_PARAMS.eta_acc,       # 'eta' feeding: fraction of the nuclear gas per free-fall time
+    eta_acc=FIDUCIAL.eta_acc,       # 'eta' feeding: fraction of the nuclear gas per free-fall time
     eddington_factor=1.0,               # multiplies the Eddington cap
     seed_trigger="first_nuclear_stars",  # when the seed is planted: 'first_nuclear_stars' (at the start of the first step after
                                         # the nuclear region has formed stars), 'redshift' (at seed_redshift) or 'start' (present
@@ -79,8 +79,8 @@ PARAMETERS = dict(
     torque_unretained="ignore",         # torque: inflow the hole does not keep : 'ignore', 'lose' (counted as outflow) or 'return' to the galaxy
     torque_retention=0.05,              # torque: retention, used only for that unretained gas
     # feedback
-    eta_sn_scale=PAPER_PARAMS.eta_sn_scale,   # multiplies the supernova mass loading
-    f_mom=PAPER_PARAMS.f_mom,           # AGN momentum coupling (0 switches the AGN wind off)
+    eta_sn_scale=FIDUCIAL.eta_sn_scale,   # multiplies the supernova mass loading
+    f_mom=FIDUCIAL.f_mom,           # AGN momentum coupling (0 switches the AGN wind off)
     agn_wind="momentum",                # 'momentum' (King 2003) or 'energy' (energy-conserving)
     eps_w=0.05,                         # energy mode: fraction of the luminosity coupled to the wind
     # cooling threshold: below it gas still arrives and is captured, but there is no star formation and no black hole
@@ -191,7 +191,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
         if halo_growth_rate is None:        # no tree-based rate given: the smooth mean rate of the halo's own mass history
             halo_growth_rate = smooth_halo_growth_rate(halo_msun, z)
         rate_tab = np.atleast_2d(np.asarray(halo_growth_rate, dtype=float)) * (Msun_g / Gyr_s)       # g/s
-    epsilon = PAPER_PARAMS.epsilon if p["epsilon"] is None else p["epsilon"]
+    epsilon = FIDUCIAL.epsilon if p["epsilon"] is None else p["epsilon"]
     kappa_edd = bh_proc.eddington_rate_per_unit_mass(epsilon) * p["eddington_factor"]              # 1/s
     R_nuc = p["R_nuc_pc"] * pc_cm                                                                  # cm
     f_b = p["f_b"]
@@ -433,7 +433,7 @@ def target_residual(result, f_bh):
     return result["bh_mass"][:, -1] / (f_bh * result["stars_mass"][:, -1]) - 1.0
 
 
-def critical_seed(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, seed_mass_lo=1e-2, seed_mass_hi=None, n_iter=40,
+def critical_seed(halo_mass, redshift, f_bh=FIDUCIAL.f_bh, seed_mass_lo=1e-2, seed_mass_hi=None, n_iter=40,
                   return_F=False, **model_kwargs):
     """
     M_seed,crit by bisection in ln M_seed on F at the last grid point. The bracket runs from ``seed_mass_lo`` to
@@ -443,7 +443,7 @@ def critical_seed(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, seed_mass_lo=1e-2
     halo_mass = np.atleast_2d(halo_mass)
     N = halo_mass.shape[0]
     lo = np.full(N, float(seed_mass_lo))
-    hi = (2.0 * f_bh * PAPER_PARAMS.f_b * halo_mass[:, -1]) if seed_mass_hi is None else np.full(N, float(seed_mass_hi))
+    hi = (2.0 * f_bh * FIDUCIAL.f_b * halo_mass[:, -1]) if seed_mass_hi is None else np.full(N, float(seed_mass_hi))
 
     def F(seed):
         return target_residual(run(halo_mass, redshift, seed, **model_kwargs), f_bh)
@@ -460,7 +460,7 @@ def critical_seed(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, seed_mass_lo=1e-2
     return M, never, above
 
 
-def single_crossing_report(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, n_grid=33, seed_mass_lo=1e-2, **model_kwargs):
+def single_crossing_report(halo_mass, redshift, f_bh=FIDUCIAL.f_bh, n_grid=33, seed_mass_lo=1e-2, **model_kwargs):
     """
     Test, for every tree, that F(M_seed) crosses zero exactly once, on a log-spaced seed grid between the bisection bracket
     limits. Returns per-tree arrays: n_sign_changes (the quantity that matters for the bisection), max_decrease (largest fall
@@ -471,7 +471,7 @@ def single_crossing_report(halo_mass, redshift, f_bh=PAPER_PARAMS.f_bh, n_grid=3
     """
     halo_mass = np.atleast_2d(halo_mass)
     N = halo_mass.shape[0]
-    hi = 2.0 * f_bh * PAPER_PARAMS.f_b * halo_mass[:, -1]
+    hi = 2.0 * f_bh * FIDUCIAL.f_b * halo_mass[:, -1]
     frac = np.linspace(0.0, 1.0, n_grid)
     seeds = np.exp(np.log(seed_mass_lo) + frac[None, :] * (np.log(hi) - np.log(seed_mass_lo))[:, None])
     Fm = np.empty((N, n_grid))

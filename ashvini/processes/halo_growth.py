@@ -12,7 +12,7 @@ import numpy as np
 from scipy.interpolate import CubicSpline
 
 from ..cosmology import MENON_POWER_2024
-from ..paper_reservoir_params import PAPER_PARAMS
+from ..fiducial_parameters import FIDUCIAL
 from ..utils import time_at_z, z_at_time
 
 
@@ -47,7 +47,7 @@ def smooth_halo_growth_rate(M_halo_msun, z, omega_m=MENON_POWER_2024.omega_m, om
     return rate_per_yr * 1.0e9  # Msun/yr -> Msun/Gyr
 
 
-def halo_baryon_accretion_rate(M_halo_msun, z, f_b=PAPER_PARAMS.f_b, **fmbk10_kwargs):
+def halo_baryon_accretion_rate(M_halo_msun, z, f_b=FIDUCIAL.f_b, **fmbk10_kwargs):
     """Mdot_b (Msun/Gyr): the baryonic share (universal fraction f_b) of smooth_halo_growth_rate."""
     return f_b * smooth_halo_growth_rate(M_halo_msun, z, **fmbk10_kwargs)
 

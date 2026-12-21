@@ -74,7 +74,7 @@ def test_the_neutral_mean_molecular_weight_is_defined_once():
 
 
 def test_the_merger_tree_cosmology_is_defined_once():
-    from ashvini.paper_reservoir_params import PAPER_PARAMS
+    from ashvini.fiducial_parameters import FIDUCIAL
     m = cosmology.MENON_POWER_2024
-    assert (PAPER_PARAMS.omega_m, PAPER_PARAMS.omega_lambda) == (m.omega_m, m.omega_lambda)
+    assert (FIDUCIAL.omega_m, FIDUCIAL.omega_lambda) == (m.omega_m, m.omega_lambda)
 

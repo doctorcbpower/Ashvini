@@ -25,7 +25,7 @@ import sys
 import time
 from pathlib import Path
 
-from .provenance import (DEFAULT_WATCH, REPO_ROOT, environment, git_state, loaded_module_hashes, paper_parameters,
+from .provenance import (DEFAULT_WATCH, REPO_ROOT, environment, git_state, loaded_module_hashes, fiducial_parameters,
                          sha256_file, sha256_npz_content, sha256_obj)
 from .runspec import RunSpec
 

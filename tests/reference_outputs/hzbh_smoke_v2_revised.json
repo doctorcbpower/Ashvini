@@ -7,7 +7,7 @@
     22332888.643176578
   ],
   "created_with_commit": "(regenerated 2026-12-07 with the seed-trigger change; commit recorded at the next commit)",
-  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from papers/hzbh/specs/smoke_fixture_v2_revised.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m papers.hzbh.run and copy M_crit and spec_sha256.",
+  "description": "Critical seeds (Msun) of the five fixture haloes of the 1e10 Msun bin from papers/hzbh/specs/smoke_fixture_v2_revised.json. spec_sha256 pins every model default, so it changes if a library default or a fiducial parameter changes. Regenerate only for a deliberate change: run the spec with python -m papers.hzbh.run and copy M_crit and spec_sha256. The spec hash was recomputed on 2026-12-21 when the recorded key 'paper_parameters' was renamed 'fiducial_parameters'; the critical seeds are unchanged.",
   "note": "Regenerated 2026-12-07 after the defaults became: seed planted after the first nuclear stars (seed_trigger) and the atomic-cooling threshold (cooling_T_vir_K = 1e4 K). The critical seeds before both changes are in hzbh_smoke_v2_seed_at_start.json; relative change here: 0.0e+00, 6.2e-04, 2.9e-04, 1.0e-04, 0.0e+00.",
-  "spec_sha256": "10a0a8cc7c15af94b381eb3d0d1150a8229cf3eaa0061075ad03b687c517303c"
+  "spec_sha256": "0d0391274085641284235f0a6210c8b7c81c8407c1dd566436eb37c20298a08f"
 }

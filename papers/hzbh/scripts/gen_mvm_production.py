@@ -89,16 +89,16 @@ if __name__ == "__main__":
     t0 = time.time()
     with Pool(8) as pool:
         results = pool.map(worker, list(enumerate(MASSES)), chunksize=1)
-    from ashvini.paper_reservoir_params import PAPER_PARAMS
+    from ashvini.fiducial_parameters import FIDUCIAL
     from ashvini.models import nuclear_reservoir as _m
     sha = hashlib.sha256(Path(_m.__file__).read_bytes()).hexdigest()
     meta = dict(
         date=datetime.datetime.now().isoformat(timespec="seconds"), n_trees=N_TREES, n_steps=N_STEPS, dz=DZ, M_res=M_RES,
         z_seed=25.0, z_anchor=5.0, f_bh=0.5, module="ashvini/models/nuclear_reservoir.py", module_sha256=sha,
-        fiducial=dict(R_nuc_pc=PAPER_PARAMS.R_nuc_pc, sigma_lnj=PAPER_PARAMS.sigma_lnj, eta_acc=PAPER_PARAMS.eta_acc,
-                      epsilon_sf=PAPER_PARAMS.epsilon_sf, f_mom=PAPER_PARAMS.f_mom, eta_sn_scale=PAPER_PARAMS.eta_sn_scale,
-                      n_rd=PAPER_PARAMS.n_rd, c_nfw=PAPER_PARAMS.c_nfw, epsilon=PAPER_PARAMS.epsilon, f_b=PAPER_PARAMS.f_b,
-                      M_hot=PAPER_PARAMS.M_hot, lam_median=PAPER_PARAMS.lam_median),
+        fiducial=dict(R_nuc_pc=FIDUCIAL.R_nuc_pc, sigma_lnj=FIDUCIAL.sigma_lnj, eta_acc=FIDUCIAL.eta_acc,
+                      epsilon_sf=FIDUCIAL.epsilon_sf, f_mom=FIDUCIAL.f_mom, eta_sn_scale=FIDUCIAL.eta_sn_scale,
+                      n_rd=FIDUCIAL.n_rd, c_nfw=FIDUCIAL.c_nfw, epsilon=FIDUCIAL.epsilon, f_b=FIDUCIAL.f_b,
+                      M_hot=FIDUCIAL.M_hot, lam_median=FIDUCIAL.lam_median),
         accessibility_experiment=CASES["accessible_R250"], fixed_seeds=FIXED_SEEDS)
     with open(OUTDIR / "mvm_production_results.json", "w") as f:
         json.dump(dict(meta=meta, results=results), f)

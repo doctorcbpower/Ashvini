@@ -36,14 +36,14 @@ from ashvini import utils
 from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm
 from ashvini.processes.black_holes import strict_eddington_step   # noqa: E402
-from ashvini.paper_reservoir_params import PAPER_PARAMS                       # noqa: E402
+from ashvini.fiducial_parameters import FIDUCIAL                       # noqa: E402
 
 OUT = output_dir("paper_figures", "model_validation")
 OUT.mkdir(parents=True, exist_ok=True)
 FIXTURE = ROOT / "tests" / "fixtures" / "merger_trees_fixture.h5"
 COS = cosm.MENON_POWER_2024
 HM, HR, ZT = utils.read_trees(str(FIXTURE), mass_bin=1e10)
-ETA_OVER_EPS = PAPER_PARAMS.eta_acc / PAPER_PARAMS.epsilon_sf
+ETA_OVER_EPS = FIDUCIAL.eta_acc / FIDUCIAL.epsilon_sf
 LINES = []
 
 
@@ -128,7 +128,7 @@ save(fig, "fig_val_ledger")
 kappa = float(o["kappa_edd"])                                  # per Gyr
 t_e = 1.0 / kappa
 log("")
-log(f"2. Eddington step: kappa = {kappa:.4f} per Gyr, e-fold time 1/kappa = {1e3 * t_e:.2f} Myr at epsilon = {PAPER_PARAMS.epsilon}")
+log(f"2. Eddington step: kappa = {kappa:.4f} per Gyr, e-fold time 1/kappa = {1e3 * t_e:.2f} Myr at epsilon = {FIDUCIAL.epsilon}")
 M0, M_x = 1e3, 1e6                                              # start mass and mass at which supply starts to bind
 A = kappa * M_x                                                 # supply, Msun/Gyr
 t_star = np.log(M_x / M0) / kappa

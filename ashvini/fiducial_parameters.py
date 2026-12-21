@@ -6,22 +6,15 @@ from .cosmology import MENON_POWER_2024
 
 
 @dataclass
-class PaperReservoirParams:
+class FiducialParameters:
     """
-    Fiducial parameters for the paper-specific reservoir model
-    (paper_reservoir.py), read from paper_reservoir_params.yaml at the
-    project root. Centralises numbers that were previously hardcoded
-    independently as module-level *_FIDUCIAL constants and
-    function-signature defaults in paper_reservoir.py -- one such
-    default (eta_acc) drifted out of sync with the paper's own stated
-    fiducial for a period before being caught (see
-    docs/2026_paper_session_code_catalogue.md); this file exists to
-    prevent that class of bug recurring.
+    The fiducial parameter set of the nuclear reservoir model (``ashvini/models/nuclear_reservoir.py``) and of the process
+    functions it calls: the default every run uses when a keyword is not overridden.
 
-    Every run_reservoir_paper/critical_seed_paper caller can still
-    override any of these per call via ordinary keyword arguments (e.g.
-    for the sensitivity scans in the 2026 plots list) -- this file only
-    fixes what "fiducial" means when no override is given.
+    The values are read from ``fiducial_parameters.yaml`` at the project root, so there is one place that says what "fiducial"
+    means. A process or model takes its default from here (``FIDUCIAL.f_b``) instead of writing the number again; a number written
+    in two places once drifted apart (eta_acc), which is what this prevents. Any run can override any of these per call, and a
+    recorded run stores the whole set in its resolved specification (``paper_drivers``).
     """
     # Cosmology / halo structure
     f_b: float = 0.156               # cosmic baryon fraction
@@ -76,25 +69,25 @@ class PaperReservoirParams:
     stars_mass0: float = 1.0e3
 
 
-def load_paper_reservoir_params(config_file=None) -> PaperReservoirParams:
+def load_fiducial_parameters(config_file=None) -> FiducialParameters:
     """
     config_file : str or Path, optional
-        Defaults to the project root's paper_reservoir_params.yaml (the
-        normal case, used by the module-level PAPER_PARAMS below).
+        Defaults to the project root's fiducial_parameters.yaml (the
+        normal case, used by the module-level FIDUCIAL below).
         Overridable for testing config-parsing logic against a
         temporary file without touching the real one.
     """
     if config_file is None:
         root = Path(__file__).resolve().parents[1]
-        config_file = root / "paper_reservoir_params.yaml"
+        config_file = root / "fiducial_parameters.yaml"
     raw = yaml.safe_load(Path(config_file).read_text()) or {}
-    return PaperReservoirParams(**raw)
+    return FiducialParameters(**raw)
 
 
-def print_config(params: PaperReservoirParams):
-    print("\nLoaded paper_reservoir.py fiducial parameters:\n")
+def print_config(params: FiducialParameters):
+    print("\nFiducial parameters of the nuclear reservoir model:\n")
     for k, v in asdict(params).items():
         print(f"  {k:<24} : {v}")
 
 
-PAPER_PARAMS = load_paper_reservoir_params()
+FIDUCIAL = load_fiducial_parameters()

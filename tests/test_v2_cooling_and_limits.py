@@ -19,11 +19,11 @@ from ashvini import cosmology as cosm
 from ashvini import black_holes_growth_slimdisk as bh_slimdisk
 from ashvini import supernovae_feedback as sn
 from ashvini.constants import Msun_g
-from ashvini.paper_reservoir_params import PAPER_PARAMS
+from ashvini.fiducial_parameters import FIDUCIAL
 from ashvini.processes import black_holes as bh_process, feedback, star_formation
 from ashvini.processes.halo_structure import nfw_dark_matter_mass, virial_radius_velocity
 
-F_B_FIDUCIAL, LAMBDA_MEDIAN_FIDUCIAL = PAPER_PARAMS.f_b, PAPER_PARAMS.lam_median
+F_B_FIDUCIAL, LAMBDA_MEDIAN_FIDUCIAL = FIDUCIAL.f_b, FIDUCIAL.lam_median
 
 from tests.test_nuclear_reservoir_revisions import smooth_history, jumpy_history
 
@@ -120,7 +120,7 @@ def test_virial_radius_velocity_match_critical_density_definition():
 
 
 def test_nfw_enclosed_mass_limits():
-    c = PAPER_PARAMS.c_nfw
+    c = FIDUCIAL.c_nfw
     M = 3e11
     assert nfw_dark_matter_mass(M, 1.0, c, F_B_FIDUCIAL) == pytest.approx((1.0 - F_B_FIDUCIAL) * M, rel=1e-12)
     # inner profile: m(y) = y^2 / 2 - 2 y^3 / 3 + ..., so the enclosed mass scales as x^2 at small radius
@@ -186,7 +186,7 @@ def test_delivered_fraction_in_one_step_is_the_lognormal_cdf():
     R_vir = (3.0 * M1 * MSUN_G / (4.0 * np.pi * 200.0 * rho)) ** (1.0 / 3.0)
     V = np.sqrt(G_CGS * M1 * MSUN_G / R_vir)
     j_med = LAMBDA_MEDIAN_FIDUCIAL * np.sqrt(2.0) * V * R_vir
-    c = PAPER_PARAMS.c_nfw
+    c = FIDUCIAL.c_nfw
     m = lambda y: np.log1p(y) - y / (1.0 + y)
     M_dm = (1.0 - F_B_FIDUCIAL) * M1 * m(c * R_pc * PC_CM / R_vir) / m(c)
     j_thr = np.sqrt(G_CGS * (M_dm + seed) * MSUN_G * R_pc * PC_CM)

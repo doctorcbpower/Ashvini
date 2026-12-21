@@ -19,11 +19,11 @@ import numpy as np
 from scipy.special import ndtr
 
 from ..constants import G, Msun_g
-from ..paper_reservoir_params import PAPER_PARAMS
+from ..fiducial_parameters import FIDUCIAL
 from .halo_structure import virial_radius_velocity
 
 
-def median_specific_angular_momentum(halo_mass, z, cosmology, lam_median=PAPER_PARAMS.lam_median):
+def median_specific_angular_momentum(halo_mass, z, cosmology, lam_median=FIDUCIAL.lam_median):
     """j_med = lambda sqrt(2) V_vir R_vir (cm^2/s); 0 where there is no halo."""
     halo_mass = np.asarray(halo_mass, dtype=float)
     has = halo_mass > 0

@@ -16,13 +16,13 @@ import numpy as np
 
 from ashvini import agn_feedback as agn, black_holes_growth as bg, black_holes_growth_slimdisk as sd
 from ashvini.run_params import PARAMS  # noqa: E402
-from ashvini.paper_reservoir_params import PAPER_PARAMS
+from ashvini.fiducial_parameters import FIDUCIAL
 from ashvini.constants import Msun_g
 from ashvini.processes.feedback import momentum_agn_wind_rate
 
 
 def make_wind(epsilon_f=5e-4, f_mom=1.0, eps_rad=None, energy=True, momentum=True):
-    eps_rad = PAPER_PARAMS.epsilon if eps_rad is None else eps_rad
+    eps_rad = FIDUCIAL.epsilon if eps_rad is None else eps_rad
 
     def wind(bh_growth_rate, bh_mass=None, halo_mass=None, redshift=None):
         # With the growth cap on, M_BH can fall when the ceiling drops between steps; a wind must not follow a

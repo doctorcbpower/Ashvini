@@ -33,7 +33,7 @@ def test_uv_suppression_value_regression():
     m = np.array([1e8, 1e8, 1e9, 5e8])
     mdot = np.array([1e7, 1e12, 5e7, 1e7])
     result = reion.uv_suppression(z, m, mdot)
-    expected = np.array([0.0, 0.78214391, 0.0, 1.0])
+    expected = np.array([0.0, 0.78133651, 0.0, 1.0])   # H(z) from the package cosmology (Planck18); 0.78214391 with the former Planck15
     assert result == pytest.approx(expected, rel=1e-6)
 
 

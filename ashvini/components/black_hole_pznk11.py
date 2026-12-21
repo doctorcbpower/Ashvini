@@ -45,8 +45,7 @@ def velocity_dispersion(halo_mass, redshift):
     H(z) is taken from Hubble_time(z) (= 1/H(z)), i.e. the SAME (Planck18)
     cosmology already used everywhere else in this package for cosmic
     time/redshift interpolation -- deliberately not a third cosmology
-    alongside the pre-existing utils.py (Planck18) / reionization.py
-    (Planck15) split documented in MODELS.md.
+    alongside utils.py (Planck18).
 
     halo_mass <= 0 (unformed progenitor) returns sigma = 0, the same guard
     pattern used elsewhere (supernovae_feedback.mass_loading_factor,

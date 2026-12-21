@@ -6,16 +6,12 @@ of explicit arguments. This module reads z_rei, gamma and omega from the Config 
 c_omega from them on each call, and supplies H(z) to the rate-dependent form.
 """
 import numpy as np
-import astropy.units as u
 
-from astropy.cosmology import Planck15 as cosmo
 
 from ..config import resolve
+from ..constants import Mpc_cm
 from ..processes import reionization as _physics
-
-H_0 = cosmo.H0  # in km / (Mpc s)
-H_0 = cosmo.H0.to(u.Gyr ** (-1))  # in 1/Gyr
-
+from ..utils import hubble_rate_per_s
 
 def _shape(cfg):
     """(z_rei, gamma, omega, beta, c_omega) for a configuration. beta and c_omega are derived, never stored."""
@@ -81,16 +77,16 @@ def uv_suppression_equilibrium(z_val, m_halo, cfg=None):
 
 
 def _hubble_km_s_mpc(z):
-    return cosmo.H(z).value
+    """H(z) in km/s/Mpc from the package cosmology (utils, Planck18). The unit is the one this correction has always been given."""
+    return hubble_rate_per_s(z) * Mpc_cm / 1e5
 
 
 def uv_suppression(z_val, m_halo, mdot_halo, cfg=None):
     """
     The rate-dependent suppression, processes.reionization.uv_suppression_equilibrium plus the correction for how fast the
     halo grows (processes.reionization.uv_suppression_rate_dependent), with the shape parameters from the configuration.
-    H(z) is astropy's Planck15 in km/s/Mpc, as it has always been here, while halo growth is in Msun/Gyr (the unused H_0 above is
-    the same constant in 1/Gyr). That looks like a unit mismatch, a factor of about 978 in the correction term, and the Planck15
-    differs from the Planck18 used in utils. Both are kept as they were so that results do not change; they are open questions.
+    H(z) is the package cosmology (Planck18, utils) in km/s/Mpc, while halo growth is in Msun/Gyr. That looks like a unit
+    mismatch, a factor of about 978 in the correction term; it is kept as it was and is an open question.
     """
     z_rei, gamma, omega, *_ = _shape(cfg)
     return _physics.uv_suppression_rate_dependent(z_val, m_halo, mdot_halo, _hubble_km_s_mpc, z_rei, gamma, omega)

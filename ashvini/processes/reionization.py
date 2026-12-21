@@ -108,7 +108,7 @@ def uv_suppression_rate_dependent(z, m_halo, mdot_halo, hubble, z_rei, gamma, om
     non-equilibrium model, not a different implementation of the equilibrium one; its own audit found it behaves badly at low mass.
 
     ``hubble`` is a function of redshift returning H(z) in the units in which ``mdot_halo / m_halo`` is a rate; ashvini's wrapper
-    passes astropy's Planck15 H(z) in km/s/Mpc against halo growth in Msun/Gyr, which looks like a unit mismatch (see components/reionization.py).
+    passes the package cosmology's H(z) in km/s/Mpc against halo growth in Msun/Gyr, which looks like a unit mismatch (see components/reionization.py).
     Equal to 1 above z = 10 and 0 for a halo with no mass or no growth.
     """
     z = np.asarray(z)

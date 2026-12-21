@@ -3,7 +3,7 @@ import numpy as np
 
 from ashvini import config as cfgmod
 from ashvini.main import run_events
-from ashvini.samplers import SmoothSampler, StochasticSampler
+from ashvini.integrators.samplers import SmoothSampler, StochasticSampler
 
 
 def _sn(**kw):

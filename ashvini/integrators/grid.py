@@ -4,7 +4,7 @@ the step and each reservoir is advanced by the closed-form solution of its linea
 halo at a time, is integrators/events.py; the two share their processes (integrators/steps.py) and differ in the clock (this file's
 `run`) and in the feedback (a continuous wind here, discrete explosions there).
 
-The chain of one step (see ashvini.chain; each slot is described in integrators/steps.py):
+The chain of one step (see ashvini.integrators.chain; each slot is described in integrators/steps.py):
   supply          gas accretion rate on to the galaxy, from the halo accretion rate and the UV suppression
   star_formation  the star formation coefficient
   black_hole      seed, grow, AGN wind
@@ -20,7 +20,7 @@ import warnings
 import numpy as np
 
 from .. import utils
-from ..chain import Chain, Frame
+from .chain import Chain, Frame
 from ..config import resolve
 from ..state import State
 from ..components.blackholes import make_black_hole
@@ -49,7 +49,7 @@ class GridIntegrator:
     the redshift grid is known; pass `black_hole_factory` or `delay_factory` to replace those.
 
     The order of the processes can be changed too, with `edit_chain`, a function that receives each chain `run` builds (see
-    ashvini.chain):
+    ashvini.integrators.chain):
 
         integrator.edit_chain = lambda chain: chain.insert_after("gas_and_stars", MyProcess())
 

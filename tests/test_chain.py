@@ -1,9 +1,9 @@
-"""The process chain (ashvini/chain.py) and its use by the grid and event integrators."""
+"""The process chain (ashvini/integrators/chain.py) and its use by the grid and event integrators."""
 import numpy as np
 import pytest
 
 from ashvini import utils
-from ashvini.chain import Chain, Frame, Process
+from ashvini.integrators.chain import Chain, Frame, Process
 from ashvini.config import DEFAULT
 from ashvini.integrators.events import EventIntegrator
 from ashvini.integrators.grid import GridIntegrator

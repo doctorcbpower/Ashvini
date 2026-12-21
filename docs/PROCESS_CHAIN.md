@@ -1,12 +1,12 @@
 # The process chain
 
 Ashvini's model is physical processes chained together in a loop. A time integrator decides **how time advances**; a `Chain`
-(`ashvini/chain.py`) says **what happens in that interval**, as an ordered list of named processes acting on a `Frame`.
+(`ashvini/integrators/chain.py`) says **what happens in that interval**, as an ordered list of named processes acting on a `Frame`.
 
 ## Where things are
 
 ```
-ashvini/chain.py                 Chain, Process, Frame
+ashvini/integrators/chain.py                 Chain, Process, Frame
 ashvini/integrators/steps.py     the processes of the interval chain, one section per slot, in chain order: the shared ones once, and the grid's
                                  and the event integrator's versions of a slot next to each other
 ashvini/integrators/explosions.py   the event integrator's feedback: the explosion chain

@@ -17,8 +17,7 @@ from .. import supernovae_feedback as sn
 from .. import utils
 from ..components import black_hole_pznk11 as bh_growth
 from ..components.chemistry import igm_metallicity, supernovae_per_msun
-from ..components.delay import (delay_lookback_index as _delay_lookback_index, effective_sn_type as _effective_sn_type,
-                                step_feedback_type as _step_feedback_type)
+from ..components.delay import delay_lookback_index as _delay_lookback_index, effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type
 from ..components.inflow import gas_inflow_rate
 from ..config import resolve
 from ..processes.black_holes import strict_eddington_step as _bh_growth_step

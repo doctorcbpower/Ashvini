@@ -34,7 +34,7 @@ discrete feedback, the explosion chain, is in explosions.py.
 """
 import numpy as np
 
-from ..chain import Process
+from .chain import Process
 from ..components.gas import gas_and_stars_step
 from ..components.ode import exact_substep
 

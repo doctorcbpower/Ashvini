@@ -17,8 +17,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .processes import imf
-from .processes.stellar_lifetimes import t_ms_myr
+from ..processes import imf
+from ..processes.stellar_lifetimes import t_ms_myr
 
 MYR_GYR = 1.0e-3
 

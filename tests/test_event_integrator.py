@@ -5,7 +5,7 @@ import pytest
 from ashvini import utils
 from ashvini.config import DEFAULT, override
 from ashvini.main import run_events, run_forest
-from ashvini.samplers import SmoothSampler, StochasticSampler, make_sampler
+from ashvini.integrators.samplers import SmoothSampler, StochasticSampler, make_sampler
 from ashvini.integrators.events import EventIntegrator, exact_substep
 from ashvini.trees.trajectory import HaloHistory
 

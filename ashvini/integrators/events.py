@@ -5,7 +5,7 @@ present. Its counterpart for a whole forest on the merger-tree grid is integrato
 (integrators/steps.py) and differ in the clock (this file's `evolve`) and in the feedback (discrete explosions here, a continuous wind
 there).
 
-The chain of one substep (see ashvini.chain; each slot is described in integrators/steps.py):
+The chain of one substep (see ashvini.integrators.chain; each slot is described in integrators/steps.py):
   supply          halo growth f_b * max(M_h(t_b) - M_h(t_a), 0), UV suppression (equilibrium form of Okamoto et al 2008, as in
                   Stochastic_Occupation), inflow lag, stored explosion energy
   star_formation  the star formation coefficient
@@ -34,7 +34,7 @@ import numpy as np
 
 from ..processes import halo as halo_scales
 from .. import utils
-from ..chain import Chain, Frame
+from .chain import Chain, Frame
 from .explosions import DustDestruction, Eject, HaloAtExplosion, RecyclingReturn, RecyclingSchedule, Removal, StoredEnergy, Wind, Yields
 from .reservoirs import Reservoirs
 from .steps import Dust, EventBlackHoleStep, EventFeedback, EventSupply, ExplosionSampling, Floors, GasAndStars, Metals, StarFormation, StarFormationThreshold, start_interval
@@ -47,7 +47,7 @@ from ..components.ode import exact_substep  # noqa: F401  (re-exported: tests an
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
 from ..processes.imf import sn_per_msun
-from ..samplers import make_sampler
+from .samplers import make_sampler
 from ..processes.star_formation import time_freefall
 from ..state import State
 from ..trees.trajectory import HaloHistory
@@ -87,7 +87,7 @@ class EventIntegrator:
 
     def build_chains(self):
         """
-        The two chains of an event run, each a `ashvini.chain.Chain`; edit them on the integrator (``integrator.substep_chain.replace(...)``).
+        The two chains of an event run, each a `ashvini.integrators.chain.Chain`; edit them on the integrator (``integrator.substep_chain.replace(...)``).
 
         substep   the slots of integrators/steps.py (shared with the grid integrator) plus ``history, res, sampler, t_a, t_b, supply``
         explosion Frame: ``history, res, t_sn, mass, weight, ret, ret_Z, ret_d, eject``; set by the processes:

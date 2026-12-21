@@ -33,7 +33,7 @@ def test_uv_suppression_value_regression():
     m = np.array([1e8, 1e8, 1e9, 5e8])
     mdot = np.array([1e7, 1e12, 5e7, 1e7])
     result = reion.uv_suppression(z, m, mdot)
-    expected = np.array([0.0, 0.78133651, 0.0, 1.0])   # H(z) from the package cosmology (Planck18); 0.78214391 with the former Planck15
+    expected = np.array([0.0, 1.13601766, 0.98684781, 1.0])   # H in 1/Gyr; before the units fix: [0, 0.7821, 0, 1]
     assert result == pytest.approx(expected, rel=1e-6)
 
 
@@ -90,7 +90,7 @@ def test_uv_suppression_has_no_upper_bound():
     # the implementation (reionization.uv_suppression's own code), floor only, no ceiling.
     result = reion.uv_suppression(np.array([6.5]), np.array([1e8]), np.array([1e14]))
     assert result[0] > 1.0
-    assert result[0] == pytest.approx(1.1328384, rel=1e-5)
+    assert result[0] == pytest.approx(1.1363771, rel=1e-5)
 
 
 def test_uv_suppression_is_bounded_below_at_zero():

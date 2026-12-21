@@ -52,3 +52,14 @@ physically. The mass-only form is a filtering-mass suppression of the equilibriu
 (Okamoto et al. 2008) and is what the MVM uses; the shipped form additionally imposes that gas cannot
 accrete while the equilibrium fraction is falling, which is a modelling choice this audit does not test
 against simulations. The DM-model differences at low mass in the SHMR figure are controlled by this term.
+
+## Addendum: the shut-off was a unit error
+
+The ratio term `2 eps M X (1 + z) H(z) / Mdot_halo` must be dimensionless, so H must be a rate in 1/Gyr when
+`Mdot_halo` is in Msun/Gyr. The code passed H in km/s/Mpc (700 at z = 6, against 0.716 per Gyr), a factor of 978 too
+large. This is what produced the shut-off, the zero inflow in 67 to 74 per cent of the steps at z <= 10 for halos of
+1e8 to 1e11.5 Msun, and probably much of the time-step sensitivity in item 3 above. H is now taken in 1/Gyr from the package
+cosmology (Planck18, as everywhere else). On smooth histories M(z) = M0 exp(-0.75 z) the stellar mass at z = 0 changes by
+factors of 3 to 350 for 1e9 to 1e11.5 Msun, and the shipped form then lies within 0 to 38 per cent of the mass-only
+form for M0 >= 1e9 Msun. The numbers in the sections above are for the old, erroneous form. They are kept as the record of
+what was found and are not reproduced by the current code.

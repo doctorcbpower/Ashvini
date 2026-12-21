@@ -9,7 +9,7 @@ import numpy as np
 
 
 from ..config import resolve
-from ..constants import Mpc_cm
+from ..constants import Gyr_s
 from ..processes import reionization as _physics
 from ..utils import hubble_rate_per_s
 
@@ -76,20 +76,21 @@ def uv_suppression_equilibrium(z_val, m_halo, cfg=None):
     return _physics.uv_suppression_equilibrium(z_val, m_halo, z_rei, gamma, omega)
 
 
-def _hubble_km_s_mpc(z):
-    """H(z) in km/s/Mpc from the package cosmology (utils, Planck18). The unit is the one this correction has always been given."""
-    return hubble_rate_per_s(z) * Mpc_cm / 1e5
+def _hubble_per_gyr(z):
+    """H(z) in 1/Gyr from the package cosmology (utils, Planck18), the unit in which halo growth over halo mass is a rate."""
+    return hubble_rate_per_s(z) * Gyr_s
 
 
 def uv_suppression(z_val, m_halo, mdot_halo, cfg=None):
     """
     The rate-dependent suppression, processes.reionization.uv_suppression_equilibrium plus the correction for how fast the
     halo grows (processes.reionization.uv_suppression_rate_dependent), with the shape parameters from the configuration.
-    H(z) is the package cosmology (Planck18, utils) in km/s/Mpc, while halo growth is in Msun/Gyr. That looks like a unit
-    mismatch, a factor of about 978 in the correction term; it is kept as it was and is an open question.
+    H(z) is the package cosmology (Planck18, utils) in 1/Gyr, so that M H / Mdot_halo is dimensionless with halo growth in Msun/Gyr.
+    (Before this was fixed H was passed in km/s/Mpc, a factor of 978 too large, which set the inflow to zero for most of the
+    history of most haloes; see docs/UV_SUPPRESSION_AUDIT.md.)
     """
     z_rei, gamma, omega, *_ = _shape(cfg)
-    return _physics.uv_suppression_rate_dependent(z_val, m_halo, mdot_halo, _hubble_km_s_mpc, z_rei, gamma, omega)
+    return _physics.uv_suppression_rate_dependent(z_val, m_halo, mdot_halo, _hubble_per_gyr, z_rei, gamma, omega)
 
 from ..config import retire_module_values as _retire  # noqa: E402
 

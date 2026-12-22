@@ -23,13 +23,13 @@ papers/<paper>/
 paper_drivers/            the machinery every paper shares: run specification, provenance, manifest. No paper-specific code.
 ```
 
-hzbh and stochocc follow this layout; a new paper copies it. Models and physics are never in a paper's directory: they are in `ashvini/`.
+hzbh, stochocc, menon2024 and menon2025 follow this layout; a new paper copies it. published.py is how the last two were originally run. Models and physics are never in a paper's directory: they are in `ashvini/`.
 
 `REPRODUCE.md` template:
 
 | item in the paper | command | reads | writes |
 |---|---|---|---|
-| Fig. 1 | `python papers/hzbh/scripts/plot_fig1_critical_boundary.py` | `paper_figures/fig1_critical_boundary_results.json` | `paper_figures/fig1_critical_boundary.pdf` |
+| Fig. 1 | `python papers/hzbh/scripts/plot_mvm_fig1_boundary.py` | `mvm_production_results.json` | `paper_figures/mvm_fig1_boundary.pdf` |
 
 Requirements:
 - A paper's numbers come from a run made on a **clean, committed tree**. `paper_drivers/manifest.py` records the commits, source, and output hashes of a run, and refuses to run in production mode from a dirty tree.

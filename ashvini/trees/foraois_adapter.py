@@ -60,7 +60,8 @@ are easy to get quietly wrong, so they're each called out explicitly there:
 Only the *live* tree_source='foraois' path (build_forest_live, used by
 main.py's run()) gets the smooth/merger decomposition; the offline
 HDF5-file path (scripts/trees/build_trees_from_foraois.py + tree_source='file')
-still stores a single halo_growth_rates dataset with no separate merger
+still stores a single halo_growth_rates dataset (which utils.read_trees does
+not use: it differences the mass history) with no separate merger
 channel -- extending that file format is a separate, not-yet-made decision.
 """
 

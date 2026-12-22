@@ -249,7 +249,7 @@ Isothermal-sphere velocity dispersion (`velocity_dispersion`, from the virial re
 sigma(M_halo, z) = [ (5*sqrt(2)/2) * G * H(z) * M_halo ]^(1/3)
 ```
 
-`H(z)` uses the same Planck18 cosmology as everywhere else in the package (`utils.Hubble_time`), not a third cosmology alongside the Planck18/Planck15 split noted above. `M_halo <= 0` gives `sigma = 0`.
+`H(z)` uses the same Planck18 cosmology as everywhere else in the package (`utils.Hubble_time`). `M_halo <= 0` gives `sigma = 0`.
 
 Self-regulated BH mass scale (`m_sigma`, King 2003/2005, PZNK11 eq. 5):
 
@@ -505,19 +505,29 @@ Every equation above consumes a halo's mass/growth-rate history along cosmic tim
 | mass_bin | `basics.mass_bin` | 1.0e10 Msun | z=5 halo mass bin label, used for output naming and `foraois` live generation's default `m_res` |
 | dir_out | `basics.dir_out` | `./data/outputs/` | Output directory |
 
-## Minimal Viable Model of the galaxy and nuclear reservoirs ([`reservoir_stock.py`](ashvini/reservoir_stock.py))
+## Nuclear reservoir model: galaxy and nuclear reservoirs ([`models/nuclear_reservoir.py`](ashvini/models/nuclear_reservoir.py))
 
-The model behind the 2026 paper "Critical seed masses for massive black holes in the early Universe". It is separate from the ODE model above (`main.py`) and is integrated along a halo's main-progenitor history on a uniform cosmic-time grid with an explicit, causally ordered step. **Frozen**; the production calculation and its provenance are in [`docs/PRODUCTION_PROVENANCE.md`](docs/PRODUCTION_PROVENANCE.md). The module docstring is the authoritative statement of what is and is not included.
+The model behind the 2026 paper "Critical seed masses for massive black holes in the early Universe" (also called the Minimal Viable Model). It is separate from the ODE model above (`main.py`) and is integrated along a halo's main-progenitor history on a uniform cosmic-time grid with an explicit, causally ordered step. It is a loop over the functions of `ashvini/processes/`; see [`docs/RESERVOIR_MODEL_MAP.md`](docs/RESERVOIR_MODEL_MAP.md). Every setting and its default is in `PARAMETERS` in the module.
+
+The defaults are the revised model. `run(..., **LEGACY)` gives the first version, used for the earlier production run ([`docs/PRODUCTION_PROVENANCE.md`](docs/PRODUCTION_PROVENANCE.md)):
+
+| Setting | Default | `LEGACY` |
+|---|---|---|
+| `inflow` | `conservative`: the halo mass gained on the grid | `rate`: a tabulated growth rate, which the caller supplies |
+| `dm_nuclear` (dark matter in the nuclear enclosed mass) | on | off |
+| `cosmology` | one flat cosmology (`menon_power_2024`) | `None`: Planck18 tables for time and H(z), H0 = 67.8 for halo structure |
+| `seed_trigger` | the seed is planted once the nuclear region has formed stars | present from the first node |
+| `cooling_T_vir_K` (no star formation or black hole accretion below it) | 1e4 K | none |
 
 State: a black hole, two gas reservoirs (galaxy and nuclear), stellar mass at both scales, and a ledger of gas that fails the galaxy criterion. Defaults live in `fiducial_parameters.yaml`.
 
-* **Halo supply.** `Mdot_in = zeta_UV(M_halo, z) zeta_ch(M_halo) f_b Mdot_halo`, with the Okamoto et al. (2008) step for `zeta_UV` (`z <= 10`) and `zeta_ch = 1 - s(M_halo/M_hot, phi)`, `M_hot = 4e11 Msun`. `Mdot_halo` is a spline-derived rate from the tree history (`paper_reservoir.grumpy_halo_growth_rate`).
-* **Delivery.** Each step's inflow is a cohort with `ln j ~ N(ln j_med, sigma_j)`, `j_med = lambda sqrt(2) V_vir R_vir`, `sigma_j = 0.5`. Galaxy cut (memoryless): the fraction with `j <= j_thresh(R_gal)`, `j_thresh(R) = sqrt(G M_enc R)`, joins the galaxy; the rest goes to the ledger. Nuclear transfer (with history): each cohort keeps the running maximum of `j_thresh(R_nuc)`, `R_nuc = 100 pc` fixed, `M_enc = M_BH + M_gas,nuc + M_star,nuc` (no dark matter); a later fall of the threshold moves nothing, a later rise releases gas. `transfer_nuc` is the mass moved per step.
+* **Halo supply.** `Mdot_in = zeta_UV(M_halo, z) zeta_ch(M_halo) f_b Mdot_halo`, with the Okamoto et al. (2008) step for `zeta_UV` (`z <= 10`) and `zeta_ch = 1 - s(M_halo/M_hot, phi)`, `M_hot = 4e11 Msun`. `Mdot_halo` follows `inflow` above; the production runs with `rate` use a spline-derived rate from the tree history (`processes.halo_growth.grumpy_halo_growth_rate`).
+* **Delivery.** Each step's inflow is a cohort with `ln j ~ N(ln j_med, sigma_j)`, `j_med = lambda sqrt(2) V_vir R_vir`, `sigma_j = 0.5`. Galaxy cut (memoryless): the fraction with `j <= j_thresh(R_gal)`, `j_thresh(R) = sqrt(G M_enc R)`, joins the galaxy; the rest goes to the ledger. Nuclear transfer (with history): each cohort keeps the running maximum of `j_thresh(R_nuc)`, `R_nuc = 100 pc` fixed, `M_enc = M_BH + M_gas,nuc + M_star,nuc`, plus the NFW dark matter inside `R_nuc` if `dm_nuclear`; a later fall of the threshold moves nothing, a later rise releases gas. `transfer_nuc` is the mass moved per step.
 * **Sinks.** `Mdot_star = eps_sf M_gas / t_ff` at both scales (`eps_sf = 0.015`, `t_ff = sqrt(R^3 / 2 G M_enc)`); `Mdot_BH = min(eta_acc M_gas,nuc / t_ff, Mdot_Edd)` with `eta_acc = 0.005` and an exact strict-Eddington step (`strict_eddington_step`). Both nuclear sinks draw on the same gas and are scaled together if their demand exceeds it.
 * **Feedback.** Stellar outflow `eta_w(M_halo, z) Mdot_star,tot` (`eta_w = 5 (1e11.5/M_halo)^(1/3) (9/(1+z))^(1/2)`, metal-poor limit); momentum-driven AGN outflow `f_mom [eps/(1-eps)] (c/sigma_h) Mdot_BH`, `sigma_h` the isothermal halo velocity dispersion. Driven by the sinks actually achieved, removed from both gas reservoirs in proportion to gas mass, capped at the gas present, not recycled.
-* **Critical seed.** `critical_seed_stock` finds `M_seed,crit` by bisection in `ln M_seed` on `F = M_BH(z=5)/(f_BH M_star,tot(z=5)) - 1`, so `M_seed,crit = f_BH M_star,tot / G_BH` with `G_BH = M_BH(z=5)/M_seed`.
+* **Critical seed.** `critical_seed` finds `M_seed,crit` by bisection in `ln M_seed` on `F = M_BH(z=5)/(f_BH M_star,tot(z=5)) - 1`, so `M_seed,crit = f_BH M_star,tot / G_BH` with `G_BH = M_BH(z=5)/M_seed`.
 
-Excluded: black-hole mergers, super-Eddington growth, nuclear dark matter, an evolving `R_nuc`, torques or angular-momentum loss, delayed feedback and wind recycling.
+Not included at the defaults: black-hole mergers, super-Eddington growth (`eddington_factor`), an evolving `R_nuc`, torque-limited feeding (`feeding='torque'`), a hot gas reservoir (`hot_reservoir`), delayed feedback and wind recycling.
 
 **Merger trees for the production run.** Zhang and Hui trees from `foraois` at `dz = 0.05`, `M_res = 1e4 Msun`. That timestep is outside the practical single-split compliance regime of the builder, so the trees are not timestep-converged (see the README and `foraois` `docs/PCH08_HIGH_Z_DIAGNOSTIC.md`); the effect on the black-hole results has not been quantified.
 

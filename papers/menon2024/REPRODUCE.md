@@ -4,7 +4,8 @@
 PASA 41, e049; [arXiv:2405.03211](https://arxiv.org/abs/2405.03211).
 
 **Status: every figure has a script, and they reproduce the paper.** The figures were made by an earlier script of the authors'
-(`Merger_Tree_Routine.py`) that is not in this repository. `published.py` here is a rewrite of its numerics.
+(`Merger_Tree_Routine.py`) that is not in this repository. `published.py` here gets its behaviour from `ashvini`'s integrator and physics, with only the
+script's differences replaced.
 
 ## Run
 

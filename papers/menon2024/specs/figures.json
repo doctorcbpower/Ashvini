@@ -1,0 +1,229 @@
+{
+  "name": "menon2024_figures",
+  "purpose": "All figures of Menon & Power 2024 (PASA 41, e049; arXiv:2405.03211)",
+  "model": "papers.menon2024.run:simulate",
+  "model_kwargs": {
+    "model": "as_published"
+  },
+  "analysis": null,
+  "analysis_kwargs": {},
+  "inputs": {
+    "trees": {
+      "config": "menon_power_2024.yml",
+      "n_trees": 100,
+      "z0": 5.0,
+      "z_max": 25.0,
+      "seed0": 1000,
+      "m_res_over_M0": 1e-05,
+      "m_res_floor_msun": 300.0,
+      "dz_tree": 0.01,
+      "n_nodes_log_a": 100,
+      "target_nupper": 0.1
+    },
+    "n_steps": 4000,
+    "base_overrides": {
+      "sf.efficiency": 0.015,
+      "sn.epsilon_p": 5,
+      "sn.delay_time": 0.015,
+      "sn.metallicity_step": false,
+      "reion.UVB_enabled": true,
+      "reion.z_reion": 7,
+      "reion.form": "rate_dependent",
+      "bh.seeding.pop3.enabled": false,
+      "bh.seeding.direct_collapse.enabled": false,
+      "bh.seeding.halo_mass_threshold.enabled": false
+    },
+    "scenarios": {
+      "inst_uv": {
+        "overrides": {
+          "sn.type": "instantaneous"
+        },
+        "masses_msun": [
+          1000000.0,
+          5000000.0,
+          10000000.0,
+          50000000.0,
+          100000000.0,
+          500000000.0,
+          1000000000.0,
+          5000000000.0,
+          10000000000.0,
+          50000000000.0,
+          100000000000.0
+        ]
+      },
+      "del_uv": {
+        "overrides": {
+          "sn.type": "delayed"
+        },
+        "masses_msun": [
+          1000000.0,
+          5000000.0,
+          10000000.0,
+          50000000.0,
+          100000000.0,
+          500000000.0,
+          1000000000.0,
+          5000000000.0,
+          10000000000.0,
+          50000000000.0,
+          100000000000.0
+        ]
+      },
+      "inst_nouv": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "reion.UVB_enabled": false
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_nouv": {
+        "overrides": {
+          "sn.type": "delayed",
+          "reion.UVB_enabled": false
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_esf0.0015": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sf.efficiency": 0.0015
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_esf0.0015": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sf.efficiency": 0.0015
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_esf0.1": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sf.efficiency": 0.1
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_esf0.1": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sf.efficiency": 0.1
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_efb2": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sn.epsilon_p": 2
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_efb2": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sn.epsilon_p": 2
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_efb7": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sn.epsilon_p": 7
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_efb7": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sn.epsilon_p": 7
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_td0.0075": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sn.delay_time": 0.0075
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_td0.0075": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sn.delay_time": 0.0075
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_td0.03": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "sn.delay_time": 0.03
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_td0.03": {
+        "overrides": {
+          "sn.type": "delayed",
+          "sn.delay_time": 0.03
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "inst_uv_zrei10": {
+        "overrides": {
+          "sn.type": "instantaneous",
+          "reion.z_reion": 10
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "del_uv_zrei10": {
+        "overrides": {
+          "sn.type": "delayed",
+          "reion.z_reion": 10
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      }
+    },
+    "example": {
+      "mass_msun": 10000000.0,
+      "index": 0
+    },
+    "snapshot_redshifts": [
+      5,
+      7,
+      10
+    ],
+    "assembly_mass_msun": 100000000.0
+  }
+}

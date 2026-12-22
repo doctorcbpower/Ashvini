@@ -23,7 +23,7 @@ papers/<paper>/
 paper_drivers/            the machinery every paper shares: run specification, provenance, manifest. No paper-specific code.
 ```
 
-hzbh and stochocc follow this layout; a new paper copies it. Models and physics are never in a paper's directory: they are in `ashvini/`.
+hzbh, stochocc and menon2024 follow this layout; a new paper copies it. Models and physics are never in a paper's directory: they are in `ashvini/`.
 
 `REPRODUCE.md` template:
 

@@ -52,7 +52,7 @@ fig.text(0.5, -0.01, "grey band: masses the amplitude was set on (3e10 to 1e12 M
 fig.tight_layout(); fig.savefig(os.path.join(D, "wind_scan_z0_relation.png"), dpi=130, bbox_inches="tight")
 
 # 2. the loading itself
-from ashvini import supernovae_feedback as sn_fb
+from ashvini.components import wind_model as sn_fb
 from ashvini.config import DEFAULT, override
 fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 for n, c in zip(ash, plt.cm.viridis(np.linspace(0, 0.9, len(ash)))):

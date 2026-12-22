@@ -112,7 +112,7 @@ A run that completes and gives a pretty figure is not evidence of a correct mode
 ## 8. What to be careful about
 
 * The grid integrator's UV suppression of gas accretion depends on the halo growth rate (`reionization.py`); the event integrator's depends on mass and redshift only. They differ when the UV background is on.
-* The momentum-driven and energy-driven winds have no dependence on metallicity; Ashvini's own mass loading does (`supernovae_feedback.py`). They agree only at low stellar metallicity.
+* The momentum-driven and energy-driven winds have no dependence on metallicity; Ashvini's own mass loading does (`processes/feedback.py`). They agree only at low stellar metallicity.
 * If one supernova can reach only part of the gas (`events.reachable_gas_fraction`), the answer depends on how the expected supernovae are divided into separate explosions (`sampler_kwargs={"K": ...}`).
 * The event integrator has black holes (the grid's component, advanced over each substep): see docs/PROCESS_CHAIN.md.
 * The tree's growth-rate column and its mass history must be consistent (section 2).

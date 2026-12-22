@@ -46,7 +46,7 @@ class FiducialParameters:
     # Stellar-wind (supernova) outflow. `stellar_winds` is an option of the old run_reservoir_paper only and defaults to
     # False so that model behaves as at the last commit; the MVM always includes the stellar outflow.
     stellar_winds: bool = False      # include Ashvini's SN mass-loading outflow in run_reservoir_paper (metal-poor limit)
-    eta_sn_scale: float = 1.0        # multiplier on supernovae_feedback.mass_loading_factor (used by the MVM)
+    eta_sn_scale: float = 1.0        # multiplier on components.wind_model.mass_loading_factor (used by the MVM)
 
     # Fields below are used by ashvini.reservoir_stock (the MVM) as follows: n_rd, c_nfw, f_mom, eta_sn_scale.
     # epsilon_sf_ext, wind_mode, wind_driver, R_nuc_rd, dm_nuclear, sf_ext_timescale, agn_wind_type, agn_wind_sink

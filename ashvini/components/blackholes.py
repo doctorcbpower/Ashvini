@@ -1,12 +1,35 @@
 import bisect
 import numpy as np
 
-from .. import agn_feedback as agn
+from ..config import resolve
 from . import black_hole_pznk11 as bh_growth
 from . import black_hole_slimdisk as bh_slimdisk
 from ..processes.black_holes import strict_eddington_step
+from ..processes.feedback import coupling_switch as _coupling_switch
 from ..processes.spin import epsilon_from_spin
 from .delay import delay_lookback_index
+
+
+def coupling_switch(bh_mass, m_sigma_mass, cfg=None):
+    """processes.feedback.coupling_switch with the width of cfg.bh.sigma_feedback."""
+    return _coupling_switch(bh_mass, m_sigma_mass, resolve(cfg).bh.sigma_feedback.transition_width)
+
+
+def agn_wind_mass_rate(bh_growth_rate, bh_mass=None, halo_mass=None, redshift=None, cfg=None):
+    """
+    Gas mass the AGN wind of the grid integrator ejects per unit time, eta_agn_eff Mdot_BH.
+
+    With black_holes.sigma_feedback.enabled, eta_agn_eff is eta_agn times coupling_switch(M_BH, M_sigma(halo_mass, redshift)), and
+    bh_mass, halo_mass and redshift are required: the values frozen at the middle of the step, like every other coefficient, since
+    letting eta_agn_eff follow M_BH within the step would make the gas equation non-linear and break the closed-form step. With it
+    off (the default) eta_agn_eff = eta_agn and the other arguments are unused.
+    """
+    bh = resolve(cfg).bh
+    if not bh.sigma_feedback.enabled:
+        return bh.eta_agn * bh_growth_rate
+    sigma = bh_growth.velocity_dispersion(halo_mass, redshift)
+    eta_agn_eff = bh.eta_agn * coupling_switch(bh_mass, bh_growth.m_sigma(sigma, cfg), cfg)
+    return eta_agn_eff * bh_growth_rate
 
 
 class _BlackHole:
@@ -60,7 +83,7 @@ class PZNK11BlackHole(_BlackHole):
     """
     Gas-supply-limited growth with an Eddington cap (Pacucci et al 2015 / PZNK11): dM_BH/dt =
     min(eps_BH/t_ff * M_gas, kappa_edd*M_BH), optionally capped at the M-sigma ceiling
-    (cfg.bh.sigma_feedback.growth_cap_enabled), with the wind from agn_feedback.agn_wind_mass_rate.
+    (cfg.bh.sigma_feedback.growth_cap_enabled), with the wind from agn_wind_mass_rate below.
     """
 
     def __init__(self, cfg, config, cosmic_time, n_halos):
@@ -83,7 +106,7 @@ class PZNK11BlackHole(_BlackHole):
         return grown, mid
 
     def wind(self, growth_rate, bh_mass_mid, z_mid, hm_prev):
-        return agn.agn_wind_mass_rate(
+        return agn_wind_mass_rate(
             growth_rate, bh_mass=bh_mass_mid, halo_mass=hm_prev, redshift=z_mid,
             **({} if self.config is None else {"cfg": self.config}),
         )

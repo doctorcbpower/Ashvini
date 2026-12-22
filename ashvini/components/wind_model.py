@@ -20,9 +20,17 @@ reservoir held enough gas; the limit at the gas actually present is applied by t
 import numpy as np
 
 from ..processes import halo
-from .. import supernovae_feedback as sn
+from ..config import resolve
 from ..constants import Msun_g
+from ..processes.feedback import metallicity_function, supernova_mass_loading
 from ..processes.imf import sn_per_msun
+
+
+def mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg=None):
+    """processes.feedback.supernova_mass_loading (the 'ashvini' wind model) with the parameters of cfg.sn."""
+    s = resolve(cfg).sn
+    return supernova_mass_loading(redshift, halo_mass, stellar_metallicity, epsilon_p=s.epsilon_p, pi_fid=s.pi_fid,
+                                  mass_slope=s.mass_slope, redshift_slope=s.redshift_slope, metallicity_step=s.metallicity_step)
 
 
 class AshviniLoading:
@@ -35,7 +43,7 @@ class AshviniLoading:
         return self.mass_loading(redshift, halo_mass, stellar_metallicity) / self.nu_SN
 
     def mass_loading(self, redshift, halo_mass, stellar_metallicity, stellar_mass=None):
-        return sn.mass_loading_factor(redshift, halo_mass, stellar_metallicity, self.cfg)
+        return mass_loading_factor(redshift, halo_mass, stellar_metallicity, self.cfg)
 
 
 class StellarMassLoading:

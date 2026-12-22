@@ -17,7 +17,7 @@ from scipy.special import ndtr
 from ashvini.models import nuclear_reservoir
 from ashvini import cosmology as cosm, utils
 from ashvini.components import black_hole_slimdisk as bh_slimdisk
-from ashvini import supernovae_feedback as sn
+from ashvini.components import wind_model as sn
 from ashvini.constants import Msun_g
 from ashvini.fiducial_parameters import FIDUCIAL
 from ashvini.processes import black_holes as bh_process, feedback, star_formation

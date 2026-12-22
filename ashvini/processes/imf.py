@@ -3,7 +3,7 @@ Initial mass function and the number of core-collapse supernovae per solar mass 
 
 Only one thing is needed from the IMF in the general chain: nu_SN, the number of stars in
 [m_sn_min, m_sn_max] per Msun of stars formed, used for the supernova rate that destroys dust.
-The mass-loading factor of the stellar wind (supernovae_feedback.py) is a separate calibrated
+The mass-loading factor of the stellar wind (processes/feedback.supernova_mass_loading) is a separate calibrated
 prescription and does not depend on these limits.
 
 The normalisation integral runs over 0.1-100 Msun; m_sn_max may be smaller than 100 Msun (stars above

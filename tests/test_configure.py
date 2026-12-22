@@ -6,7 +6,7 @@ import numpy as np
 
 from ashvini.interface import configure
 from ashvini import main as amain
-from ashvini import supernovae_feedback as asn
+from ashvini.components import wind_model as asn
 from ashvini.components import reionization as areion
 from ashvini.processes import reionization as areion_physics
 from ashvini.run_params import PARAMS

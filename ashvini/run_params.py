@@ -174,7 +174,7 @@ class SigmaFeedbackParams:
     replacing the constant eta_agn AGN wind coupling with one that switches
     on once M_BH crosses the self-regulation mass M_sigma(halo velocity
     dispersion). See ashvini.components.black_hole_pznk11.velocity_dispersion/
-    m_sigma and ashvini.agn_feedback.coupling_switch, and MODELS.md's "AGN
+    m_sigma and ashvini.components.blackholes.coupling_switch, and MODELS.md's "AGN
     feedback" section for the equations. Off by default: enabled=False
     reproduces the prior constant-eta_agn behaviour exactly.
     """

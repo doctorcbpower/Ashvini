@@ -48,7 +48,7 @@ def velocity_dispersion(halo_mass, redshift):
     alongside utils.py (Planck18).
 
     halo_mass <= 0 (unformed progenitor) returns sigma = 0, the same guard
-    pattern used elsewhere (supernovae_feedback.mass_loading_factor,
+    pattern used elsewhere (components.wind_model.mass_loading_factor,
     reionization.uv_suppression) for undefined halo properties.
     """
     return isothermal_velocity_dispersion(np.asarray(halo_mass, dtype=float) * Msun_g, hubble_rate_per_s(redshift))

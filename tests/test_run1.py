@@ -17,7 +17,7 @@ solve_ivp calls with a closed-form/quadrature vectorised update -- see the
 module-level comment in main.py for the numerical scheme. A sixth quantity,
 bh_mass, was added later (BH seeding + Eddington-limited growth + AGN
 feedback on gas_mass, see ashvini/components/black_hole_pznk11.py and
-ashvini/agn_feedback.py). REFERENCE_FINAL_VALUES below was recaptured from
+ashvini/components/blackholes.py). REFERENCE_FINAL_VALUES below was recaptured from
 that implementation; run1_scalar() (the old solve_ivp-based version, kept as
 a reference) is cross-checked against it in
 test_vectorized_matches_scalar_reference below.

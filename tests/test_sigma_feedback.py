@@ -4,7 +4,7 @@ coupling (black_holes.sigma_feedback -- King 2003, 2005; Power, Zubovas,
 Nayakshin & King 2011), replacing the constant eta_agn AGN wind coupling
 with one gated by M_BH relative to M_sigma(halo_mass, redshift). See
 ashvini.components.black_hole_pznk11.velocity_dispersion/m_sigma,
-ashvini.agn_feedback.coupling_switch/agn_wind_mass_rate, and MODELS.md's
+ashvini.components.blackholes.coupling_switch/agn_wind_mass_rate, and MODELS.md's
 "AGN feedback" section.
 """
 
@@ -13,7 +13,7 @@ import os
 import numpy as np
 import pytest
 
-from ashvini import agn_feedback as agn
+from ashvini.components import blackholes as agn
 from ashvini.run_params import PARAMS
 from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import main

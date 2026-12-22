@@ -100,7 +100,7 @@ def retire_module_values(module_name, replacements):
     """
     Make assigning to a retired module-level value an error instead of a silent no-op.
 
-    Parameters used to be copied into module-level variables at import (main.e_ff, agn_feedback.eta_agn, ...).
+    Parameters used to be copied into module-level variables at import (main.e_ff, main.eta_agn, ...).
     They are now read from the Config at each call, so assigning to the old name would change nothing. Called
     from the module itself: `replacements` maps each retired name to the Config path that replaces it.
     """

@@ -13,7 +13,7 @@ from ashvini import main, utils
 from ashvini.constants import Z_SUN
 from ashvini.processes.imf import nu_SN
 from ashvini.run_params import PARAMS, load_params
-from ashvini import supernovae_feedback as sn
+from ashvini.components import wind_model as sn
 from ashvini.components.chemistry import igm_metallicity
 from ashvini.components.inflow import gas_inflow_rate
 

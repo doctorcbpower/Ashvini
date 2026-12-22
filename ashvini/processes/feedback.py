@@ -2,7 +2,8 @@
 Winds driven by star formation and by the black hole, and how they are taken from the gas.
 
 Supernova wind. The gas expelled in a step is the star formation of the step times a mass loading eta_SN(z, M_halo), which
-falls with halo mass and redshift (``ashvini.supernovae_feedback.mass_loading_factor``, evaluated by the caller).
+falls with halo mass and redshift (``supernova_mass_loading``), with a smooth step in stellar
+metallicity (``metallicity_function``).
 
 AGN wind. The hole radiates L = [epsilon / (1 - epsilon)] Mdot_BH c^2. In the momentum-driven case (King 2003) the wind
 carries Mdot_w v = f_mom L / c at the velocity dispersion v = sigma of the halo, so
@@ -11,11 +12,59 @@ carries Mdot_w v = f_mom L / c at the velocity dispersion v = sigma of the halo,
 
 In the energy-driven case a fraction eps_w of L goes into the wind's kinetic energy, Mdot_w sigma^2 / 2 = eps_w L, which
 loads the wind by 2 eps_w [epsilon / (1 - epsilon)] (c / sigma)^2.
+
+A second, simpler AGN wind, a constant mass per unit black hole growth with an optional switch at M_BH = M_sigma
+(``coupling_switch``), is used by the grid integrator.
 """
 import numpy as np
 
-from ..constants import c
+from ..constants import Z_SUN, c
 from .halo import isothermal_velocity_dispersion
+
+
+def metallicity_function(stellar_metallicity, m=0.1, s=0.01, a=1, b=0.25):
+    """
+    Metallicity dependence of the mass loading: a smooth step from a (low metallicity) to b (high metallicity), centred on m with
+    width s. stellar_metallicity is an absolute mass fraction; m and s are in units of Z_sun (constants.Z_SUN), so the step is
+    centred on 0.1 Z_sun.
+    """
+    x = np.asarray(stellar_metallicity, dtype=float) / Z_SUN
+    return np.exp(-np.logaddexp(0, -(x - m) / s)) * (b - a) + a
+
+
+def supernova_mass_loading(redshift, halo_mass, stellar_metallicity, *, epsilon_p, pi_fid, mass_slope, redshift_slope, metallicity_step):
+    """
+    Gas mass the supernova wind removes per unit mass of stars formed (Menon et al.):
+    epsilon_p pi_fid (10^11.5 / M_halo)^mass_slope (9 / (1 + z))^redshift_slope, times metallicity_function(Z_star) if
+    metallicity_step. Halo mass in Msun. Zero for a halo with no mass (a not-yet-formed progenitor).
+    """
+    # 10**11.5/halo_mass diverges as halo_mass -> 0 and inf times a zero star formation rate is nan, so it is guarded here
+    halo_mass = np.asarray(halo_mass, dtype=float)
+    resolved = halo_mass > 0
+    halo_mass_safe = np.where(resolved, halo_mass, 1.0)
+    loading = (
+        epsilon_p
+        * pi_fid
+        * ((10**11.5 / halo_mass_safe) ** mass_slope)
+        * ((9 / (1 + redshift)) ** redshift_slope)
+        * (metallicity_function(stellar_metallicity) if metallicity_step else 1.0)
+    )
+    return np.where(resolved, loading, 0.0)
+
+
+def coupling_switch(bh_mass, m_sigma_mass, transition_width):
+    """
+    Thrust-against-weight switch for the AGN wind (King 2003, 2005): the wind couples weakly (momentum-driven, trapped near the
+    hole) while M_BH < M_sigma and expels gas once M_BH >= M_sigma. Neither King nor Power, Zubovas, Nayakshin & King (2011) give a
+    smooth interpolation, so the form is a modelling choice: a logistic function of log10(M_BH / M_sigma) with width
+    transition_width in dex, 0 well below M_sigma and 1 well above. Zero where either mass is zero or less.
+    """
+    bh_mass = np.asarray(bh_mass, dtype=float)
+    m_sigma_mass = np.asarray(m_sigma_mass, dtype=float)
+    valid = (bh_mass > 0) & (m_sigma_mass > 0)
+    log_ratio = np.log10(np.where(valid, bh_mass, 1.0) / np.where(valid, m_sigma_mass, 1.0))
+    switch = np.exp(-np.logaddexp(0, -log_ratio / transition_width))      # a numerically stable logistic
+    return np.where(valid, switch, 0.0)
 
 
 def sn_wind_mass(eta_sn_scale, mass_loading, stars_formed):

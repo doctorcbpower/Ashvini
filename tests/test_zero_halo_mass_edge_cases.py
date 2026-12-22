@@ -6,7 +6,7 @@ pre-formation zeroing) must produce zero suppressed accretion / zero wind
 mass-loading, not NaN.
 
 Both ashvini.components.reionization.uv_suppression and
-ashvini.supernovae_feedback.mass_loading_factor compute a ratio whose
+ashvini.components.wind_model.mass_loading_factor compute a ratio whose
 numerator is finite and denominator is the (possibly zero) halo mass or
 accretion rate; the caller in both cases already multiplies the result by a
 quantity that is itself correctly zero when the halo doesn't exist (e.g.
@@ -18,7 +18,7 @@ guarded the division directly.
 import numpy as np
 
 from ashvini.components import reionization as reion
-from ashvini import supernovae_feedback as sn
+from ashvini.components import wind_model as sn
 
 
 def test_uv_suppression_zero_halo_mass_and_rate_gives_zero_not_nan():

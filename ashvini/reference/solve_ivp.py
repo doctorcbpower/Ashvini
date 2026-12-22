@@ -12,10 +12,9 @@ Per halo it takes 0.15 to 0.3 s for a 200-step history, mostly solve_ivp call ov
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from .. import agn_feedback as agn
-from .. import supernovae_feedback as sn
 from .. import utils
 from ..components import black_hole_pznk11 as bh_growth
+from ..components import blackholes, wind_model
 from ..components.chemistry import igm_metallicity, supernovae_per_msun
 from ..components.delay import delay_lookback_index as _delay_lookback_index, effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type
 from ..components.inflow import gas_inflow_rate
@@ -74,11 +73,11 @@ def update_gas_reservoir(
       main.py's _delay_lookback_index), representing that the wind a
       given accretion episode powers isn't launched until some time later.
     - bh_mass_for_wind: the (step-midpoint-frozen) M_BH used only by
-      agn.agn_wind_mass_rate's optional M-sigma self-regulation coupling
+      blackholes.agn_wind_mass_rate's optional M-sigma self-regulation coupling
       (black_holes.sigma_feedback.enabled); ignored when that's disabled,
       the default. Frozen rather than evolving with `t` for the same
       reason agn_wind_growth_rate/halo_mass/stellar_metallicity already
-      are -- see agn.agn_wind_mass_rate's docstring.
+      are -- see blackholes.agn_wind_mass_rate's docstring.
     """
 
     redshift = utils.z_at_time(t)
@@ -93,9 +92,9 @@ def update_gas_reservoir(
     gas_mass_evolution_rate = (
         gas_accretion_rate
         - present_sfr
-        - sn.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg) * wind_sfr
+        - wind_model.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg) * wind_sfr
         - bh_accretion_rate
-        - agn.agn_wind_mass_rate(
+        - blackholes.agn_wind_mass_rate(
             agn_wind_growth_rate,
             bh_mass=bh_mass_for_wind,
             halo_mass=halo_mass,
@@ -139,7 +138,7 @@ def evolve_gas_metals(
     )
     if gas_mass > 0.0:
         gas_metals_rate -= (
-            sn.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg)
+            wind_model.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg)
             * (gas_metal_mass / gas_mass)
             * wind_sfr
         )  # Delayed removal from ISM by SN feedback
@@ -188,7 +187,7 @@ def update_dust_reservoir(
 
     dust_loading = 1 - np.exp(-((gas_mass / d.m_crit) ** d.dust_alpha))
     redshift = utils.z_at_time(t)
-    ml = sn.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg)
+    ml = wind_model.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg)
     loss_per_dust = (supernovae_per_msun(cfg) * d.m_swept * dust_loading + ml) * wind_sfr / gas_mass
 
     return np.asarray(growth_rate - loss_per_dust * dust_mass)
@@ -296,7 +295,7 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
             bh_growth_rate_history[agn_delay_idx[j]] if has_agn_delay_history else 0.0
         )
 
-        # Step-midpoint M_BH, for agn.agn_wind_mass_rate's optional
+        # Step-midpoint M_BH, for blackholes.agn_wind_mass_rate's optional
         # M-sigma self-regulation coupling (sigma_feedback_enabled) only --
         # a closed-form estimate (same _bh_growth_step used by
         # run_forest(), evaluated at dt/2 instead of dt) rather than

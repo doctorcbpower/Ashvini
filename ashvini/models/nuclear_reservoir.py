@@ -27,8 +27,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..components import reionization
-from .. import supernovae_feedback, utils
+from ..components import reionization, wind_model
+from .. import utils
 from ..constants import Gyr_s, MU_NEUTRAL, Msun_g, pc_cm
 from ..cosmology import MENON_POWER_2024, PLANCK18
 from ..fiducial_parameters import FIDUCIAL
@@ -359,7 +359,7 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
             H_wind = utils.hubble_rate_per_s(z_mid) if cosmology is None else cosmology.H_per_s(z_mid)
             wind_agn = feedback.agn_wind_mass(bh_growth / dts, hm, H_wind, dts, epsilon=epsilon,
                                               f_mom=p["f_mom"], mode=p["agn_wind"], eps_w=p["eps_w"])
-            eta_sn = supernovae_feedback.mass_loading_factor(z_mid, hm / Msun_g, 0.0)        # takes Msun
+            eta_sn = wind_model.mass_loading_factor(z_mid, hm / Msun_g, 0.0)        # takes Msun
             wind_sn = feedback.sn_wind_mass(p["eta_sn_scale"], eta_sn, sf_nuc + sf_gal)
             wind = wind_agn + wind_sn
             take, keep, share, capped = feedback.take_from_gas(wind, gal, nuc)

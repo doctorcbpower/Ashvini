@@ -17,7 +17,7 @@ it would be lost in noise.
 import numpy as np
 import pytest
 
-from ashvini import agn_feedback as agn
+from ashvini.components import blackholes as agn
 from ashvini.run_params import PARAMS
 from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import main

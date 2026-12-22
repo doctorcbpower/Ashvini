@@ -3,7 +3,7 @@ ILLUSTRATIVE AGN wind for the general model (main.run_forest): momentum-driven b
 driven above it, blended by the existing logistic switch in M_BH / M_sigma, with BH growth capped at the
 Power et al. (2011) ceiling. Installed by monkeypatching, so the package itself is unchanged.
 
-    Mdot_wind = [ (1 - w) * L_mom + w * L_en ] * Mdot_BH,      w = agn_feedback.coupling_switch(M_BH, M_sigma)
+    Mdot_wind = [ (1 - w) * L_mom + w * L_en ] * Mdot_BH,      w = components.blackholes.coupling_switch(M_BH, M_sigma)
     L_mom = f_mom * eps/(1-eps) * c / sigma                    (as in the MVM, processes.feedback.momentum_agn_wind_rate)
     L_en  = 2 eps_f c^2 / sigma^2                              (King 2003, black_hole_slimdisk.king_agn_wind_rate)
 
@@ -14,7 +14,7 @@ import contextlib
 
 import numpy as np
 
-from ashvini import agn_feedback as agn
+from ashvini.components import blackholes as agn
 from ashvini.components import black_hole_pznk11 as bg, black_hole_slimdisk as sd
 from ashvini.run_params import PARAMS  # noqa: E402
 from ashvini.fiducial_parameters import FIDUCIAL

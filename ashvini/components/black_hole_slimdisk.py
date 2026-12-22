@@ -7,7 +7,7 @@ i.e. the pre-existing black_hole_pznk11.py path -- unchanged).
 Ported and adapted from the standalone prototype developed for the 2026
 "Differential Growth" paper (see
 docs/2026_paper_session_code_catalogue.md). Three physical differences
-from the existing black_hole_pznk11.py/agn_feedback.py default:
+from the existing black_hole_pznk11.py/blackholes.agn_wind_mass_rate default:
 
 1. Nuclear accretion supply is a free-fall estimate on the *total
    enclosed mass* M_enc = M_BH + M_gas + M_star at a fixed nuclear radius
@@ -230,7 +230,7 @@ def king_agn_wind_rate(bh_growth_rate, halo_mass, redshift, epsilon_f=epsilon_f)
     self-regulation mechanism underlying the M_BH-sigma relation
     (Power, Zubovas, Nayakshin & King 2011), used here as a direct,
     constant-epsilon_f coupling rather than the existing package's
-    optional M_BH/M_sigma logistic switch (agn_feedback.coupling_switch).
+    optional M_BH/M_sigma logistic switch (components.blackholes.coupling_switch).
     sigma <= 0 (unformed halo) returns 0.
     """
     sigma = pznk11.velocity_dispersion(halo_mass, redshift)  # cm/s

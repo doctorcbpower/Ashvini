@@ -38,13 +38,13 @@ Gas mass ODE (all baryonic sinks acting on the reservoir):
 dM_gas/dt = Mdot_acc - SFR(t,M_gas) - eta_w(z,M_halo,Z_star)*SFR_wind - Mdot_BH - Mdot_AGN,wind
 ```
 
-- `eta_w` is the supernova mass-loading factor ([below](#supernova-feedback-supernovae_feedbackpy)).
+- `eta_w` is the supernova mass-loading factor ([below](#supernova-feedback-processesfeedbackpy-componentswind_modelpy)).
 - `SFR_wind` is the SFR driving the SN wind, selected by `supernova.type`:
   - `"no"` -> `SFR_wind = 0` (feedback off)
   - `"instantaneous"` -> `SFR_wind = SFR(t, M_gas)` (present-time SFR)
   - `"delayed"` (default) -> `SFR_wind` = the SFR from `supernova.delay_time` Gyr ago
 - `Mdot_BH` is instantaneous BH accretion -- gas flowing into the BH leaves the reservoir the moment it's accreted.
-- `Mdot_AGN,wind = eta_agn * Mdot_BH_delayed` ([AGN feedback](#agn-feedback-agn_feedbackpy)).
+- `Mdot_AGN,wind = eta_agn * Mdot_BH_delayed` ([AGN feedback](#agn-feedback-componentsblackholespy-componentsblack_hole_pznk11py)).
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
@@ -96,7 +96,7 @@ dM_dust/dt = growth_rate - destruction_rate - wind_loss
 | Alpha | `dust.dust_alpha` | 8 | Steepness of the destruction-efficiency saturation curve |
 | M_crit | `dust.m_crit` | 1.0e5 Msun | Gas-mass scale at which destruction efficiency saturates |
 
-## Supernova feedback ([`supernovae_feedback.py`](ashvini/supernovae_feedback.py))
+## Supernova feedback ([`processes/feedback.py`](ashvini/processes/feedback.py), [`components/wind_model.py`](ashvini/components/wind_model.py))
 
 Metallicity modulation (smooth logistic step from strong feedback at low `Z_star` to weak feedback at high `Z_star`; the step center/width/floor/ceiling below are hard-coded, not exposed in the YAML; Z_star is converted to units of Z_sun first, so the step is centred on 0.1 Z_sun):
 
@@ -226,7 +226,7 @@ Default values:
 | efficiency | `black_holes.efficiency` | 0.001 | `epsilon_BH`, gas-supply growth efficiency (same functional form as SF efficiency) |
 | eddington_multiplier | `black_holes.eddington_multiplier` | 1.0 | `f_Edd`, Eddington cap multiplier (>1 allows super-Eddington growth) |
 
-## AGN feedback ([`agn_feedback.py`](ashvini/agn_feedback.py), [`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
+## AGN feedback ([`components/blackholes.py`](ashvini/components/blackholes.py), [`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 ```
 Mdot_AGN,wind = eta_agn_eff * Mdot_BH,delayed

@@ -2,7 +2,8 @@
 import numpy as np
 import pytest
 
-from ashvini import supernovae_feedback as sn_fb, utils
+from ashvini import utils
+from ashvini.components import wind_model as sn_fb
 from ashvini.components.wind_model import StellarMassLoading, make_wind_model
 from ashvini.config import DEFAULT, override
 from ashvini.main import run_forest

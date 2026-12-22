@@ -465,7 +465,7 @@ not the instantaneous one.
 `past_sfr`, `past_stars_mass`, `stellar_metallicity`; it does not take
 `gas_metals` at all. Dust production/destruction depend on the SFR/stellar
 mass history and on `stellar_metallicity` (via the wind-loss term's mass
-loading, `supernovae_feedback.mass_loading_factor`), not on the gas metal
+loading, `components.wind_model.mass_loading_factor`), not on the gas metal
 mass directly. **Potential ambiguity, not an issue**: dust and metals share
 an SFR-history dependence but are otherwise independently tracked
 reservoirs in this model.

@@ -34,7 +34,6 @@ from ..cosmology import MENON_POWER_2024, PLANCK18
 from ..fiducial_parameters import FIDUCIAL
 from ..processes import accretion, angular_momentum as amom, black_holes as bh_proc, feedback
 from ..processes import halo_structure as hs
-from ..processes.halo_growth import smooth_halo_growth_rate
 from ..processes.budget import settle, sharing_factor
 from ..processes.cooling import cooled_mass, cooling_halo_mass_threshold, hot_gas_cooling_timescale
 from ..processes.free_fall import free_fall_time, inverse_free_fall_time
@@ -54,7 +53,7 @@ PARAMETERS = dict(
     dm_nuclear=True,                    # include the NFW dark matter inside R_nuc in the nuclear enclosed mass
     f_deliv=0.0,                        # fraction of the gas that passes the galaxy cut delivered to the nucleus whatever its j
     # accretion onto the halo
-    inflow="conservative",              # 'conservative' (halo mass gained on the grid) or 'rate' (halo_growth_rate, Msun/Gyr, default the smooth mean rate)
+    inflow="conservative",              # 'conservative' (halo mass gained on the grid) or 'rate' (needs halo_growth_rate, Msun/Gyr)
     hot_halo="step",                    # cold-mode fraction: 'step' (at M_hot) or 'correa18' (Correa et al. 2018)
     M_hot=FIDUCIAL.M_hot,               # step: transition mass
     phi_coldhot=FIDUCIAL.phi_coldhot,   # step: sharpness
@@ -190,8 +189,9 @@ def run(halo_mass, redshift, seed_mass, halo_growth_rate=None, **overrides) -> d
     N, n = M.shape
     seed = np.broadcast_to(np.asarray(seed_mass, dtype=float), (N,)) * Msun_g
     if p["inflow"] == "rate":
-        if halo_growth_rate is None:        # no tree-based rate given: the smooth mean rate of the halo's own mass history
-            halo_growth_rate = smooth_halo_growth_rate(halo_msun, z)
+        if halo_growth_rate is None:
+            raise ValueError("inflow='rate' needs halo_growth_rate (Msun/Gyr), from the trees or, for the mean rate, "
+                             "processes.halo_growth.smooth_halo_growth_rate")
         rate_tab = np.atleast_2d(np.asarray(halo_growth_rate, dtype=float)) * (Msun_g / Gyr_s)       # g/s
     epsilon = FIDUCIAL.epsilon if p["epsilon"] is None else p["epsilon"]
     kappa_edd = bh_proc.eddington_rate_per_unit_mass(epsilon) * p["eddington_factor"]              # 1/s

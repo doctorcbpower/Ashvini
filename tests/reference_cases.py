@@ -86,11 +86,13 @@ MVM_KEYS = ("bh_mass", "gas_gal", "gas_nuc", "gas_unavailable", "stars_gal", "st
 
 def run_mvm():
     from ashvini.models import nuclear_reservoir
+    from ashvini.processes.halo_growth import smooth_halo_growth_rate
     halo_mass, _, z = read_bin(1e10)
-    res = nuclear_reservoir.run(halo_mass, z, 1.0e3, **nuclear_reservoir.LEGACY)
+    kw = dict(nuclear_reservoir.LEGACY, halo_growth_rate=smooth_halo_growth_rate(np.asarray(halo_mass, dtype=float), np.asarray(z, dtype=float)))     # the mean rate, not the tree's
+    res = nuclear_reservoir.run(halo_mass, z, 1.0e3, **kw)
     out = {k: {"final": res[k][:, -1].tolist(), "sum": float(np.sum(res[k]))} for k in MVM_KEYS}
     out["baryon_residual"] = {"final": res["baryon_residual"].tolist(), "sum": 0.0}
-    crit, never, above = nuclear_reservoir.critical_seed(halo_mass, z, n_iter=25, **nuclear_reservoir.LEGACY)
+    crit, never, above = nuclear_reservoir.critical_seed(halo_mass, z, n_iter=25, **kw)
     out["critical_seed"] = {"final": [None if np.isnan(c) else float(c) for c in crit], "sum": 0.0}
     return out
 

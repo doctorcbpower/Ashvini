@@ -13,18 +13,27 @@ from ashvini.models import nuclear_reservoir
 from ashvini.models.nuclear_reservoir import target_residual
 from ashvini.processes.angular_momentum import median_specific_angular_momentum, nuclear_transfer
 from ashvini.processes.black_holes import strict_eddington_step
+from ashvini.processes.halo_growth import smooth_halo_growth_rate
 from ashvini.processes.halo_structure import nfw_dark_matter_mass
 from ashvini.processes.star_formation import star_formation_demand
 from ashvini.utils import time_at_z, z_at_time
 
 
-def run_reservoir_stock(*args, **kw):
+def _first_version(halo_mass, redshift, kw):
+    """The first version's switches. Its inflow needs a growth rate: the mean rate, unless the test gives one."""
+    kw = {**nuclear_reservoir.LEGACY, **kw}
+    if kw["inflow"] == "rate" and kw.get("halo_growth_rate") is None:
+        kw["halo_growth_rate"] = smooth_halo_growth_rate(np.atleast_2d(halo_mass), redshift)
+    return kw
+
+
+def run_reservoir_stock(halo_mass, redshift, seed_mass, **kw):
     """The model with the switches of its first version, which is what these tests specify."""
-    return nuclear_reservoir.run(*args, **{**nuclear_reservoir.LEGACY, **kw})
+    return nuclear_reservoir.run(halo_mass, redshift, seed_mass, **_first_version(halo_mass, redshift, kw))
 
 
-def critical_seed_stock(*args, **kw):
-    return nuclear_reservoir.critical_seed(*args, **{**nuclear_reservoir.LEGACY, **kw})
+def critical_seed_stock(halo_mass, redshift, *args, **kw):
+    return nuclear_reservoir.critical_seed(halo_mass, redshift, *args, **_first_version(halo_mass, redshift, kw))
 
 
 def _grid(n=201, z0=25.0):

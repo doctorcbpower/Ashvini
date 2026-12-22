@@ -3,8 +3,8 @@
 *On bursty star formation during cosmological reionisation: how does it influence the baryon mass content of dark matter haloes?*
 PASA 41, e049; [arXiv:2405.03211](https://arxiv.org/abs/2405.03211).
 
-**Status: every figure has a script; some reproduce the paper and some do not.** The code that made the figures is not in this
-repository (its history starts in July 2024, after the paper). See "Comparison" below.
+**Status: every figure has a script, and they reproduce the paper.** The figures were made by an earlier script of the authors'
+(`Merger_Tree_Routine.py`) that is not in this repository. `published.py` here is a rewrite of its numerics.
 
 ## Run
 
@@ -31,40 +31,40 @@ Runs are in `<output root>/menon2024/<model>/<run id>/`, figures in `<output roo
 
 ## The two models
 
-`papers/published.py` lists what the default, `as_published`, does differently from the model as it should be (`present`): the trees'
-dm_h/dz is read as M⊙/Gyr, the feedback delay is a fixed number of steps (15 Myr at z = 25, 385 Myr at z = 5), and H(z) in the UV term
-is in km/s/Mpc. The first two are confirmed by Menon, Balu & Power (`papers/menon2025`), which the same choices reproduce. The third
-is what the August 2024 code did.
+`as_published` (the default) is `published.py`, on the trees' stored accretion rate. `present` is the model in `ashvini/`. They differ in:
 
-With `present`, final stellar masses are more than ten times higher.
+| | `as_published` | `present` |
+|---|---|---|
+| Accretion rate | the trees' dm_h/dz (without part of the merger growth), read as M⊙/Gyr | dm_h/dt from the mass history |
+| Feedback delay | a fixed number of steps: 15 Myr at z = 25, 385 Myr at z = 5 | 15 Myr throughout |
+| Step length | every step has the run's mean length | each step's own |
+| Instantaneous feedback | free-fall time and mass loading taken at the step numbered by the halo's number (0 to 99), so at z ≈ 25 | at the current redshift |
+| Cosmic time | matter dominated, starting at 0.13 Gyr | Planck18 |
+
+H(z) in the UV term is in 1/Gyr in both.
 
 ## What each correction does
 
 `python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.
+"Numerics" here means each step's own length, and instantaneous feedback at the current redshift.
 
-- **Accretion rate** sets the masses: stellar masses rise 25 to 30 times at 10⁷ M⊙ and 12 to 14 times at 10¹⁰ to 10¹¹ M⊙.
-- **Delay** sets the burstiness. Correcting it alone, the fraction of delayed 10⁷ M⊙ haloes that lose all their gas between 0.25 Gyr
-  and z = 7 falls from about 0.9 to 0.08. With the rate corrected too it is 0.65, mostly before 0.4 Gyr and never after 0.6 Gyr.
-- **H(z) units** changes little on its own: up to about a factor of 3 in gas at 10⁷ M⊙.
-- Keeping only every 2nd or 4th step of the trees leaves the corrected results unchanged to better than a few per cent.
+- **Accretion rate** sets the masses. Correcting it alone, stellar masses at z = 5 rise 30 to 40 times at 10⁷ M⊙ and about 20 times
+  at 10¹¹ M⊙.
+- **Delay and step length together** set the burstiness. The fraction of delayed 10⁷ M⊙ haloes that lose all their gas between
+  0.25 Gyr and z = 7 is 1 as published, 0.9 with the delay alone corrected, 0.88 with the numerics alone, and 0.08 with both. With the
+  rate corrected too it is 0.67, mostly before 0.4 Gyr and never after 0.6 Gyr.
+- **Numerics** alone changes stellar masses by less than 1.5 times, except delayed feedback at 10¹¹ M⊙ (6 times). It raises the gas
+  of instantaneous 10⁷ M⊙ haloes at z = 7 about 3 times.
+- With all three, the results match the `present` model: final stellar masses 16 to 70 times the published ones.
+- Keeping only every 2nd or 4th step of the trees leaves the `present` results unchanged to better than a few per cent.
 
 ## Comparison (`as_published` against the arXiv v1 figures)
 
-Agrees: Fig. 1; Fig. 3 in shape, the delayed bursts, and the final stellar masses (140 and 230 M⊙ against about 180 and 210).
-
-Does not agree:
-
-| Quantity (median) | Paper | Here |
-|---|---|---|
-| peak m_g at 10⁷ M⊙, instantaneous | about 2×10³ | about 6×10³ |
-| m_⋆/m_b at z = 10, instantaneous | 0.06 to 0.08 | about 0.02 |
-| m_⋆/m_b at z = 5, 10⁹ M⊙, delayed | about 0.03 | 1 (the gas is gone) |
-
-A star formation efficiency of 0.05 in place of the stated 0.015 brings the instantaneous curves close, but not the delayed ones. That
-is not used here. The original code is needed to settle it.
+All figures agree by eye, including the gas and stellar histories, the timing of the bursts and the stellar fractions.
 
 ## Other notes
 
 - The 5×10¹⁰ M⊙ group of the tree file is empty (all zeros), so Fig. 8 lacks that mass.
-- τ_sf = 0.141/(H f_sf); the paper writes 0.15. Time and baryon fraction are Planck18.
+- τ_sf = 0.141/(H f_sf); the paper writes 0.15.
+- Figure 2 is halo 55 of the 10⁷ M⊙ bin.
 - `notebooks/menon_power_2024_all_figures.ipynb` is an earlier attempt; these scripts replace it for the paper's figures.

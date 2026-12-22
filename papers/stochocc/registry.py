@@ -15,15 +15,15 @@ RESULT_SETS = [
     dict(id="P1_main", reads="results/P1_main", items=["Fig. 1", "Fig. 2", "Table 2", "Sec. 4.1"], engine="stochocc", parity="partial",
          command="python analysis/prod.py main <shard> <nshards>",
          note="Atomic-gate production set. Ashvini reproduces the presets main_Z014, scan_kroupa, scan_chabrier, scan_salp_nuK, scan_wind0.5, "
-              "scan_wind2.0, scan_rei8 and scan_rei6 (docs/STOCHOCC_PARITY.md). The stored P1 results reproduce bit for bit under stochocc's "
+              "scan_wind2.0, scan_rei8, scan_rei6 and main_texp (docs/STOCHOCC_PARITY.md). The stored P1 results reproduce bit for bit under stochocc's "
               "start-of-substep supply rule.",
-         needs=["main_texp: compare at scale on OzSTAR (submit_presets_p1.sbatch); smooth control already agrees to 0.04% on 3 histories"]),
+         needs=["authors' decision that history 4018 (gate knife edge) does not block 'verified'"]),
     dict(id="P1_variants", reads="results/P1_clipoff, results/P1_linear, results/P1_scan_kscale{2,4,8}", items=["Fig. 2", "Table 2"],
          engine="stochocc", parity="partial", command="python analysis/prod.py <preset> <shard> <nshards>",
          note="Implemented in Ashvini as events.clip_reservoir (clipoff), events.linear_signed (linear) and sn.event_size_factor with sn.E_SN_erg (kscale). "
-              "Smooth controls agree with stochocc to 0.01-0.04% for clipoff, kscale4 and linear at eps 0.1 and 0.01, but linear at eps 0.5 on history 4009 is 5% high "
-              "(3.20e6 against 3.04e6 Msun, both converged in the step); the cause is not found.",
-         needs=["compare clipoff, scan_kscale{2,4,8} and linear at scale on OzSTAR (submit_presets_p1.sbatch)", "linear control at eps 0.5"]),
+              "clipoff and scan_kscale{2,4,8} agree within sampling error on 16 histories once 4018 is set aside, and linear agrees at eps 0.1. At eps 0.5 "
+              "linear is weakly tested (errors 4-12 points), and on history 4009 its smooth control is 5% high; the cause is not found.",
+         needs=["linear on history 4009: stochocc side (submit_presets_p1.sbatch, task 85)", "linear control at eps 0.5"]),
     dict(id="panel_hpc2", reads="results_hpc2", items=["Fig. 3", "Table 3", "Table 4", "Table 5", "Sec. 4.2", "Sec. 4.3", "Sec. 4.4"],
          engine="stochocc", parity="verified",
          command="PANEL_MFACTOR=1.4663 PANEL_OUT=results_hpc2 python analysis/panel_run.py <shard> <nshards> 48 8 17",

@@ -72,7 +72,28 @@ and the gas may go negative), `linear` (also `events.linear_signed = True`: no g
 and `scan_kscale{2,4,8}` (`sn.event_size_factor = 1/k` together with `sn.E_SN_erg = 1e51/k`; the factor alone changes only the number of events). All are off by default.
 Local smooth controls on histories 4001, 4005, 4009 at eps 0.5: `main_texp` 1.0000-1.0004, `clipoff` 1.0004, `scan_kscale4` 1.0001-1.0004. `linear` agrees to 0.01-0.03% at eps 0.01 and 0.1
 on history 4009 but is 5% high at eps 0.5 (3.20e6 against 3.04e6 Msun); both codes are converged in the step there and Ashvini's result moves by 0.04% for a 0.04% change in the
-initial gas, so it is not a sensitivity to small differences. The cause is not found. These presets have not yet been compared at 100 realisations (`ozstar/submit_presets_p1.sbatch`). The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
+initial gas, so it is not a sensitivity to small differences. The cause is not found. The H2 gate, metals, momentum closure, top-heavy IMF and the coupling variants are in the panel comparison below.
+
+The cluster comparison of these presets (100 realisations, `ozstar/submit_presets_p1.sbatch`, run 21 December 2026) is below.
+
+Difference in Delta, Ashvini minus stochocc, mean over the histories in percentage points. The 16 histories are at eps 0.5.
+
+| preset | smooth control A/S | median Delta stochocc | median Delta Ashvini | mean difference, all 16 | without 4018 |
+|---|---|---|---|---|---|
+| `main_texp` | 0.9891-1.0009 | 5.76% | 6.39% | 0.04 +- 0.23 | 0.19 +- 0.24 |
+| `clipoff` | 0.9992-1.0007 | 0.45% | 0.36% | -0.09 +- 0.24 | 0.14 +- 0.26 |
+| `scan_kscale2` | 0.9998-1.0006 | 3.59% | 4.20% | -0.15 +- 0.17 | -0.05 +- 0.17 |
+| `scan_kscale4` | 0.9998-1.0006 | 1.68% | 2.10% | 0.08 +- 0.12 | 0.17 +- 0.12 |
+| `scan_kscale8` | 0.9998-1.0006 | 0.82% | 1.05% | 0.01 +- 0.09 | 0.04 +- 0.09 |
+
+Without 4018 no history differs by more than 2.5 standard errors. With it, the largest differences are 4018's (the gate knife edge above):
+-3.6 points in `clipoff`, -2.3 in `main_texp`.
+
+`linear` (stochocc's 6 histories; 4009 is missing because its stochocc side did not finish): at eps 0.1 the smooth controls agree to 0.02% and Delta to
+1 point. At eps 0.5 the controls range from 0.956 to 1.037 and the standard errors are 4-12 points, so the agreement within errors tests little. The 5% gap
+on 4009 is still open.
+
+Two cells (`clipoff` and `main_texp` on 4018), rerun locally with the current code, reproduce the cluster's Ashvini values to better than 1 part in 10^8.
 
 ## Panel comparison (48 trees, 27 configurations, 8 realisations per cell and code; `papers/stochocc/parity/ozstar/submit_panel.sbatch`)
 

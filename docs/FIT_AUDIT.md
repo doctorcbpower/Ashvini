@@ -169,8 +169,49 @@ Setup (my choices; change any):
 - Tree sample: `TreeSample.for_stellar_masses((8.0, 10.5), n_trees=1000, seed=1)`.
 - Mock: 40 points uniform in log M\* over the unflagged bins, measurement error 0.3 dex, `s_int` 0.2 dex (I2), drawn from the model relation at the truth (median, plus model scatter, `s_int` and the measurement error in quadrature).
 - Truths (accretion efficiency, eta_agn): case 0: (2e-4, 0.5); case 1: (1e-3, 0.1), the preset; case 2: (3e-6, 1.0), a factor of three above the lower bound of the accretion efficiency. Cases 3 to 5 repeat these with the mock drawn from an independent tree realisation (seed 2) while the fit keeps seed 1 (A4b).
-- Sampler: two ensembles of 16 walkers, 4000 steps (1000 discarded), 32 forked workers. Cost: the local smoke run (600 trees, 4 workers on a laptop, 60 steps) took 2.0 s per evaluation per worker, so 128 000 evaluations is about 2.2 hours per case on 32 cores at 600 trees, perhaps 3.5 hours at 1000 (not measured on the cluster; the job asks for 8 hours).
+- Sampler: two ensembles of 16 walkers, 4000 steps (1000 discarded), 32 forked workers. Cost: see section 15; the first estimate here (2 to 4 hours per case) was wrong.
 
 What would count as success: for each case, the accretion efficiency truth in the 95 per cent interval (and in the 68 per cent interval in roughly two thirds of the six cases); `s_int` the same; eta_agn flat across its prior range (Kolmogorov-Smirnov test against uniform, and about half the posterior in the central half of the range); no convergence warnings. Case 2 may show a mild pile-up if the lower bound is felt; a case where the truth sits outside the 95 per cent interval for the accretion efficiency in a same-trees mock would be a defect in the machinery, and in an independent-trees mock a sign that tree noise biases the answer. With six cases, one or two misses at 68 per cent are expected and mean nothing.
 
 Not covered: the fit uses the same bins and the same reference errors as the mock, so it does not test sensitivity to the flagged-bin thresholds.
+
+## 15. First cluster run and the cost correction (5 Nov 2026)
+
+The first OzSTAR run (six tasks, 32 workers, 8 hours each) hit the time limit with no case finished and nothing saved. My estimate of 2 to 4 hours per case assumed all 32 workers were busy. They were not: emcee updates half of an ensemble's walkers per call, so 16 walkers keep 8 workers busy (confirmed by counting the sizes of the calls to the pool), and the two ensembles ran one after the other. The wall time is the number of calls times the time of one model run: 4000 steps x 2 halves x 2 ensembles = 16 000 calls, at about 2.3 s per run (1000 trees, warm, laptop; 3.8 s for the first call) is about 10 hours, more than the limit.
+
+Changes (`ashvini/interface/fit.py`, `scripts/parameter_space/fit_recovery.py`, `hpc/submit_fit_recovery.sbatch`):
+- The ensembles run at the same time, each with half of the workers (threads, each with its own forked pool made before the threads start); with `workers` the default number of walkers rises to twice the processes per ensemble (32 walkers for 16 workers), so every worker is busy. Calls in sequence: 4000 x 2 = 8000, about 5 hours at 2.3 s and 9 hours at 4 s. The chains are unchanged by the concurrency (tested: same chain as one ensemble after the other).
+- Checkpointing (`checkpoint=`): each ensemble writes its chain to an HDF5 file as it goes; resubmitting the same task resumes. A fingerprint of the problem, data, seed and walkers is stored, and a checkpoint from a different problem is refused. A resumed chain is not bit-identical to an uninterrupted one (the random stream restarts); the first steps are unchanged.
+- Progress lines every 50 steps with the time per step and the time left, so the next run shows its cost within minutes.
+- Job: 16 hours, 64 GB. One model run on 1000 trees peaks at about 0.9 GB per process (measured), so 32 busy workers need about 29 GB; the earlier 32 GB request was safe only because 8 were busy.
+
+Tests added (20 in the file): concurrent ensembles equal sequential ones; more walkers with more workers; resume continues the same chain and refuses another problem or seed; progress lines.
+
+Not done: reducing the 4000 steps. The autocorrelation time at 3 parameters is not yet measured on the real model; the progress lines and the first finished case give it.
+
+## 16. Result of the recovery on the real model (5 to 6 Nov 2026, OzSTAR)
+
+Design as section 14; the run used the concurrent ensembles of section 15 (case 2 was extended from 4000 to 6000 steps by resuming its checkpoint, because its autocorrelation time of 76 steps was too long for 3000 kept steps). All six cases converged: 52 to 61 times the autocorrelation time kept, split R-hat 1.00 to 1.001, acceptance 0.55 to 0.60, no pile-up warnings. Each case took about 10 hours for 4000 steps, 4.5 s per model run on the cluster (against 2.3 s on the laptop).
+
+| case | mock from | accretion efficiency: truth, median (68% width) | rank | `s_int` rank |
+|---|---|---|---|---|
+| 0 | same trees | 2.0e-4, 2.3e-4 (0.11 dex) | 0.12 | 0.79 |
+| 1 | same trees | 1.0e-3, 8.9e-4 (0.16 dex) | 0.75 | 0.01 |
+| 2 | same trees | 3.0e-6, 2.3e-6 (0.14 dex) | 0.95 | 0.71 |
+| 3 | independent trees | 2.0e-4, 2.1e-4 (0.11 dex) | 0.39 | 0.95 |
+| 4 | independent trees | 1.0e-3, 9.9e-4 (0.11 dex) | 0.52 | 0.94 |
+| 5 | independent trees | 3.0e-6, 2.8e-6 (0.12 dex) | 0.72 | 0.88 |
+
+(rank: the posterior probability below the truth; uniform over many mocks if the fit is calibrated.)
+
+Findings
+1. **The accretion efficiency is recovered.** The truth is inside the 95 per cent interval in all six cases and inside the 68 per cent interval in four (expected about four). The 68 per cent width of 0.11 to 0.16 dex is what 40 points with 0.3 dex errors give (0.3 / sqrt(40) = 0.05 dex per side). The two cases with the truth near the lower bound (2 and 5) are as good as the others. The mocks drawn from an independent tree realisation (3 to 5) are as good as those from the same trees, so the noise from the finite tree sample does not bias the answer.
+2. **The AGN feedback coupling returns its prior.** Each tenth of the prior range holds 0.09 to 0.12 of the posterior, with the 68 per cent interval spanning 1.1 dex of the 1.6 dex range. As section 10 predicted, this relation does not constrain it.
+3. **The intrinsic scatter is weakly constrained, and the truth sits above the median in five of six cases.** The 68 per cent interval is about 0.9 dex wide (the prior is 2 dex wide), because 0.3 dex errors on 40 points barely see 0.2 dex of extra scatter. I tested whether the pattern means a bias, on the closed-form model with the truth fixed at 0.2 (200 mocks of 40 points, errors 0.3 dex): mean rank 0.71, truth above the median in 80 per cent, inside the 68 per cent interval in 48 per cent, inside the 95 per cent interval in 94 per cent, interval width 0.95 dex. This is the cluster pattern. The cause is the prior: with weak data the posterior is pulled toward the centre of a log-uniform prior (0.1 dex), and 0.2 lies above it. It is not a bias of the likelihood or the sampler, which the coverage test of section 12 showed to be calibrated when the truths are drawn from the prior. Case 1 (rank 0.01) is a mock that happened to scatter more than its input, so it measures 0.38 dex with a narrow interval; at 95 per cent one miss in six cases has a chance of about 26 per cent.
+4. **The Kolmogorov-Smirnov flatness test in the first version of the report was invalid** (it treated neighbouring chain samples as independent, which gave p-values near zero). The report now thins by the autocorrelation time and prints the largest departure of a tenth of the range from 0.1 (0.006 to 0.016 for the AGN coupling), and recomputes the statistics from the stored chains.
+
+What this does not show
+- The fit and the mock use the same model and the same bins, so it tests the machinery, not model error.
+- Star formation was fixed at the preset values. The ridge along accretion efficiency divided by star formation efficiency (section 10) was not tested: freeing the star formation efficiency would make the posterior a degenerate band, and a prior from the stellar-to-halo relation would be needed to break it.
+- Nothing here depends on a real data set. The accuracy of 0.1 dex quoted above is for 40 points with 0.3 dex errors drawn from the model's own relation.
+- Sensitivity to the flagged-bin thresholds is untested.

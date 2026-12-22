@@ -40,7 +40,7 @@ delayed haloes of 10⁷ M⊙ keep some gas. The paper's conclusions should be re
 
 ## Comparison (by eye against the arXiv v2 figures)
 
-Figs. 1, 2, 3, 4, 6 and 8 agree. Figs. 5 and 7 could not be compared: their images are missing from the arXiv HTML.
+All eight figures agree (Figs. 5 and 7 against the files in the arXiv source; Fig. 5 without its observational points).
 
 Instantaneous feedback takes the present star formation rate in the dust equations (confirmed by an author). The committed August
 2025 code used the delayed one, which does not match Fig. 8.

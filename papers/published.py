@@ -89,8 +89,8 @@ def published_dust(state, cosmic_time, redshift, halo_mass, cfg, wind_model, gam
     """
     Dust mass (n_halos, n_steps) as the August 2025 code computed it (commit e234255, ashvini/dust.py and main.py), from the gas, stars and
     star formation rate of a run. Delayed feedback takes the star formation rate one (step-count) delay ago and instantaneous feedback
-    the present one. The committed code used the delayed rate for both, but the published Figure 8 (dust regrowing at 0.5 Gyr with
-    instantaneous feedback, 0.65 Gyr with delayed) is matched only with the present rate, so that is inferred from the figure.
+    the present one (confirmed by an author, and as Figure 8 requires). The committed August 2025 code used the delayed rate for both, so
+    it differs from what made the published figure.
     """
     lag = int(np.searchsorted(cosmic_time, cosmic_time[0] + cfg.sn.delay_time, side="right"))
     dust = np.zeros_like(state.gas_mass)

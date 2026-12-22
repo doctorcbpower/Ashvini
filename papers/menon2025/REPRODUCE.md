@@ -42,10 +42,11 @@ delayed haloes of 10⁷ M⊙ keep some gas. The paper's conclusions should be re
 
 Figs. 1, 2, 3, 4, 6 and 8 agree. Figs. 5 and 7 could not be compared: their images are missing from the arXiv HTML.
 
+Instantaneous feedback takes the present star formation rate in the dust equations (confirmed by an author). The committed August
+2025 code used the delayed one, which does not match Fig. 8.
+
 Inferred rather than known:
 
-- Instantaneous feedback takes the present star formation rate in the dust equations (the committed code used the delayed one, which
-  does not match Fig. 8).
 - How Figs. 5 and 6 bin in stellar mass (here 0.5 dex, at least 10 haloes).
 
 Missing: the observational points of Figs. 5 and 6, and the 5×10¹⁰ M⊙ mass bin, which is empty in the tree file.

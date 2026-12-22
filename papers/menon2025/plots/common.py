@@ -24,6 +24,7 @@ BARYONS_AND_METALS = ("gas_mass", "stars_mass", "gas_metals", "stars_metals")
 
 class Results:
     def __init__(self, run_dir, model):
+        self.model = model
         self.data = np.load(run_dir / "results.npz")
         self.spec = json.loads((run_dir / "spec_resolved.json").read_text())
         self.time = self.data["time_gyr"]
@@ -143,6 +144,11 @@ def relation(results, what, ylabel):
 
 
 def save(results, fig, name):
+    if results.model == "present":            # the axis limits are the paper's; the corrected masses can run off the top
+        for ax in fig.axes:
+            highest = ax.dataLim.y1
+            if ax.get_yscale() == "log" and np.isfinite(highest) and highest > ax.get_ylim()[1]:
+                ax.set_ylim(top=3 * highest)
     path = results.figures / f"{name}.pdf"
     fig.savefig(path, bbox_inches="tight")
     fig.savefig(path.with_suffix(".png"), dpi=150, bbox_inches="tight")

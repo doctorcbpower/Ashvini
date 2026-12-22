@@ -98,6 +98,11 @@ def variant(results, tag, text):
 
 
 def save(results, fig, name):
+    if results.model == "present":            # the axis limits are the paper's; the corrected masses can run off the top
+        for ax in fig.axes:
+            highest = ax.dataLim.y1
+            if ax.get_yscale() == "log" and np.isfinite(highest) and highest > ax.get_ylim()[1]:
+                ax.set_ylim(top=3 * highest)
     path = results.figures / f"{name}.pdf"
     fig.savefig(path, bbox_inches="tight")
     fig.savefig(path.with_suffix(".png"), dpi=150, bbox_inches="tight")

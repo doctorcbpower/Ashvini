@@ -9,18 +9,9 @@
   "analysis_kwargs": {},
   "inputs": {
     "trees": {
-      "config": "menon_power_2024.yml",
-      "n_trees": 100,
-      "z0": 5.0,
-      "z_max": 25.0,
-      "seed0": 1000,
-      "m_res_over_M0": 1e-05,
-      "m_res_floor_msun": 300.0,
-      "dz_tree": 0.01,
-      "n_nodes_log_a": 100,
-      "target_nupper": 0.1
+      "file": "data/inputs/merger_trees.h5",
+      "sha256": "205879c5994b9cd4b19f5e30d463b7e2ee20b9d26890160efc39b9e3dcfaf020"
     },
-    "n_steps": 4000,
     "base_overrides": {
       "sf.efficiency": 0.015,
       "sn.epsilon_p": 5,

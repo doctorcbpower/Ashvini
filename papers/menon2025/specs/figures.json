@@ -1,0 +1,128 @@
+{
+  "name": "menon2025_figures",
+  "purpose": "All figures of Menon, Balu & Power (arXiv:2508.08363v2)",
+  "model": "papers.menon2025.run:simulate",
+  "model_kwargs": {
+    "model": "as_published"
+  },
+  "analysis": null,
+  "analysis_kwargs": {},
+  "inputs": {
+    "trees": {
+      "file": "data/inputs/merger_trees.h5",
+      "sha256": "205879c5994b9cd4b19f5e30d463b7e2ee20b9d26890160efc39b9e3dcfaf020"
+    },
+    "base_overrides": {
+      "sf.efficiency": 0.015,
+      "sn.epsilon_p": 5,
+      "sn.delay_time": 0.015,
+      "sn.metallicity_step": false,
+      "sn.imf": "chabrier",
+      "reion.UVB_enabled": true,
+      "reion.z_reion": 7,
+      "reion.form": "rate_dependent",
+      "metals.Z_IGM_Zsun": 0.001,
+      "metals.Z_yield": 0.06,
+      "dust.dust_yield": 0.004,
+      "dust.m_swept": 1000.0,
+      "dust.m_crit": 100000.0,
+      "dust.dust_alpha": 8,
+      "bh.seeding.pop3.enabled": false,
+      "bh.seeding.direct_collapse.enabled": false,
+      "bh.seeding.halo_mass_threshold.enabled": false
+    },
+    "metal_dependent_step": {
+      "m": 0.4,
+      "s": 0.0067,
+      "a": 0.25,
+      "b": 1.0
+    },
+    "scenarios": {
+      "inst": {
+        "overrides": {
+          "sn.type": "instantaneous"
+        },
+        "masses_msun": [
+          10000000.0,
+          10000000000.0
+        ]
+      },
+      "del": {
+        "overrides": {
+          "sn.type": "delayed"
+        },
+        "masses_msun": [
+          1000000.0,
+          5000000.0,
+          10000000.0,
+          50000000.0,
+          100000000.0,
+          500000000.0,
+          1000000000.0,
+          5000000000.0,
+          10000000000.0,
+          100000000000.0
+        ]
+      },
+      "del_zdep": {
+        "overrides": {
+          "sn.type": "delayed"
+        },
+        "masses_msun": [
+          1000000.0,
+          5000000.0,
+          10000000.0,
+          50000000.0,
+          100000000.0,
+          500000000.0,
+          1000000000.0,
+          5000000000.0,
+          10000000000.0,
+          100000000000.0
+        ],
+        "metal_dependent_feedback": true
+      },
+      "zigm_low": {
+        "overrides": {
+          "sn.type": "delayed",
+          "metals.Z_IGM_Zsun": 1e-05
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "zigm_high": {
+        "overrides": {
+          "sn.type": "delayed",
+          "metals.Z_IGM_Zsun": 0.1
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "yz_low": {
+        "overrides": {
+          "sn.type": "delayed",
+          "metals.Z_yield": 0.006
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      },
+      "yz_high": {
+        "overrides": {
+          "sn.type": "delayed",
+          "metals.Z_yield": 0.6
+        },
+        "masses_msun": [
+          10000000.0
+        ]
+      }
+    },
+    "snapshot_redshifts": [
+      5,
+      7,
+      10
+    ]
+  }
+}

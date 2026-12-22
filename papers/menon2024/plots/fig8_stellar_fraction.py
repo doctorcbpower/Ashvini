@@ -12,8 +12,9 @@ def main():
     for i, (ax, z) in enumerate(zip(axes, redshifts)):
         for name in ("inst_uv", "del_uv"):
             p = np.array([r[f"{name}/{m:.0e}/fraction"][:, i] for m in masses]).T
-            ax.fill_between(masses, p[0], p[2], color=STYLE[name]["color"], alpha=0.2, lw=0)
-            ax.plot(masses, p[1], lw=2, **STYLE[name])
+            x, p = np.array(masses)[np.isfinite(p[1])], p[:, np.isfinite(p[1])]           # 5e10 is empty in the tree file
+            ax.fill_between(x, p[0], p[2], color=STYLE[name]["color"], alpha=0.2, lw=0)
+            ax.plot(x, p[1], lw=2, **STYLE[name])
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_ylim(1e-3, 10)

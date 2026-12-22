@@ -3,7 +3,7 @@ How the figures of Menon & Power 2024 and Menon, Balu & Power were made, where t
 It is shared by papers/menon2024 and papers/menon2025 to redraw them. It is not physics to build on.
 
 - Trees: the ones both papers used, data/inputs/merger_trees.h5 (100 haloes in each of 11 mass bins, 30000 steps uniform in z).
-- Accretion: that file's ``halo_growth_rates`` is |dm_h/dz|, and it was read as Msun/Gyr.
+- Accretion: that file's ``halo_growth_rates`` is |dm_h/dz| (without part of the merger growth), and it was read as Msun/Gyr.
 - Delay: supernovae act a fixed number of steps after the stars form: the number that spans t_d at z = 25. The steps are uniform in z,
   so the delay is 15 Myr at z = 25, about 100 Myr at z = 10 and 385 Myr at z = 5.
 - UV suppression (2024 only): H(z) in km/s/Mpc where 1/Gyr is needed (docs/UV_SUPPRESSION_AUDIT.md).
@@ -47,8 +47,7 @@ class Trees:
             mass = group["halo_masses"][:]
             if model == "as_published":
                 return mass, group["halo_growth_rates"][:]
-        rate = np.maximum(np.diff(mass, axis=1), 0.0) / np.diff(self.time)
-        return mass, np.concatenate([rate, rate[:, -1:]], axis=1)
+        return mass, utils.growth_rates(mass, self.redshift)
 
 
 class StepCountDelay(SupernovaDelay):

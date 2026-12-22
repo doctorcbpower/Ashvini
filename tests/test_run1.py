@@ -55,6 +55,8 @@ DEFAULT_CROSS_VALIDATION_RTOL = 0.02
 # Reference "final timestep" values for halo 0 in the 1e10 mass bin, captured
 # from the current (vectorised) run1() implementation (see module docstring).
 REFERENCE_FINAL_VALUES = {
+    # Recaptured 2026-12-22: read_trees() derives dm_h/dt from the mass history, mergers included; the tree file's rate column
+    # (per unit redshift, without part of the merger growth) supplied about a tenth of the halo's mass.
     # Recaptured again after fixing a real gas-conservation gap: BH
     # accretion was computed from gas_mass (via black_hole_growth_rate)
     # but never subtracted from it -- only the *AGN wind* (eta_agn x BH
@@ -84,13 +86,13 @@ REFERENCE_FINAL_VALUES = {
     # stars_mass 1335784.89, gas_metals 45057.18, stars_metals 1579.856, dust_mass 2617.961, bh_mass 998.4929, sfr 1032083.2.
     # Previous values, for the record: gas_mass 16773599.01, stars_mass 1328598.90, gas_metals 60997.95,
     # stars_metals 2858.104, dust_mass 3008.997, sfr 1018092.47 (bh_mass unchanged).
-    "gas_mass": 104653903.57280236,
-    "stars_mass": 2490522.615932652,
-    "gas_metals": 101233.97295628565,
-    "stars_metals": 2100.4464886751666,
-    "dust_mass": 6121.3608321107795,
-    "bh_mass": 1002.9441061203584,
-    "sfr": 6352086.436804944,
+    "gas_mass": 876107110.6631885,
+    "stars_mass": 32298382.410252877,
+    "gas_metals": 1195075.9338542004,
+    "stars_metals": 31965.2395640724,
+    "dust_mass": 71578.13054595426,
+    "bh_mass": 1008.5866416288061,
+    "sfr": 53176306.901544735,
 }
 
 

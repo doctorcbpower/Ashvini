@@ -34,7 +34,7 @@ print(result["stars_mass"][:, -1], other["stars_mass"][:, -1])  # stars at the l
 
 `result` is a dictionary of arrays of shape (number of haloes, number of steps): `gas_mass`, `stars_mass`, `gas_metals`, `stars_metals`, `dust_mass`, `bh_mass`, `sfr`, plus the inputs and the cosmic time. Masses are in Msun, time in Gyr.
 
-Note: the growth-rate column of the test fixture does not integrate to its mass history (the fixture was thinned in redshift). Fine for checking that code runs; for science, take the rate from a consistent tree, or from the masses.
+`read_trees` takes the accretion rate from the mass history (`utils.growth_rates`: dm_h/dt, mergers included), so both integrators see the same supply.
 
 ## 3. How the code is laid out
 
@@ -115,7 +115,7 @@ A run that completes and gives a pretty figure is not evidence of a correct mode
 * The momentum-driven and energy-driven winds have no dependence on metallicity; Ashvini's own mass loading does (`processes/feedback.py`). They agree only at low stellar metallicity.
 * If one supernova can reach only part of the gas (`events.reachable_gas_fraction`), the answer depends on how the expected supernovae are divided into separate explosions (`sampler_kwargs={"K": ...}`).
 * The event integrator has black holes (the grid's component, advanced over each substep): see docs/PROCESS_CHAIN.md.
-* The tree's growth-rate column and its mass history must be consistent (section 2).
+* A rate you supply yourself must be dm_h/dt of the mass history, in Msun/Gyr (section 2).
 
 ## 9. Where next
 

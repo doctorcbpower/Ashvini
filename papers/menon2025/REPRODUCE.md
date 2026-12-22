@@ -31,6 +31,7 @@ The default, `as_published`, reproduces the paper. `papers/published.py` lists w
 (`present`):
 
 1. The trees' `halo_growth_rates` is dm_h/dz and is read as M⊙/Gyr. Integrated over time it supplies about a tenth of the halo's mass.
+   (Integrated over z it gives about two thirds of the growth: the rest is in merger jumps, which dm_h/dt from the masses includes.)
 2. The feedback delay is a fixed number of steps on a grid uniform in z: 15 Myr at z = 25, 385 Myr at z = 5, not 0.015 Gyr.
 3. Dust destruction is M_swept γ SFR / (stars formed in one step), γ = 1.3×10⁻⁴. It depends on the step length and not on the dust mass,
    unlike Equation 14 (γ = 1.077×10⁻²).

@@ -25,28 +25,40 @@ def mass_bin_group_name(mass_bin):
     return f"{mantissa:02d}e{exponent:02d}"
 
 
+def growth_rates(halo_masses, redshifts):
+    """
+    Halo accretion rate dm_h/dt (Msun/Gyr) from the mass histories, mergers included.
+
+    ``halo_masses`` is (n_halos, n_steps), in time order. Entry [:, j] is the mean rate from step j to j+1; the last is repeated.
+    It is zero where the halo is not yet resolved (mass 0) and where the mass falls.
+    """
+    rate = np.maximum(np.diff(halo_masses, axis=1), 0.0) / np.diff(time_at_z(redshifts))
+    rate[halo_masses[:, :-1] <= 0] = 0.0
+    return np.concatenate([rate, rate[:, -1:]], axis=1)
+
+
 def read_trees(file_path, mass_bin):
     """
-    Reads halo masses, halo growth rates, and redshifts for a mass bin.
+    Reads the halo mass histories of one mass bin from a tree file.
 
     Parameters:
-    - h5_file_path: str, path to the HDF5 file
-    - mass_bin_float: float, e.g., 1e6, 5e7
+    - file_path: str, path to the HDF5 file
+    - mass_bin: float, e.g., 1e6, 5e7
 
     Returns:
-    - m_halo: np.ndarray
-    - halo_accretion_rate: np.ndarray
-    - redshift: np.ndarray
+    - m_halo: np.ndarray, (n_halos, n_steps), Msun
+    - halo_accretion_rate: np.ndarray, (n_halos, n_steps), Msun/Gyr, from growth_rates()
+    - redshift: np.ndarray, (n_steps,)
+
+    The file's ``halo_growth_rates`` column is not read: in some files it is per unit redshift and leaves out mergers.
     """
     group_name = mass_bin_group_name(mass_bin)
 
     with h5py.File(file_path, "r") as f:
-        group = f[group_name]
-        m_halo = group["halo_masses"][:]
-        halo_accretion_rate = group["halo_growth_rates"][:]
+        m_halo = f[group_name]["halo_masses"][:]
         redshift = f["redshifts"][:]
 
-    return m_halo, halo_accretion_rate, redshift
+    return m_halo, growth_rates(m_halo, redshift), redshift
 
 
 # --- Precompute time and redshift interpolation ---

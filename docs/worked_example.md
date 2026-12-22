@@ -102,9 +102,12 @@ Msun/Gyr):
 
 ```
 M_halo    = 2.9325492e7
-Mdot_halo = 6.8697595e6
+Mdot_halo = 9.2125526e8
 z         = 25.0
 ```
+
+`Mdot_halo` is not read from the tree file: `utils.growth_rates` takes it from the mass history,
+`(M_halo[1] - M_halo[0]) / dt = (29787086 - 29325492) / 0.00050105`.
 
 **Cosmic time** (`ashvini.utils.time_at_z`, Planck18):
 
@@ -167,8 +170,8 @@ a wind in the step it was seeded.
 UV suppression at z=25: the correction is applied only at z <= 10, so the factor is exactly 1
 
 A_acc = (Omega_b/Omega_m) * Mdot_halo * suppression
-      = (0.04897/0.30966) * 6.8697595e6 * 1.0
-      = 1.086392e6  Msun/Gyr
+      = (0.04897/0.30966) * 9.2125526e8 * 1.0
+      = 1.456884e8  Msun/Gyr
 ```
 
 ### 4.4 Gas and stars
@@ -184,8 +187,8 @@ dM_gas/dt = A_acc - k*M_gas          (forcing = A_acc, decay = k)
 k = e_ff / t_ff(z_mid) = 0.015 / 0.027516 = 0.545132 /Gyr
 
 M_gas(dt) = M_gas0*exp(-k*dt) + A_acc*(1 - exp(-k*dt))/k
-          = 0 + 1.086392e6 * (1 - exp(-0.545132*0.0005010)) / 0.545132
-          = 544.26 Msun
+          = 0 + 1.456884e8 * (1 - exp(-0.545132*0.00050105)) / 0.545132
+          = 72987 Msun
 ```
 
 The stars formed follow from the same solution: whatever entered the
@@ -194,14 +197,14 @@ reservoir and is no longer there went into stars
 
 ```
 stars formed = M_gas0 + A_acc*dt - M_gas(dt)
-             = 0 + 1.086392e6*0.0005010 - 544.26
-             = 0.0743 Msun
+             = 0 + 1.456884e8*0.00050105 - 72987
+             = 9.968 Msun
 ```
 
 **PHYSICS**: a reservoir that is empty at the start of a step but fills
 during it forms a few stars in that same step.
 
-(The code gives `gas_mass = 544.2611974`; see the precision note in
+(The code gives `gas_mass = 72987.055`; see the precision note in
 section 10.)
 
 ### 4.5 Metals
@@ -210,14 +213,14 @@ Forcing is the metals in the accreted gas, since there is no wind yet. The
 IGM metallicity is `1e-3 Z_sun`, a mass fraction of `1.5e-5`:
 
 ```
-forcing = Z_IGM * A_acc = 1.5e-5 * 1.086392e6 = 16.296 Msun/Gyr
+forcing = Z_IGM * A_acc = 1.5e-5 * 1.456884e8 = 2185.3 Msun/Gyr
 decay   = k = 0.545132 /Gyr
 
-gas_metals(dt)  = 16.296*(1 - exp(-k*dt))/k           = 0.0081639 Msun
-locked in stars = forcing*dt - gas_metals(dt)         = 1.115e-6 Msun
+gas_metals(dt)  = 2185.3*(1 - exp(-k*dt))/k           = 1.0948 Msun
+locked in stars = forcing*dt - gas_metals(dt)         = 1.495e-4 Msun
 ```
 
-The stellar metallicity is then `1.115e-6 / 0.0743 = 1.5e-5`, that of the
+The stellar metallicity is then `1.495e-4 / 9.968 = 1.5e-5`, that of the
 inflow.
 
 ### 4.6 Dust
@@ -229,13 +232,13 @@ destroyed and `dust_mass = 0`.
 
 | quantity | value |
 | --- | --- |
-| gas_mass | 544.26 Msun |
-| stars_mass | 0.0743 Msun |
-| gas_metals | 0.008164 Msun |
-| stars_metals | 1.115e-6 Msun |
+| gas_mass | 72987 Msun |
+| stars_mass | 9.968 Msun |
+| gas_metals | 1.095 Msun |
+| stars_metals | 1.495e-4 Msun |
 | dust_mass | 0 |
 | bh_mass | 100.0 Msun |
-| sfr | 296.12 Msun/Gyr |
+| sfr | 39711 Msun/Gyr |
 
 ## 5. Worked calculation #2: z=7.0661 -> z=6.9994 (every process active)
 
@@ -243,13 +246,13 @@ Inputs at the start of the step (node 269, z=7.0661):
 
 ```
 M_halo    = 3.8017874e9 Msun
-Mdot_halo = 1.1536088e9 Msun/Gyr
+Mdot_halo = 8.2507435e9 Msun/Gyr
 
 t0 = 0.751249 Gyr,  t1 = 0.760665 Gyr,  dt = 0.0094165 Gyr,  z_mid = 7.0326
 
-gas_mass   = 2.924965e7 Msun      stars_mass   = 5.84675e5 Msun
-gas_metals = 23409.5 Msun         stars_metals = 403.68 Msun
-dust_mass  = 1432.37 Msun         bh_mass      = 395.275 Msun
+gas_mass   = 3.1585786e8 Msun     stars_mass   = 1.0625239e7 Msun
+gas_metals = 367348.9 Msun        stars_metals = 9658.92 Msun
+dust_mass  = 22046.49 Msun        bh_mass      = 397.499 Msun
 ```
 
 ### 5.1 UV suppression: the equilibrium part
@@ -277,11 +280,11 @@ The default form adds a term that depends on how fast the halo grows
 X(z,M)        = 3*c_omega*(M_c/M)^omega / (1 + c_omega*(M_c/M)^omega) = 3.974e-6
 epsilon(z)    = 0.2280
 H(z=7.0661)   = 0.8869 /Gyr        (867.2 km/s/Mpc, Planck18)
-ratio_term    = 2*epsilon*M_halo*X*(1+z)*H(z) / Mdot_halo = 4.27e-5
+ratio_term    = 2*epsilon*M_halo*X*(1+z)*H(z) / Mdot_halo = 5.97e-6
 
 suppression = s(mu_c,omega)*(1+X) - ratio_term
-            = 0.999998*1.000004 - 0.0000427
-            = 0.999959
+            = 0.999998*1.000004 - 0.000006
+            = 0.999996
 ```
 
 `H(z)` must be in 1/Gyr, the unit of `Mdot_halo / M_halo`. It was once
@@ -291,8 +294,8 @@ passed in km/s/Mpc, which made `ratio_term` 978 times too large
 ### 5.3 Where this enters the baryon budget
 
 ```
-A_acc(UV enabled)  = (Omega_b/Omega_m) * Mdot_halo * 0.999959 = 1.82426e8 Msun/Gyr
-A_acc(UV disabled) = (Omega_b/Omega_m) * Mdot_halo            = 1.82433e8 Msun/Gyr
+A_acc(UV enabled)  = (Omega_b/Omega_m) * Mdot_halo * 0.999996 = 1.304777e9 Msun/Gyr
+A_acc(UV disabled) = (Omega_b/Omega_m) * Mdot_halo            = 1.304782e9 Msun/Gyr
 ```
 
 UV suppression is one multiplicative factor inside
@@ -301,56 +304,58 @@ stays small:
 
 | z | mu_c | ratio_term | suppression |
 | --- | --- | --- | --- |
-| 6.999 | 416.1 | 0.00015 | 0.99986 |
-| 6.333 | 54.6 | 0.0144 | 0.9859 |
-| 5.666 | 39.2 | 0.0176 | 0.9829 |
-| 5.333 | 32.9 | 0.0200 | 0.9808 |
-| 5.000 | 28.2 | 0.0226 | 0.9785 |
+| 6.999 | 416.1 | 0.00002 | 0.99998 |
+| 6.333 | 54.6 | 0.0002 | 1.0001 |
+| 5.666 | 39.2 | 0.0040 | 0.9966 |
+| 5.333 | 32.9 | 0.0051 | 0.9957 |
+| 5.000 | 28.2 | 0.0066 | 0.9946 |
+
+The factor can be slightly above 1, where `X(z,M)` outweighs `ratio_term`.
 
 ### 5.4 Star formation, black hole and supernova wind
 
 ```
 k = e_ff / t_ff(z_mid) = 0.093765 /Gyr
 
-black hole:  supply = (0.001/t_ff(z_mid)) * M_gas = 1.83e5 Msun/Gyr
-             Eddington limit = kappa*M_BH = 2.2198 * 395.275 = 877 Msun/Gyr    (the smaller, so it applies)
-             M_BH[270] = 395.275 * exp(2.2198*dt) = 403.624 Msun
-             accretion = 886.67 Msun/Gyr,  AGN wind = 0.5 * accretion = 443.33 Msun/Gyr
+black hole:  supply = (0.001/t_ff(z_mid)) * M_gas = 1.97e6 Msun/Gyr
+             Eddington limit = kappa*M_BH = 2.2198 * 397.499 = 882 Msun/Gyr    (the smaller, so it applies)
+             M_BH[270] = 397.499 * exp(2.2198*dt) = 405.895 Msun
+             accretion = 891.66 Msun/Gyr,  AGN wind = 0.5 * accretion = 445.83 Msun/Gyr
 
-SN wind:     ML = 23.0249
-             wind_sfr = sfr one delay (15 Myr) earlier = 2.69219e6 Msun/Gyr
+SN wind:     ML = 22.7723
+             wind_sfr = sfr one delay (15 Myr) earlier = 2.96397e7 Msun/Gyr
 ```
 
 ### 5.5 Gas and stars
 
 ```
 forcing = A_acc - ML*wind_sfr - BH accretion - AGN wind
-        = 1.82426e8 - 6.1987e7 - 887 - 443 = 1.20437e8 Msun/Gyr
+        = 1.304777e9 - 6.74964e8 - 892 - 446 = 6.29812e8 Msun/Gyr
 decay   = k
 
-M_gas[270]   = M_gas*exp(-k*dt) + forcing*(1 - exp(-k*dt))/k = 3.035742e7 Msun
-stars formed = M_gas + forcing*dt - M_gas[270] = 26315 Msun
-stars_mass[270] = 584675 + 26315 = 610989 Msun
+M_gas[270]   = M_gas*exp(-k*dt) + forcing*(1 - exp(-k*dt))/k = 3.215071e8 Msun
+stars formed = M_gas + forcing*dt - M_gas[270] = 281377 Msun
+stars_mass[270] = 10625239 + 281377 = 10906616 Msun
 ```
 
 ### 5.6 Metals and dust
 
 ```
-metals:  forcing = Z_IGM*A_acc + Z_yield*wind_sfr = 2736 + 161531 = 164268 Msun/Gyr
-         decay   = k + ML*wind_sfr/M_gas = 0.093765 + 2.11924 = 2.21300 /Gyr
-         gas_metals[270]   = 24457.6 Msun
-         locked in stars   = (k/decay) * (gas_metals + forcing*dt - gas_metals[270]) = 21.13 Msun
-         stars_metals[270] = 424.81 Msun
+metals:  forcing = Z_IGM*A_acc + Z_yield*wind_sfr = 19572 + 1778380 = 1797952 Msun/Gyr
+         decay   = k + ML*wind_sfr/M_gas = 0.093765 + 2.13692 = 2.23069 /Gyr
+         gas_metals[270]   = 376466.9 Msun
+         locked in stars   = (k/decay) * (gas_metals + forcing*dt - gas_metals[270]) = 328.39 Msun
+         stars_metals[270] = 9987.31 Msun
 
 dust:    loading = 1 - exp(-(M_gas/M_crit)^8) = 1          (M_gas >> M_crit = 1e5)
-         forcing = Y_d * wind_sfr = 0.004 * 2.69219e6 = 10769 Msun/Gyr
+         forcing = Y_d * wind_sfr = 0.004 * 2.96397e7 = 118559 Msun/Gyr
          decay   = (nu_SN*M_swept*loading + ML) * wind_sfr/M_gas
-                 = (0.0068015*1000 + 23.0249) * 0.092042 = 2.7453 /Gyr
-         dust_mass[270] = 1495.92 Msun
+                 = (0.0068015*1000 + 22.7723) * 0.093839 = 2.7752 /Gyr
+         dust_mass[270] = 22579.8 Msun
 ```
 
 The star formation rate stored for this node is
-`k(z=6.9994) * M_gas[270] = 2.8289e6 Msun/Gyr`.
+`k(z=6.9994) * M_gas[270] = 2.99603e7 Msun/Gyr`.
 
 ## 6. Model variants
 
@@ -392,13 +397,13 @@ configuration and matches `tests/test_run1.py::REFERENCE_FINAL_VALUES`.
 
 | quantity (final step, z=5) | A | B | C | D | E |
 | --- | -: | -: | -: | -: | -: |
-| gas_mass (Msun) | 1.558e8 | 1.061e8 | 1.061e8 | 1.061e8 | 1.047e8 |
-| stars_mass (Msun) | 3.644e6 | 2.506e6 | 2.506e6 | 2.506e6 | 2.491e6 |
-| gas_metals (Msun) | 2337 | 1.020e5 | 1.020e5 | 1.020e5 | 1.012e5 |
-| stars_metals (Msun) | 54.66 | 2106 | 2106 | 2106 | 2100 |
-| dust_mass (Msun) | 0 | 6168 | 6168 | 6168 | 6121 |
-| bh_mass (Msun) | 0 | 0 | 1002.944 | 1002.944 | 1002.944 |
-| sfr (Msun/Gyr) | 9.454e6 | 6.440e6 | 6.440e6 | 6.440e6 | 6.352e6 |
+| gas_mass (Msun) | 1.541e9 | 8.773e8 | 8.773e8 | 8.773e8 | 8.761e8 |
+| stars_mass (Msun) | 5.351e7 | 3.231e7 | 3.231e7 | 3.231e7 | 3.230e7 |
+| gas_metals (Msun) | 2.311e4 | 1.196e6 | 1.196e6 | 1.196e6 | 1.195e6 |
+| stars_metals (Msun) | 802.7 | 3.197e4 | 3.197e4 | 3.197e4 | 3.197e4 |
+| dust_mass (Msun) | 0 | 7.161e4 | 7.161e4 | 7.161e4 | 7.158e4 |
+| bh_mass (Msun) | 0 | 0 | 1008.587 | 1008.587 | 1008.587 |
+| sfr (Msun/Gyr) | 9.353e7 | 5.325e7 | 5.325e7 | 5.325e7 | 5.318e7 |
 
 Configuration used for each column:
 
@@ -412,16 +417,16 @@ E: sn_type="delayed", bh_enabled=True,  eta_agn=0.5, uv_background=True   (fiduc
 
 What the numbers show:
 
-- **A -> B** (adding SN feedback): gas mass, stellar mass and SFR drop by
-  31-32%. This is by far the largest effect in the table. It also switches on
+- **A -> B** (adding SN feedback): gas mass and SFR drop by 43%, stellar
+  mass by 40%. This is by far the largest effect in the table. It also switches on
   the stellar yields: in A the only metals are those of the inflow.
-- **B -> C** (adding BH seeding/growth, no wind): gas mass drops by 568 Msun
-  (0.0005%). The BH's final mass (~1000 Msun) is tiny next to the ~1e8 Msun
+- **B -> C** (adding BH seeding/growth, no wind): gas mass drops by 572 Msun
+  (0.00007%). The BH's final mass (~1000 Msun) is tiny next to the ~1e9 Msun
   gas reservoir.
 - **C -> D** (adding the AGN wind, `eta_agn=0.5`): gas mass drops by a
-  further 284 Msun.
-- **D -> E** (enabling UV suppression): gas mass and SFR drop by 1.4%,
-  stellar mass by 0.6%.
+  further 286 Msun.
+- **D -> E** (enabling UV suppression): gas mass and SFR drop by 0.14%,
+  stellar mass by 0.03%.
 
 ## 7. Metals and dust, in detail
 
@@ -471,13 +476,13 @@ implementation changes:
 | Check | Value / bound (this halo, fiducial config, z=5) | Source |
 | --- | --- | --- |
 | `gas_mass, stars_mass, gas_metals, stars_metals, dust_mass, bh_mass, sfr` all finite and >= 0 at every step | confirmed | `tests/test_run1.py::test_run1_output_shapes_and_validity` |
-| Final-step values match pinned regression baseline | `gas_mass=104653903.57, stars_mass=2490522.62, gas_metals=101233.97, stars_metals=2100.45, dust_mass=6121.36, bh_mass=1002.944, sfr=6352086.44` | `tests/test_run1.py::REFERENCE_FINAL_VALUES` |
+| Final-step values match pinned regression baseline | `gas_mass=876107110.66, stars_mass=32298382.41, gas_metals=1195075.93, stars_metals=31965.24, dust_mass=71578.13, bh_mass=1008.587, sfr=53176306.90` | `tests/test_run1.py::REFERENCE_FINAL_VALUES` |
 | No gas metals or dust when gas_mass <= 0 | enforced every step (`integrators/steps.py`, `Floors`) | `tests/test_run1.py::test_run1_output_shapes_and_validity` |
 | BH mass is monotonically non-decreasing | `diff(bh_mass) >= -1e-8` | `tests/test_run1.py::test_bh_seeding_and_growth` |
-| Baryon budget: `gas_mass + stars_mass + bh_mass <= cumulative accretion supply` | supply = sum of `A_acc[j-1]*dt` = 1.577e8 Msun; final `gas+stars+bh` = 1.071e8 Msun; retained fraction ~= 0.68 | computed directly; not an automated test -- see note below |
-| Effect of UV suppression (section 6.2, D vs. E) | gas_mass: 1.061e8 -> 1.047e8 (-1.4%); sfr: 6.440e6 -> 6.352e6 (-1.4%) | this document, section 6.2 |
-| Effect of stellar feedback (section 6.2, A vs. B) | gas_mass: 1.558e8 -> 1.061e8 (-32%); sfr: 9.454e6 -> 6.440e6 (-32%) | this document, section 6.2 |
-| Effect of the AGN wind (section 6.2, C vs. D) | gas_mass: -284 Msun (-0.0003%), present but small for this halo | this document, section 6.2 |
+| Baryon budget: `gas_mass + stars_mass + bh_mass <= cumulative accretion supply` | supply = sum of `A_acc[j-1]*dt` = 1.593e9 Msun; final `gas+stars+bh` = 9.084e8 Msun; retained fraction ~= 0.57 | computed directly; not an automated test -- see note below |
+| Effect of UV suppression (section 6.2, D vs. E) | gas_mass: 8.773e8 -> 8.761e8 (-0.14%); sfr: 5.325e7 -> 5.318e7 (-0.14%) | this document, section 6.2 |
+| Effect of stellar feedback (section 6.2, A vs. B) | gas_mass: 1.541e9 -> 8.773e8 (-43%); sfr: 9.353e7 -> 5.325e7 (-43%) | this document, section 6.2 |
+| Effect of the AGN wind (section 6.2, C vs. D) | gas_mass: -286 Msun (-0.00003%), present but small for this halo | this document, section 6.2 |
 
 **Note**: the baryon-budget check above is an *inequality*, not an exact
 conservation identity. The supply is summed after the fact from the inflow
@@ -530,15 +535,11 @@ configure.set_params(sn_type="delayed", bh_enabled=True, eta_agn=0.5,
 
 ## 10. Precision note
 
-`halo_mass`/`halo_mass_rate` are stored and read as `float32` (the tree
-HDF5 fixture). Because of how NumPy scalar/array type promotion works,
-several downstream quantities derived directly from them (e.g. `A_acc` in
-sections 4.3/4.4) stay `float32` even though most of the surrounding code
-(cosmology interpolation, physics constants) is `float64`. A hand
-recomputation in pure float64, starting from the same printed input
-values, will therefore agree with the code's own output only to
-~3-4 significant figures, not bit-for-bit -- this is expected and is not
-evidence of an error; where exact values matter (section 8's regression
+`halo_mass` is stored and read as `float32` (the tree HDF5 fixture); the
+accretion rate is differenced from it (`utils.growth_rates`). A hand
+recomputation from the printed input values will agree with the code's own
+output to ~3-4 significant figures, not bit-for-bit -- this is expected and is
+not evidence of an error; where exact values matter (section 8's regression
 baseline), they are quoted directly from the code's own output, not
 recomputed by hand.
 

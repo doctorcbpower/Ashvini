@@ -44,6 +44,21 @@ Runs are in `<output root>/menon2024/<model>/<run id>/`, figures in `<output roo
 
 H(z) in the UV term is in 1/Gyr in both.
 
+## How `as_published` is built from the package
+
+`published.py` runs `ashvini`'s `GridIntegrator`: its exact step for gas and stars, supernova wind loading, UV suppression and
+free-fall star formation law. Only the script's differences are swapped in, without changing the package:
+
+| The script's behaviour | How it goes in |
+|---|---|
+| Its own H(z), in star formation and UV suppression | `ScriptStarFormation`, `ScriptInflow` |
+| Its baryon fraction | `ScriptInflow` |
+| Matter-dominated time, constant step length, halo-number indexing | `ScriptStep`, one more process in the chain |
+| Delay counted in steps | `StepCountDelay` (`papers/published.py`) |
+
+The script stepped with fourth-order Runge-Kutta. Against a standalone rewrite of that, the plotted 10th, 50th and 90th percentiles
+typically differ by less than 0.1%, and 99% of points by less than 6% (19% with the delay corrected).
+
 ## What each correction does
 
 `python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.

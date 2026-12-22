@@ -26,7 +26,7 @@ from .integrators.events import EventIntegrator
 # shares the same cosmic_time/redshift grid, this collapses the entire
 # per-halo Python loop into array arithmetic over all N haloes at once,
 # replacing joblib+solve_ivp with vectorised NumPy -- the same strategy
-# pymctrees already uses for its own tree-building hot loop.
+# foraois already uses for its own tree-building hot loop.
 #
 # This is a genuine change in the numerical integration scheme (not just an
 # interpolation swap), so reference/solve_ivp.py is kept as a slow-but-trusted
@@ -145,20 +145,20 @@ def run(config=None):
     cfg = resolve(config)
     print_config(cfg)
 
-    if cfg.io.tree_source == "pymctrees":
-        from .trees import pymctrees_adapter
+    if cfg.io.tree_source == "foraois":
+        from .trees import foraois_adapter
 
-        p = cfg.io.pymctrees
+        p = cfg.io.foraois
         if p is None:
             raise ValueError(
-                "basics.tree_source is 'pymctrees' but basics.pymctrees is "
-                "not configured in run_params.yaml -- see PymctreesSourceParams "
+                "basics.tree_source is 'foraois' but basics.foraois is "
+                "not configured in run_params.yaml -- see ForaoisSourceParams "
                 "in run_params.py for the required fields (at minimum 'config', "
-                "a path to a pymctrees YAML config)."
+                "a path to a foraois YAML config)."
             )
-        print(f"\nGenerating trees live via pymctrees ({p.config}) instead of reading a file...")
-        halo_masses, halo_mass_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-            pymctrees_config_path=p.config, mass_bin=cfg.io.mass_bin,
+        print(f"\nGenerating trees live via foraois ({p.config}) instead of reading a file...")
+        halo_masses, halo_mass_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+            foraois_config_path=p.config, mass_bin=cfg.io.mass_bin,
             n_halos=p.n_halos, z0=p.z0, z_max=p.z_max, dz=p.dz,
             m_res=p.m_res, backend=p.backend, seed=p.seed,
         )
@@ -167,7 +167,7 @@ def run(config=None):
         # too, for any future merger-triggered physics (e.g. a starburst on
         # top of the baseline accretion-driven rate), not consumed that way
         # by run_forest() yet. Available here for callers that want it
-        # directly via pymctrees_adapter.build_forest_live() instead of
+        # directly via foraois_adapter.build_forest_live() instead of
         # run().
     elif cfg.io.tree_source == "file":
         halo_masses, halo_mass_rates, redshifts = utils.read_trees(
@@ -176,7 +176,7 @@ def run(config=None):
     else:
         raise ValueError(
             f"Unknown basics.tree_source '{cfg.io.tree_source}' -- must be "
-            "'file' or 'pymctrees'."
+            "'file' or 'foraois'."
         )
 
     N_halos = np.shape(halo_masses)[0]

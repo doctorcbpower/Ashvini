@@ -87,7 +87,7 @@ def critical_seed(
     halo_mass/halo_mass_rate (shape (N, n)) -- e.g. one per tree in a
     merger-tree ensemble. `redshift` (shape (n,)) is shared across all
     haloes and must be chronological ascending-in-cosmic-time (Ashvini's
-    own convention, see pymctrees_adapter.build_forest_for_bin) -- the
+    own convention, see foraois_adapter.build_forest_for_bin) -- the
     anchor redshift is redshift[-1].
 
     r_crit defaults to STRICT_EDDINGTON_R_CRIT (strict Eddington-limited

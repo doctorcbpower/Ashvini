@@ -3,20 +3,20 @@ basics:
   dir_out: "./data/outputs/"
 
   # tree_source: "file" (default) reads tree_file below, exactly as before.
-  # tree_source: "pymctrees" instead generates a forest live via pymctrees
-  # on every run (requires pymctrees installed separately -- see
-  # ashvini/trees/pymctrees_adapter.py -- and a pymctrees YAML config for
+  # tree_source: "foraois" instead generates a forest live via foraois
+  # on every run (requires foraois installed separately -- see
+  # ashvini/trees/foraois_adapter.py -- and a foraois YAML config for
   # cosmology/dm_model/window_function_type, referenced via
-  # pymctrees.config below, not duplicated here). No caching: tree
+  # foraois.config below, not duplicated here). No caching: tree
   # generation is fast enough (seconds for typical halo counts) that
   # regenerating each run is simpler than invalidation logic. For a forest
   # you want to reuse across many runs, build one offline instead with
-  # scripts/trees/build_trees_from_pymctrees.py and point tree_file at it.
+  # scripts/trees/build_trees_from_foraois.py and point tree_file at it.
   tree_source: "file"
   tree_file: "./data/inputs/merger_trees.h5"
 
-  # pymctrees:
-  #   config: "/path/to/pymctrees/config/planck2018_camb.yml"
+  # foraois:
+  #   config: "/path/to/foraois/config/planck2018_camb.yml"
   #   n_halos: 100
   #   z0: 5.0
   #   z_max: 20.0

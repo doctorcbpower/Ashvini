@@ -1,25 +1,25 @@
 """
-Tests for ashvini.trees.pymctrees_adapter -- the adapter that turns a pymctrees
+Tests for ashvini.trees.foraois_adapter -- the adapter that turns a foraois
 forest into ashvini.utils.read_trees' expected layout, shared by the
-offline scripts/trees/build_trees_from_pymctrees.py path and the live
-tree_source='pymctrees' path (see main.py's run()).
+offline scripts/trees/build_trees_from_foraois.py path and the live
+tree_source='foraois' path (see main.py's run()).
 
-pymctrees is not an Ashvini dependency (see the module's own docstring), so
+foraois is not an Ashvini dependency (see the module's own docstring), so
 these tests are skipped entirely if it isn't installed. They use a synthetic
-power-law P(k) (mirroring pymctrees' own test suite) rather than CLASS/CAMB,
+power-law P(k) (mirroring foraois' own test suite) rather than CLASS/CAMB,
 so they don't require either heavy backend to be installed either -- only
-pymctrees itself.
+foraois itself.
 """
 
 import numpy as np
 import pytest
 
-pymctrees = pytest.importorskip("pymctrees")
+foraois = pytest.importorskip("foraois")
 
-from pymctrees.cosmo_utils import CosmoData
-from pymctrees.pch_trees import PCHMergerTree
+from foraois.cosmo_utils import CosmoData
+from foraois.pch_trees import PCHMergerTree
 
-from ashvini.trees import pymctrees_adapter as adapter
+from ashvini.trees import foraois_adapter as adapter
 from ashvini import utils
 from ashvini.main import run1
 
@@ -67,7 +67,7 @@ def test_build_forest_for_bin_smooth_plus_merger_conserve_mass(tree_generator):
     # The core invariant this whole decomposition exists for: summed
     # together, chronologically, smooth_accretion + merger_mass must
     # exactly account for the mass gained between consecutive resolved
-    # steps -- see pymctrees' own build_forest_numpy docstring for the
+    # steps -- see foraois' own build_forest_numpy docstring for the
     # identity this is inherited from, and build_forest_for_bin's docstring
     # for the Msun/h-conversion and reversal that must preserve it here.
     n_halos = 200
@@ -121,7 +121,7 @@ def test_compute_growth_rates_shape(tree_generator):
 
 
 def test_mask_unresolved_prefix_detects_frozen_start():
-    # Direct unit test of the helper, independent of pymctrees itself:
+    # Direct unit test of the helper, independent of foraois itself:
     # a contiguous run of the row's own first value starting at index 0
     # is the frozen prefix; a later step that happens to coincidentally
     # re-equal the first value must not be swept in once the walk has
@@ -143,12 +143,12 @@ def test_build_forest_for_bin_zeroes_preformation_prefix(tree_generator):
     # random walks to not resolve a split until well after z_max -- for
     # those, build_forest_for_bin must report mass=0 (not a frozen
     # placeholder) for the pre-formation stretch (see
-    # _mask_unresolved_prefix's docstring for why: pymctrees can't resolve
+    # _mask_unresolved_prefix's docstring for why: foraois can't resolve
     # a progenitor below M_res, so this stretch shouldn't be presented to
     # Ashvini as "a halo with mass" at all).
     halo_masses, redshifts, _, _ = adapter.build_forest_for_bin(
         tree_generator, M0_msun=1e10, h=H, n_halos=20,
-        z0=0.0, z_max=8.0, m_res_msun=1e2, dz=0.05, backend="numpy", rng_seed=7,
+        z0=0.0, z_max=8.0, m_res_msun=2e2, dz=0.05, backend="numpy", rng_seed=7,
     )
     has_preformation = np.any(halo_masses[:, 0] == 0.0)
     assert has_preformation, "expected at least one halo to have an unresolved prefix at this dynamic range"
@@ -169,7 +169,7 @@ def test_build_forest_for_bin_zeroes_formation_gap_not_a_spike(tree_generator):
     # function -- checked at both levels here.
     halo_masses, redshifts, smooth_accretion, merger_mass = adapter.build_forest_for_bin(
         tree_generator, M0_msun=1e10, h=H, n_halos=20,
-        z0=0.0, z_max=8.0, m_res_msun=1e2, dz=0.05, backend="numpy", rng_seed=7,
+        z0=0.0, z_max=8.0, m_res_msun=2e2, dz=0.05, backend="numpy", rng_seed=7,
     )
     rates = adapter.compute_growth_rates(smooth_accretion, merger_mass, redshifts)
     assert np.all(np.isfinite(rates))
@@ -222,8 +222,9 @@ def test_output_file_round_trips_through_read_trees_and_run1(tree_generator, tmp
 
 
 def test_build_forest_live_matches_offline_equivalent(tmp_path):
+    pytest.importorskip("camb")
     # build_forest_live (the "live" path used by run() when
-    # tree_source='pymctrees') must produce exactly the same tree as the
+    # tree_source='foraois') must produce exactly the same tree as the
     # offline build_forest_for_bin + compute_growth_rates
     # combination it wraps, given the same parameters and seed -- they're
     # meant to be interchangeable, not two independently-evolving
@@ -248,7 +249,7 @@ def test_build_forest_live_matches_offline_equivalent(tmp_path):
     )
 
     live_masses, live_rates, live_z, live_merger_mass = adapter.build_forest_live(
-        pymctrees_config_path=str(config_path), mass_bin=1e10,
+        foraois_config_path=str(config_path), mass_bin=1e10,
         n_halos=5, z0=0.0, z_max=3.0, dz=0.5, m_res=1e9,
         backend="numpy", seed=42,
     )

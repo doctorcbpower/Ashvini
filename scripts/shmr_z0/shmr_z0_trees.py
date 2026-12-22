@@ -24,10 +24,10 @@ def main(index):
     if os.path.exists(path):
         print(f"mass {index}: trees exist, skipping")
         return
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     mass = C.MASSES[index]
     t0 = time.time()
-    hm, hg, z, merger = pymctrees_adapter.build_forest_live(
+    hm, hg, z, merger = foraois_adapter.build_forest_live(
         C.FORAOIS_CONFIG, mass, C.N_HALOES, C.Z0, C.Z_MAX, C.DZ, m_res=C.M_RES_FRACTION * mass,
         seed=C.SEED + index, algorithm=C.ALGORITHM, pk_kmax_override=C.PK_KMAX_OVERRIDE)
     os.makedirs(os.path.dirname(path), exist_ok=True)

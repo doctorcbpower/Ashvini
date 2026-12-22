@@ -88,12 +88,12 @@ def build_trees(M0, idx, args):
         return np.asarray(hm), np.asarray(zz), stats
     from foraois import cosmo_utils, ZhangHuiMergerTree
     from foraois.utils import io
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     rp = io.get_params(FORAOIS_CONFIG)
     h = rp["Cosmology"]["h"]
     cd = cosmo_utils.CosmoData(rp, redshift=[5.0])
     tg = ZhangHuiMergerTree(cd, rp, model="cdm")
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(
         tg, M0, h, args.n_trees, z0=5.0, z_max=25.0, m_res_msun=args.m_res, dz=args.dz, backend="numba", rng_seed=1000 + idx)
     return np.asarray(hm), np.asarray(zz), None
 

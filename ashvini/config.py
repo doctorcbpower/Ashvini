@@ -20,7 +20,7 @@ DEFAULT = PARAMS  # the same object as run_params.PARAMS
 
 SN_TYPES = ("delayed", "instantaneous", "no")
 GROWTH_MODELS = ("pznk11_freefall", "hobbs_slimdisk")
-TREE_SOURCES = ("file", "pymctrees")
+TREE_SOURCES = ("file", "foraois")
 DELAY_DISTRIBUTIONS = ("single_delay", "stellar_lifetimes")
 WIND_MODELS = ("ashvini", "momentum", "energy", "stellar_mass")
 UV_FORMS = ("rate_dependent", "equilibrium")

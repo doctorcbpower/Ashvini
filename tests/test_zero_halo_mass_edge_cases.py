@@ -1,7 +1,7 @@
 """
-Regression tests for real bugs found while validating pymctrees-generated
+Regression tests for real bugs found while validating foraois-generated
 merger trees: a halo/step with zero mass and/or zero accretion rate (e.g. a
-not-yet-formed progenitor -- see scripts/trees/build_trees_from_pymctrees.py's
+not-yet-formed progenitor -- see scripts/trees/build_trees_from_foraois.py's
 pre-formation zeroing) must produce zero suppressed accretion / zero wind
 mass-loading, not NaN.
 

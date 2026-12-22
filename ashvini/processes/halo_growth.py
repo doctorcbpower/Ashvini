@@ -30,7 +30,7 @@ def smooth_halo_growth_rate(M_halo_msun, z, omega_m=MENON_POWER_2024.omega_m, om
     gives M_halo(z=25)/M_halo(z=5) ~ 0.94 for a fiducial 5e10 Msun halo,
     two orders of magnitude too flat for real hierarchical assembly, e.g.
     against this FMBK10 rate's own implied growth or basic H(z) scaling).
-    ashvini.trees.pymctrees_adapter.build_forest_for_bin's own module docstring,
+    ashvini.trees.foraois_adapter.build_forest_for_bin's own module docstring,
     and docs/2026_paper_session_code_catalogue.md's description of the
     lost standalone prototype's ashvini_cosmology.py, both independently
     name FMBK10 (via Dave, Finlator & Oppenheimer 2012) as what the
@@ -179,7 +179,7 @@ def grumpy_halo_growth_rate(tree_mass_msun, tree_redshift, target_redshift):
     Parameters
     ----------
     tree_mass_msun : (N, n_tree) array, Msun -- a tree's raw main-
-        progenitor mass history (pymctrees_adapter.build_forest_for_bin's
+        progenitor mass history (foraois_adapter.build_forest_for_bin's
         `halo_masses`, NOT split into smooth/merger channels), 0 during
         any pre-formation prefix.
     tree_redshift : (n_tree,) array -- the tree's own native z_steps grid.

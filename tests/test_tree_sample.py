@@ -97,14 +97,14 @@ def test_v1_is_z_zero_only():
 @pytest.mark.skipif(not os.path.exists(DEFAULT_CONFIG), reason="the foraois config is not available")
 def test_build_cache_and_run(tmp_path, monkeypatch):
     from ashvini.interface.model import Model
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     kw = dict(n_trees=12, seed=7, cache_dir=str(tmp_path), z_max=10.0, dz=0.05)
     s = TreeSample.build((10.0, 12.0), **kw)
     assert s.halo_masses.shape == (12, len(s.redshifts)) and s.growth_rates.shape == s.halo_masses.shape
     assert np.allclose(s.halo_masses[:, -1], s.m0, rtol=1e-6)              # every tree ends at its own final mass
     assert np.all(np.diff(s.m0) > 0) and np.all(np.diff(s.weight) < 0)      # heavier haloes are rarer
     assert len(list(tmp_path.glob("trees_*.npz"))) == 1
-    monkeypatch.setattr(pymctrees_adapter, "build_forest_masses", lambda *a, **k: pytest.fail("rebuilt instead of read from the cache"))
+    monkeypatch.setattr(foraois_adapter, "build_forest_masses", lambda *a, **k: pytest.fail("rebuilt instead of read from the cache"))
     again = TreeSample.build((10.0, 12.0), **kw)
     assert np.array_equal(again.halo_masses, s.halo_masses) and np.array_equal(again.weight, s.weight)
     monkeypatch.undo()

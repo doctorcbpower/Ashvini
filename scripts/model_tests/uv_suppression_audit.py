@@ -24,7 +24,7 @@ from scipy.special import expit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from ashvini import main
 from ashvini.components import reionization as R
-from ashvini.trees import pymctrees_adapter as pa  # noqa: E402
+from ashvini.trees import foraois_adapter as pa  # noqa: E402
 import shmr_mvm_vs_general as S  # noqa: E402
 from ashvini.components.reionization import uv_suppression_equilibrium
   # noqa: E402

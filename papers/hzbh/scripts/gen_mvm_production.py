@@ -39,7 +39,7 @@ def worker(args):
     i, M0 = args
     from foraois import cosmo_utils, ZhangHuiMergerTree
     from foraois.utils import io
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     from ashvini.cosmology import interpolate_tree_onto_grid
     from ashvini.processes.halo_growth import grumpy_halo_growth_rate
     from ashvini.models import nuclear_reservoir
@@ -50,7 +50,7 @@ def worker(args):
     cd = cosmo_utils.CosmoData(rp, redshift=[5.0])
     tg = ZhangHuiMergerTree(cd, rp, model="cdm")
     t0 = time.time()
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(
         tg, M0, h, N_TREES, z0=5.0, z_max=25.0, m_res_msun=M_RES, dz=DZ, backend="numba", rng_seed=1000 + i)
     tz = z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], N_STEPS))
     Mh = interpolate_tree_onto_grid(hm, zz, tz)

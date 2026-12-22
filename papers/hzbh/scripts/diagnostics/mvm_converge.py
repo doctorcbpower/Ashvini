@@ -3,7 +3,7 @@ import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__
 import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 from ashvini.cosmology import interpolate_tree_onto_grid
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from ashvini.models import nuclear_reservoir
@@ -13,7 +13,7 @@ rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
 cd = cosmo_utils.CosmoData(rp, redshift=[5.0]); tg = ZhangHuiMergerTree(cd, rp, model="cdm")
 grid = lambda n: z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], n))
 def trees(N, dz=0.05, mres=1e4, seed=11):
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(tg, M0, h, N, z0=5.0, z_max=25.0, m_res_msun=1e4 if mres is None else mres, dz=dz, backend="numba", rng_seed=seed)
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(tg, M0, h, N, z0=5.0, z_max=25.0, m_res_msun=1e4 if mres is None else mres, dz=dz, backend="numba", rng_seed=seed)
     return hm, zz
 def msc(hm, zz, n=401, fb=0.5):
     tz = grid(n)

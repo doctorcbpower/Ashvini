@@ -43,8 +43,8 @@ def grid(z_seed, n_steps0=N_STEPS0):
 
 
 def trees(gen, h, M0, N, z_max, seed, dz=0.05, mres=1e4):
-    from ashvini.trees import pymctrees_adapter
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(gen, M0, h, N, z0=5.0, z_max=z_max, m_res_msun=mres, dz=dz, backend="numba", rng_seed=seed)
+    from ashvini.trees import foraois_adapter
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(gen, M0, h, N, z0=5.0, z_max=z_max, m_res_msun=mres, dz=dz, backend="numba", rng_seed=seed)
     return hm, zz
 
 

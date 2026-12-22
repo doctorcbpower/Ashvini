@@ -20,7 +20,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from ashvini import main
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
@@ -32,7 +32,7 @@ def _figure_path(name):
     d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
+FORAOIS_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 12, 9)
 N_HALOS = 1000
 Z0, Z_MAX = 0.0, 30.0  # raised from 15 -- see docs/RESOLUTION_CONVERGENCE.md: z_max=15 was pinning
@@ -49,8 +49,8 @@ def run_ensemble(dz, m_res_fraction):
     for mass_bin in MASS_BINS:
         m_res = m_res_fraction * mass_bin
         t0 = _time.time()
-        halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-            pymctrees_config_path=PYMCTREES_CONFIG, mass_bin=mass_bin,
+        halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+            foraois_config_path=FORAOIS_CONFIG, mass_bin=mass_bin,
             n_halos=N_HALOS, z0=Z0, z_max=Z_MAX, dz=dz,
             m_res=m_res, backend=BACKEND, seed=SEED,
         )

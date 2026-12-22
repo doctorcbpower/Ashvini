@@ -33,12 +33,12 @@ FORAOIS_CONFIG = os.environ.get("CORREA_CONFIG", os.path.join(FORAOIS_ROOT, "con
 sys.path.insert(0, os.path.join(FORAOIS_ROOT, "src"))
 
 from foraois import cosmo_utils                       # noqa: E402
-from foraois.utils import io as pymctrees_io          # noqa: E402
+from foraois.utils import io as foraois_io          # noqa: E402
 
 OUTDIR = output_dir("paper_figures")
 Z_ANCHOR = 5.0
 
-run_params = pymctrees_io.get_params(FORAOIS_CONFIG)
+run_params = foraois_io.get_params(FORAOIS_CONFIG)
 h = run_params["Cosmology"]["h"]
 cosmo_data = cosmo_utils.CosmoData(run_params, redshift=[Z_ANCHOR])
 cosmo_data._prepare_sigma_grid(cosmo_data.get_power_spectrum())

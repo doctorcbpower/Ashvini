@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 Stellar-to-halo mass relation (SHMR) at z=0, using Ashvini's baryonic
-model run on pymctrees-generated (foraois) PCH08 merger trees.
+model run on foraois-generated (foraois) PCH08 merger trees.
 
 Each mass_bin below is the halo mass M_halo(z=0) an entire ensemble of
 Monte Carlo trees is grown to exactly (this is how build_forest_live's
-mass_bin parameter works -- see pymctrees_adapter.py's docstring): the
+mass_bin parameter works -- see foraois_adapter.py's docstring): the
 scatter in the resulting M_star at z=0 across n_halos realizations of the
 same mass_bin comes entirely from each halo's individual Monte Carlo
 accretion/merger history, not from any scatter in M_halo itself. This
@@ -17,7 +17,7 @@ at z=5/7/10.
 All Ashvini physics parameters (star formation efficiency, delay time,
 reionization, dust, black holes, ...) are left at run_params.yaml's
 defaults except where explicitly toggled (see run_bh_on/run_bh_off below);
-only the dark-matter/cosmology config (pymctrees_config_path) and
+only the dark-matter/cosmology config (foraois_config_path) and
 tree-generation settings below are otherwise explicit.
 
 Moster et al. (2013) and Behroozi, Wechsler & Conroy (2013) z=0
@@ -27,7 +27,7 @@ or disagreement is informative, not a pass/fail test.
 
 BH growth off = all three seeding channels (pop3, direct_collapse,
 halo_mass_threshold) disabled, so no halo ever seeds a black hole -- same
-approach as notebooks/pymctrees_ashvini_demo.ipynb's own bh_on/bh_off
+approach as notebooks/foraois_ashvini_demo.ipynb's own bh_on/bh_off
 comparison cells, not a separate/new switch.
 """
 from ashvini.paths import output_dir, foraois_config
@@ -37,7 +37,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from ashvini import main
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 from ashvini.run_params import PARAMS
 
 
@@ -47,7 +47,7 @@ def _figure_path(name):
     d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
+FORAOIS_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)  # Msun, at z0=0
 N_HALOS = 1000
 Z0, Z_MAX, DZ = 0.0, 15.0, 0.05
@@ -109,8 +109,8 @@ def run_ensemble(disable_bh_seeding=False, disable_uvb=False):
     try:
         for mass_bin in MASS_BINS:
             t0 = _time.time()
-            halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-                pymctrees_config_path=PYMCTREES_CONFIG, mass_bin=mass_bin,
+            halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+                foraois_config_path=FORAOIS_CONFIG, mass_bin=mass_bin,
                 n_halos=N_HALOS, z0=Z0, z_max=Z_MAX, dz=DZ,
                 m_res=M_RES, backend=BACKEND, seed=SEED,
             )

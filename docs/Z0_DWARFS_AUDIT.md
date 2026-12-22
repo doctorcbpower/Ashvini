@@ -1,6 +1,6 @@
 # Pre-flight audit: a z = 0 run on OzSTAR to compare star formation laws with local dwarfs
 
-Written 2026-11-02 before any code or job. Sources read: Pan & Kravtsov (arXiv:2310.08636, all 14 pages), `docs/RESOLUTION_CONVERGENCE.md`, `ashvini/trees/pymctrees_adapter.py` (tree options), the Stochastic_Occupation `hpc/README_HPC.md`, and the earlier results in this repository. Nothing here has been run.
+Written 2026-11-02 before any code or job. Sources read: Pan & Kravtsov (arXiv:2310.08636, all 14 pages), `docs/RESOLUTION_CONVERGENCE.md`, `ashvini/trees/foraois_adapter.py` (tree options), the Stochastic_Occupation `hpc/README_HPC.md`, and the earlier results in this repository. Nothing here has been run.
 
 ## 1. The question
 

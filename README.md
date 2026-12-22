@@ -55,19 +55,19 @@ This integrates every halo in the input merger-tree file and writes the results 
 
 **Ashvini** needs halo merger histories as input. You can download a merger tree file [here](https://drive.google.com/file/d/1eAiONNCOHSAw829n3zbR1izsIU6JNCO4/view?usp=sharing). This consists of merger histories of 100 haloes in each mass bin, where the bins are linearly distributed within $10^6\leq M_{\rm h}/M_\odot \leq 10^{11}$ at $z=5$.
 
-Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) (the renamed, actively-maintained successor to the `pymctrees` package this script and the notebook below are still named after -- see `ashvini/trees/pymctrees_adapter.py`'s own note) and adapted to Ashvini's expected HDF5 layout with `scripts/trees/build_trees_from_pymctrees.py`:
+Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) and adapted to Ashvini's expected HDF5 layout with `scripts/trees/build_trees_from_foraois.py`:
 
 ```
 pip install -e /path/to/foraois[camb]   # foraois is not an Ashvini dependency
-python scripts/trees/build_trees_from_pymctrees.py \
+python scripts/trees/build_trees_from_foraois.py \
     /path/to/foraois/config/planck2018.yml \
-    data/inputs/merger_trees_pymctrees.h5 \
+    data/inputs/merger_trees_foraois.h5 \
     --mass-bins 1e6 1e7 1e8 1e9 1e10 1e11 --n-halos 100 --z0 5.0 --z-max 20.0
 ```
 
-See the script's docstring for the unit/ordering conversions it handles (pymctrees works in Msun/h and grows trees backward from z0; Ashvini expects plain Msun in forward chronological order).
+See the script's docstring for the unit/ordering conversions it handles (foraois works in Msun/h and grows trees backward from z0; Ashvini expects plain Msun in forward chronological order).
 
-Alternatively, `run()` can generate trees live -- no intermediate file -- by setting `basics.tree_source: pymctrees` in `run_params.yaml` instead of `file` (see the commented-out example in `run_params.yaml` for the full `basics.pymctrees` block: config path, halo count, z0/z_max/dz, mass resolution, backend, seed). Tree generation is fast enough that there's no caching -- every run regenerates the forest. For a forest you want to reuse across many `run_params.yaml` sweeps, build one offline instead with the script above and point `tree_file` at it.
+Alternatively, `run()` can generate trees live -- no intermediate file -- by setting `basics.tree_source: foraois` in `run_params.yaml` instead of `file` (see the commented-out example in `run_params.yaml` for the full `basics.foraois` block: config path, halo count, z0/z_max/dz, mass resolution, backend, seed). Tree generation is fast enough that there's no caching -- every run regenerates the forest. For a forest you want to reuse across many `run_params.yaml` sweeps, build one offline instead with the script above and point `tree_file` at it.
 
 ## Learning the model
 
@@ -92,7 +92,7 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 | `components/` | Config-bound objects, one piece of physics each: `star_formation`, `disc`, `inflow` (cosmological accretion with the UV suppression), `reionization`, `delay` (time between a star forming and exploding), `wind_model` (how much gas each supernova removes), `gas`, `chemistry`, `blackholes`, `black_hole_pznk11` (default seeding and Eddington-limited growth; `growth_model: "pznk11_freefall"`), `black_hole_slimdisk` (`growth_model: "hobbs_slimdisk"`; see MODELS.md), `ode` |
 | `integrators/` | The two time integrators: `grid.py` (`GridIntegrator`: all haloes of a forest, step by step on the tree grid) and `events.py` (`EventIntegrator`: individual supernovae at the moment each explodes, with optional cooling threshold, delayed inflow, gas falling back, stored explosion energy, ...). `chain.py` holds `Chain`, `Process` and `Frame`: an ordered list of named physical processes run in turn on the quantities of one interval, which both integrators are; a process is replaced, inserted or removed by name (see [docs/PROCESS_CHAIN.md](docs/PROCESS_CHAIN.md)). `samplers.py` draws the supernovae of a stellar population, random or expected. |
 | `models/` | Complete models, each a short file that orders the processes of `processes/`. `nuclear_reservoir.py`: galaxy and nuclear gas reservoirs fed by angular-momentum selection, a growing black hole, and its critical seed mass |
-| `trees/` | Merger trees and halo histories: `pymctrees_adapter` (pymctrees <-> Ashvini tree-format conversion, shared by `scripts/trees/build_trees_from_pymctrees.py` and the live `tree_source: pymctrees` path), `pch08_main_branch`, `tree_sample`, `trajectory` (the halo history the event integrator follows) |
+| `trees/` | Merger trees and halo histories: `foraois_adapter` (foraois <-> Ashvini tree-format conversion, shared by `scripts/trees/build_trees_from_foraois.py` and the live `tree_source: foraois` path), `pch08_main_branch`, `tree_sample`, `trajectory` (the halo history the event integrator follows) |
 | `main.py` | Entry points: `run_forest()` (all haloes at once), `run_events()`, `run1()` (one halo), `run()` (CLI, reads or generates trees, writes HDF5) |
 | `reference/` | `solve_ivp.py`: the grid model solved with scipy's `solve_ivp`, one halo and one step at a time; the slow independent check that the tests compare the closed-form integrators with. Not imported by the package |
 | `interface/` | The user-facing interface (see [docs/INTERFACE_DESIGN.md](docs/INTERFACE_DESIGN.md)): `model` (a set-up with some knobs left free), `parameters` (the registry of knobs), `presets` and `configure` (parameter sets and overrides), `relation` (one quantity against another for a tree sample) and `fit` (likelihood against observed relations) |
@@ -103,8 +103,8 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 `scripts/shmr_z0/shmr_dm_model_comparison.py` generates the `foraois` software-release
 paper's `ashvini_shmr_dm_models` figure (the $z=0$ stellar-to-halo mass
 relation for CDM/WDM/FDM) -- Ashvini's own contribution to that paper, run
-against `foraois`-generated trees via `pymctrees_adapter.build_forest_live`
-(an editable install of `foraois`, not `pymctrees`). SIDM is not included:
+against `foraois`-generated trees via `foraois_adapter.build_forest_live`
+(an editable install of `foraois`, not `foraois`). SIDM is not included:
 `foraois` has no collapse barrier implemented, or even scoped, for it.
 
 ```
@@ -155,14 +155,14 @@ Numbers, claims and their sources are organised in `docs/mvm_numerical_crib_shee
 
 ## Interactive exploration
 
-`notebooks/pymctrees_ashvini_demo.ipynb` demonstrates the live pymctrees hook end to end:
+`notebooks/foraois_ashvini_demo.ipynb` demonstrates the live foraois hook end to end:
 
 1. Generates trees for a few z=5 mass bins and runs Ashvini under delayed vs. instantaneous supernova feedback (default parameters otherwise) -- the bursty, oscillatory gas-mass signature delayed feedback is meant to produce (and its absence under instantaneous feedback) is directly visible, most strongly at the low-mass end.
 2. Verifies BH growth and feedback directly: seeding events, the Eddington-limited growth cap (`black_holes.eddington_multiplier`), and a sanity check that growth never exceeds it.
 3. Samples a much wider, denser mass range (24 log-spaced points, 1e7-1e11 Msun) and compares stellar/gas mass growth with vs. without BH growth and feedback (seeding disabled entirely) -- the same competitive-gas-budget mechanism `tests/test_bh_growth_feedback.py` checks as a unit test.
-4. Shows how to systematically swap the underlying dark matter model (CDM/WDM/FDM/FDM+sharp-k, by pointing `PYMCTREES_CONFIG` at a different pymctrees config file), with a worked CDM-vs-FDM comparison.
+4. Shows how to systematically swap the underlying dark matter model (CDM/WDM/FDM/FDM+sharp-k, by pointing `FORAOIS_CONFIG` at a different foraois config file), with a worked CDM-vs-FDM comparison.
 
-Open it with `jupyter notebook notebooks/pymctrees_ashvini_demo.ipynb` after `pip install -e /path/to/foraois[camb] jupyter`.
+Open it with `jupyter notebook notebooks/foraois_ashvini_demo.ipynb` after `pip install -e /path/to/foraois[camb] jupyter`.
 
 ### Numerical scheme
 
@@ -176,7 +176,7 @@ pytest tests/            # about five minutes
 pytest tests/ --stochocc   # also reruns Stochastic_Occupation live (needs it next to this repository, or STOCHOCC_SRC)
 ```
 
-The suite runs against a small downsampled merger-tree fixture (`tests/fixtures/merger_trees_fixture.h5`, regenerated with `scripts/trees/downsample_trees.py`) and checks output shapes/validity, a pinned reference baseline, agreement between the vectorised and reference integrators, and BH seeding/growth invariants. `test_run_params.py` and `test_run_tree_source.py` cover the `tree_source: pymctrees` config parsing (including a regression test for `run_params.yaml`'s bare-exponent-number YAML gotcha, e.g. `1e10` parsing as a string) and a full live-generation `run()` smoke test; both are skipped if pymctrees isn't installed. `test_bh_growth_feedback.py` covers BH accretion as a genuine gas-mass sink (competing with star formation for the same budget), the Eddington-growth multiplier, and the (optionally delayed) AGN wind term.
+The suite runs against a small downsampled merger-tree fixture (`tests/fixtures/merger_trees_fixture.h5`, regenerated with `scripts/trees/downsample_trees.py`) and checks output shapes/validity, a pinned reference baseline, agreement between the vectorised and reference integrators, and BH seeding/growth invariants. `test_run_params.py` and `test_run_tree_source.py` cover the `tree_source: foraois` config parsing (including a regression test for `run_params.yaml`'s bare-exponent-number YAML gotcha, e.g. `1e10` parsing as a string) and a full live-generation `run()` smoke test; both are skipped if foraois isn't installed. `test_bh_growth_feedback.py` covers BH accretion as a genuine gas-mass sink (competing with star formation for the same budget), the Eddington-growth multiplier, and the (optionally delayed) AGN wind term.
 
 ## Citation
 

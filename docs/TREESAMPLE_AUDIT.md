@@ -32,7 +32,7 @@ Decisions 1, 3, 4, 7 of the design note: select on the model's M* afterwards and
 
 - I1. Strata evenly spaced in log M_h, with the same number of trees each.
 - I2. The halo-mass range is set from an assumed M*(M_h) plus a generous margin, only to decide how far to extend; the answer should not depend on it (tested, see 7).
-- I3. The halo mass function is Sheth-Tormen for the Planck 2018 cosmology in the foraois config. Unverified: I have not yet checked whether foraois or pymctrees already provides a mass function, or which mass definition its trees use. The weights depend on this.
+- I3. The halo mass function is Sheth-Tormen for the Planck 2018 cosmology in the foraois config. Unverified: I have not yet checked whether foraois already provides a mass function, or which mass definition its trees use. The weights depend on this.
 - I4. Centrals only (P1) is acceptable for v1.
 
 ## 5. Where the existing code is inconsistent with this

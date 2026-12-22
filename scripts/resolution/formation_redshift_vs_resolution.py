@@ -18,7 +18,7 @@ M_res is zeroed out entirely by build_forest_for_bin/_mask_unresolved_prefix
 rather than credited as smooth accretion)?
 
 halo_masses has shape (n_halos, n_steps+1), index 0 = earliest (highest z)
-per pymctrees_adapter.py's own chronological convention. A halo's
+per foraois_adapter.py's own chronological convention. A halo's
 formation index is the first column where its mass is > 0; formation
 redshift is redshifts[] at that index. A halo that never resolves (mass
 0 at every step, i.e. mass_bin's own M_res is too coarse for it to form
@@ -31,7 +31,7 @@ import warnings
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 
 
 def _figure_path(name):
@@ -47,7 +47,7 @@ def _figure_path(name):
 # weakening the warning itself.
 warnings.filterwarnings("ignore", message="build_forest_live: m_res/mass_bin")
 
-PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
+FORAOIS_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 12, 9)
 N_HALOS = 1000
 Z0, Z_MAX = 0.0, 30.0  # raised from 15 -- the earlier z_max=15 run pinned formation redshift
@@ -61,8 +61,8 @@ MRES_FRAC_VALUES = [1e-3, 1e-4, 1e-5]
 
 def formation_redshifts(dz, m_res_fraction, mass_bin):
     m_res = m_res_fraction * mass_bin
-    halo_masses, _halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-        pymctrees_config_path=PYMCTREES_CONFIG, mass_bin=mass_bin,
+    halo_masses, _halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+        foraois_config_path=FORAOIS_CONFIG, mass_bin=mass_bin,
         n_halos=N_HALOS, z0=Z0, z_max=Z_MAX, dz=dz,
         m_res=m_res, backend=BACKEND, seed=SEED,
     )

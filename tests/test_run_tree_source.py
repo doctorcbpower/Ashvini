@@ -1,6 +1,6 @@
 """
-End-to-end test of main.py's run() with basics.tree_source='pymctrees' --
-the actual feature this adds: generating a forest live via pymctrees
+End-to-end test of main.py's run() with basics.tree_source='foraois' --
+the actual feature this adds: generating a forest live via foraois
 instead of reading a pre-built HDF5 file, then running the full baryonic
 model on it and writing output, with no separate script step in between.
 
@@ -18,17 +18,17 @@ already covered by test_run1.py).
 import numpy as np
 import pytest
 
-pymctrees = pytest.importorskip("pymctrees")
+foraois = pytest.importorskip("foraois")
 
 import h5py
 
 from ashvini import main
 from ashvini.run_params import PARAMS
-from ashvini.run_params import PymctreesSourceParams
+from ashvini.run_params import ForaoisSourceParams
 
 
 @pytest.fixture
-def pymctrees_config(tmp_path):
+def foraois_config(tmp_path):
     path = tmp_path / "planck_like.yml"
     path.write_text(
         "Run:\n"
@@ -50,15 +50,16 @@ def pymctrees_config(tmp_path):
     return path
 
 
-def test_run_generates_trees_live_via_pymctrees(pymctrees_config, tmp_path, monkeypatch):
+def test_run_generates_trees_live_via_foraois(foraois_config, tmp_path, monkeypatch):
+    pytest.importorskip("camb")
     dir_out = str(tmp_path / "outputs") + "/"
 
     monkeypatch.setattr(PARAMS.io, "mass_bin", 1e10)
     monkeypatch.setattr(PARAMS.io, "dir_out", dir_out)
-    monkeypatch.setattr(PARAMS.io, "tree_source", "pymctrees")
+    monkeypatch.setattr(PARAMS.io, "tree_source", "foraois")
     monkeypatch.setattr(PARAMS.io, "tree_file", None)
-    monkeypatch.setattr(PARAMS.io, "pymctrees", PymctreesSourceParams(
-        config=str(pymctrees_config), n_halos=5, z0=0.0, z_max=3.0, dz=0.5,
+    monkeypatch.setattr(PARAMS.io, "foraois", ForaoisSourceParams(
+        config=str(foraois_config), n_halos=5, z0=0.0, z_max=3.0, dz=0.5,
         m_res=1e9, backend="numpy", seed=11,
     ))
 
@@ -75,11 +76,11 @@ def test_run_generates_trees_live_via_pymctrees(pymctrees_config, tmp_path, monk
             assert np.all(arr >= 0)
 
 
-def test_run_missing_pymctrees_block_raises_clear_error(monkeypatch):
-    monkeypatch.setattr(PARAMS.io, "tree_source", "pymctrees")
-    monkeypatch.setattr(PARAMS.io, "pymctrees", None)
+def test_run_missing_foraois_block_raises_clear_error(monkeypatch):
+    monkeypatch.setattr(PARAMS.io, "tree_source", "foraois")
+    monkeypatch.setattr(PARAMS.io, "foraois", None)
 
-    with pytest.raises(ValueError, match="pymctrees"):
+    with pytest.raises(ValueError, match="foraois"):
         main.run()
 
 

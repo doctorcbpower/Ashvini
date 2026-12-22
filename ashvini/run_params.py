@@ -4,21 +4,21 @@ import yaml
 
 
 @dataclass
-class PymctreesSourceParams:
+class ForaoisSourceParams:
     """
-    basics.pymctrees in run_params.yaml -- only read when
-    basics.tree_source is 'pymctrees'. Cosmology, dm_model,
-    window_function_type etc. all live in the referenced pymctrees config
+    basics.foraois in run_params.yaml -- only read when
+    basics.tree_source is 'foraois'. Cosmology, dm_model,
+    window_function_type etc. all live in the referenced foraois config
     file, not here; this only covers the tree-building call itself (see
-    ashvini.trees.pymctrees_adapter.build_forest_live, which takes exactly these
+    ashvini.trees.foraois_adapter.build_forest_live, which takes exactly these
     as arguments).
     """
-    config: str          # path to a pymctrees YAML config, e.g. config/planck2018_camb.yml
+    config: str          # path to a foraois YAML config, e.g. config/planck2018_camb.yml
     n_halos: int = 100
     z0: float = 5.0
     z_max: float = 20.0
     dz: float = 0.1
-    m_res: float = None  # Msun; None -> pymctrees_adapter's default (1e-3 * mass_bin)
+    m_res: float = None  # Msun; None -> foraois_adapter's default (1e-3 * mass_bin)
     backend: str = "numpy"
     seed: int = None
 
@@ -45,12 +45,12 @@ class PymctreesSourceParams:
 class IOParams:
     mass_bin: float
     dir_out: str
-    tree_source: str = "file"  # "file" (default, read tree_file) or "pymctrees" (generate live)
+    tree_source: str = "file"  # "file" (default, read tree_file) or "foraois" (generate live)
     tree_file: str = None
-    pymctrees: PymctreesSourceParams = None
+    foraois: ForaoisSourceParams = None
 
     def __post_init__(self):
-        # See PymctreesSourceParams.__post_init__ -- same YAML bare-exponent
+        # See ForaoisSourceParams.__post_init__ -- same YAML bare-exponent
         # gotcha applies to mass_bin (e.g. "mass_bin: 1e10" in
         # run_params.yaml parses as the *string* '1e10', not a float).
         self.mass_bin = float(self.mass_bin)
@@ -340,12 +340,12 @@ def load_params(config_file=None) -> Params:
     _reject_legacy_keys(raw)
 
     basics = dict(raw["basics"])
-    pymctrees_raw = basics.pop("pymctrees", None)
+    foraois_raw = basics.pop("foraois", None)
 
     params = Params(
         io=IOParams(
             **basics,
-            pymctrees=PymctreesSourceParams(**pymctrees_raw) if pymctrees_raw else None,
+            foraois=ForaoisSourceParams(**foraois_raw) if foraois_raw else None,
         ),
         sf=StarFormationParams(**raw["star_formation"]),
         sn=SupernovaParams(**raw["supernova"]),

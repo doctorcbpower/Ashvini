@@ -46,13 +46,13 @@ def checkpoint_indices(n_nodes, k):
 
 def worker(a):
     M0, k, s, N, seed = a
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     from ashvini.cosmology import interpolate_tree_onto_grid
     from ashvini.processes.halo_growth import grumpy_halo_growth_rate
     from ashvini.models import nuclear_reservoir
     h, zh, _ = generators()
     t0 = time.time()
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(zh, M0, h, N, z0=5.0, z_max=Z_MAX, m_res_msun=M_RES, dz=DZ0 / k,
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(zh, M0, h, N, z0=5.0, z_max=Z_MAX, m_res_msun=M_RES, dz=DZ0 / k,
                                                         backend="numba", rng_seed=seed)
     n_fine = len(zz)
     idx = checkpoint_indices(n_fine, k)

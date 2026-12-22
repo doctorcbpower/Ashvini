@@ -216,7 +216,7 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
 
     Kept as a reference implementation for validating run1()/run_forest()
     below (see tests/test_run1.py::test_vectorized_matches_scalar_reference)
-    -- the same role pymctrees' build_tree() plays alongside its vectorised
+    -- the same role foraois' build_tree() plays alongside its vectorised
     build_forest_numpy()/build_forest_numba() backends. Not used by run().
     """
     cfg = resolve(config)

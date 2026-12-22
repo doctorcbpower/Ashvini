@@ -54,8 +54,8 @@ def foraois_mass_function(config_path=DEFAULT_CONFIG, kind="sheth_tormen", pk_km
     dn/dlnM at z = 0 for the cosmology of a foraois config, as a function of M in Msun (comoving number density per ln M, in (Mpc/h)^-3).
     Tabulated by foraois over 1e8 to 1e15 Msun/h; asking outside that range raises.
     """
-    from .pymctrees_adapter import _import_pymctrees
-    cosmo_utils, _, io = _import_pymctrees()
+    from .foraois_adapter import _import_foraois
+    cosmo_utils, _, io = _import_foraois()
     from foraois.mass_function_utils import MassFunctions
     params = io.get_params(config_path)
     params["Code"]["pk_kmax"] = float(pk_kmax)
@@ -146,7 +146,7 @@ class TreeSample:
             path = os.path.join(os.path.abspath(cache_dir), "trees_" + hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:16] + ".npz")
             if os.path.exists(path):
                 return cls.load(path)
-        from .pymctrees_adapter import build_forest_masses
+        from .foraois_adapter import build_forest_masses
         log_m = draw_log_masses(lo, hi, n_trees, seed)
         weight = abundance_weights(log_m, foraois_mass_function(config_path, mass_function, pk_kmax), lo, hi)
         hm, hg, zs, _ = build_forest_masses(config_path, 10.0 ** log_m, z, z_max, dz, m_res_fraction=m_res_fraction, batch_dex=batch_dex,

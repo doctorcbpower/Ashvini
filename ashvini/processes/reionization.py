@@ -11,7 +11,7 @@ and H(z)): a different, non-equilibrium model, not a different implementation of
 Every function here takes its physical parameters explicitly (`z_rei`, `gamma`, `omega`) -- none of
 them are read from a global, a config object, or any Ashvini-specific state. `m_halo` is physical
 Msun throughout (not Msun/h) -- Ashvini's own callers already convert from the tree's Msun/h before
-calling into this module (see `ashvini/trees/pymctrees_adapter.py`).
+calling into this module (see `ashvini/trees/foraois_adapter.py`).
 
 Mathematical definitions are copied verbatim from the pre-extraction `ashvini/components/reionization.py`
 (module-level `beta`/`c_omega` derivation, and the bodies of `M_c`, `mu_c`, `s`); see

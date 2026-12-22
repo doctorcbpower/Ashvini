@@ -3,7 +3,7 @@ import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__
 import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 from ashvini.cosmology import interpolate_tree_onto_grid
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from ashvini.models import nuclear_reservoir
@@ -12,7 +12,7 @@ M0 = float(sys.argv[1]); i0 = int(sys.argv[2]); NS = [int(x) for x in sys.argv[3
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
 cd = cosmo_utils.CosmoData(rp, redshift=[5.0]); tg = ZhangHuiMergerTree(cd, rp, model="cdm")
 grid = lambda n: z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], n))
-hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(tg, M0, h, NT, z0=5.0, z_max=25.0, m_res_msun=1e4, dz=0.05, backend="numba", rng_seed=i0)
+hm, zz, *_ = foraois_adapter.build_forest_for_bin(tg, M0, h, NT, z0=5.0, z_max=25.0, m_res_msun=1e4, dz=0.05, backend="numba", rng_seed=i0)
 q = lambda x, p: np.nanpercentile(x, p)
 T0 = time.time()
 for n in NS:

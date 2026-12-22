@@ -28,7 +28,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from ashvini import main
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
@@ -76,8 +76,8 @@ def run_ensemble(config_path):
         m_res = M_RES_FRACTION * mass_bin
         t0 = _time.time()
         try:
-            halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-                pymctrees_config_path=config_path, mass_bin=mass_bin,
+            halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+                foraois_config_path=config_path, mass_bin=mass_bin,
                 n_halos=N_HALOS, z0=Z0, z_max=Z_MAX, dz=DZ,
                 m_res=m_res, backend=BACKEND, seed=SEED, algorithm=ALGORITHM,
                 pk_kmax_override=PK_KMAX_OVERRIDE,

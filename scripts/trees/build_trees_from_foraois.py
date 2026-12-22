@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build a pymctrees merger forest and adapt it into the HDF5 layout
+Build a foraois merger forest and adapt it into the HDF5 layout
 ashvini.utils.read_trees expects:
 
     /redshifts                          (S,)      float64   -- shared redshift grid
@@ -11,10 +11,10 @@ where mass_bin_group is e.g. "01e10" for a bin of 1e10 Msun.
 This is the "offline" path (write once, read like any other input
 catalogue via tree_source: file in run_params.yaml): builds the forest,
 writes it to a file, and never touches Ashvini's run() itself. For
-generating a forest fresh on every run instead, see tree_source: pymctrees
-in run_params.yaml's basics section (ashvini.trees.pymctrees_adapter.
+generating a forest fresh on every run instead, see tree_source: foraois
+in run_params.yaml's basics section (ashvini.trees.foraois_adapter.
 build_forest_live, used from main.py's run()) -- both paths share the same
-tree-generation/unit-conversion logic in ashvini.trees.pymctrees_adapter, so they
+tree-generation/unit-conversion logic in ashvini.trees.foraois_adapter, so they
 produce identical trees for the same parameters.
 
 M0_array is built from --mass-bins interpreted as the halo mass (Msun) at
@@ -24,15 +24,15 @@ per Ashvini's README).
 
 Usage
 -----
-    python scripts/trees/build_trees_from_pymctrees.py \\
-        /path/to/pymctrees/config/planck2018.yml \\
-        data/inputs/merger_trees_pymctrees.h5 \\
+    python scripts/trees/build_trees_from_foraois.py \\
+        /path/to/foraois/config/planck2018.yml \\
+        data/inputs/merger_trees_foraois.h5 \\
         --mass-bins 1e6 1e7 1e8 1e9 1e10 1e11 \\
         --n-halos 100 --z0 5.0 --z-max 20.0 --dz 0.1 \\
         --backend numpy
 
-Requires pymctrees installed separately (not an Ashvini dependency):
-    pip install -e /path/to/pymctrees[camb]   # or [class]
+Requires foraois installed separately (not an Ashvini dependency):
+    pip install -e /path/to/foraois[camb]   # or [class]
 """
 
 import argparse
@@ -41,13 +41,13 @@ import sys
 import h5py
 import numpy as np
 
-from ashvini.trees.pymctrees_adapter import _import_pymctrees, build_forest_for_bin, compute_growth_rates
+from ashvini.trees.foraois_adapter import _import_foraois, build_forest_for_bin, compute_growth_rates
 from ashvini.utils import mass_bin_group_name
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("pymctrees_config", help="Path to a pymctrees YAML config (e.g. config/planck2018.yml)")
+    parser.add_argument("foraois_config", help="Path to a foraois YAML config (e.g. config/planck2018.yml)")
     parser.add_argument("output", help="Path to write the adapted merger-tree HDF5 file to")
     parser.add_argument("--mass-bins", nargs="+", type=float, required=True,
                          help="Halo masses (Msun) at z0 to build trees for, e.g. 1e6 1e7 1e10")
@@ -58,18 +58,18 @@ def main():
     parser.add_argument("--z-max", type=float, default=20.0,
                          help="Maximum (earliest) redshift to grow trees to (default: 20.0)")
     parser.add_argument("--dz", type=float, default=0.1,
-                         help="pymctrees redshift step size (default: 0.1)")
+                         help="foraois redshift step size (default: 0.1)")
     parser.add_argument("--m-res", type=float, default=None,
                          help="Mass resolution (Msun); default: 1e-3 x the smallest --mass-bins value")
     parser.add_argument("--backend", default="numpy", choices=["numpy", "numba"],
-                         help="pymctrees tree-building backend (default: numpy, no extra deps)")
+                         help="foraois tree-building backend (default: numpy, no extra deps)")
     parser.add_argument("--seed", type=int, default=None, help="RNG seed for reproducibility")
     parser.add_argument("--compression-level", type=int, default=4, help="gzip compression level 0-9")
     args = parser.parse_args()
 
-    cosmo_utils, PCHMergerTree, pymctrees_io = _import_pymctrees()
+    cosmo_utils, PCHMergerTree, foraois_io = _import_foraois()
 
-    run_params = pymctrees_io.get_params(args.pymctrees_config)
+    run_params = foraois_io.get_params(args.foraois_config)
     h = run_params["Cosmology"]["h"]
 
     m_res = args.m_res if args.m_res is not None else 1e-3 * min(args.mass_bins)

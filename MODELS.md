@@ -494,15 +494,15 @@ epsilon(z) = d/dz [ ln(1 + exp((z/beta)^gamma)) ]  (evaluated analytically)
 
 `reionization.form` chooses how the suppression is applied to the gas accretion. `"rate_dependent"` (default) is the form above, with the term that depends on the halo growth rate; `docs/UV_SUPPRESSION_AUDIT.md` found that it stops essentially all accretion after z = 5 in haloes below about 1e10 Msun and that it depends on the tree time step. `"equilibrium"` uses only `s(M / M_c(z), omega)`, the suppression of the equilibrium baryon fraction at the halo mass and redshift (Okamoto, Gnedin & Frenk 2008; the form the reservoir model uses, and the form the event integrator always uses): accretion is reduced, not stopped, and the result does not depend on the growth rate or the time step.
 
-## Merger tree input ([`utils.py`](ashvini/utils.py), [`pymctrees_adapter.py`](ashvini/trees/pymctrees_adapter.py))
+## Merger tree input ([`utils.py`](ashvini/utils.py), [`foraois_adapter.py`](ashvini/trees/foraois_adapter.py))
 
-Every equation above consumes a halo's mass/growth-rate history along cosmic time, from either an HDF5 file (`basics.tree_source: file`) or a live [pymctrees](https://github.com/doctorcbpower/pymctrees) forest (`basics.tree_source: pymctrees`). See [README.md](README.md#input-halo-merger-trees) for the config surface. Notable conversions in the adapter: pymctrees' Msun/h masses and backward-in-time ordering are converted to plain Msun / forward-chronological; growth rates are finite-differenced against Ashvini's own (Planck18) `time_at_z`, not pymctrees' internal cosmology; and pre-formation placeholder masses (below pymctrees' resolution) are zeroed to represent "halo does not exist yet," which is what the `M_halo <= 0` guards throughout this document are protecting against.
+Every equation above consumes a halo's mass/growth-rate history along cosmic time, from either an HDF5 file (`basics.tree_source: file`) or a live [foraois](https://github.com/doctorcbpower/foraois) forest (`basics.tree_source: foraois`). See [README.md](README.md#input-halo-merger-trees) for the config surface. Notable conversions in the adapter: foraois' Msun/h masses and backward-in-time ordering are converted to plain Msun / forward-chronological; growth rates are finite-differenced against Ashvini's own (Planck18) `time_at_z`, not foraois' internal cosmology; and pre-formation placeholder masses (below foraois' resolution) are zeroed to represent "halo does not exist yet," which is what the `M_halo <= 0` guards throughout this document are protecting against.
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
-| tree_source | `basics.tree_source` | `"file"` | `"file"` reads `tree_file`; `"pymctrees"` generates a forest live each run |
+| tree_source | `basics.tree_source` | `"file"` | `"file"` reads `tree_file`; `"foraois"` generates a forest live each run |
 | tree_file | `basics.tree_file` | `./data/inputs/merger_trees.h5` | HDF5 merger-tree input (used when `tree_source: file`) |
-| mass_bin | `basics.mass_bin` | 1.0e10 Msun | z=5 halo mass bin label, used for output naming and `pymctrees` live generation's default `m_res` |
+| mass_bin | `basics.mass_bin` | 1.0e10 Msun | z=5 halo mass bin label, used for output naming and `foraois` live generation's default `m_res` |
 | dir_out | `basics.dir_out` | `./data/outputs/` | Output directory |
 
 ## Minimal Viable Model of the galaxy and nuclear reservoirs ([`reservoir_stock.py`](ashvini/reservoir_stock.py))

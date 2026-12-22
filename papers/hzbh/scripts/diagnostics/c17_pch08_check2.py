@@ -3,11 +3,11 @@ import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__
 import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree, PCHMergerTree
 from foraois.utils import io
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
 cd0 = cosmo_utils.CosmoData(rp, redshift=[0.0]); cd5 = cosmo_utils.CosmoData(rp, redshift=[5.0])
 def st(gen, M0, z0, zt, N=60, dz=0.05, mres=1e4, seed=3):
-    hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(gen, M0, h, N, z0=z0, z_max=zt + 1.0, m_res_msun=mres, dz=dz, backend="numba", rng_seed=seed)
+    hm, zz, *_ = foraois_adapter.build_forest_for_bin(gen, M0, h, N, z0=z0, z_max=zt + 1.0, m_res_msun=mres, dz=dz, backend="numba", rng_seed=seed)
     m = hm[:, int(np.argmin(abs(zz - zt)))] / M0
     return f"{np.median(m):.3g} [{np.percentile(m,16):.2g},{np.percentile(m,84):.2g}]"
 print("A. standard anchor z0=0, M0=1e12 (P(k) at z=0): M(z)/M0 median [16,84]")

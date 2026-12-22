@@ -59,7 +59,7 @@ def summarise(mass, ratio, seed, hm, hg, z):
 
 
 def run():
-    from ashvini.trees import pymctrees_adapter
+    from ashvini.trees import foraois_adapter
     os.makedirs(OUTDIR, exist_ok=True)
     for mass in MASSES:
         for ratio, seed in CASES:
@@ -67,7 +67,7 @@ def run():
             if os.path.exists(p):
                 print(p, "exists, skipped"); continue
             t0 = time.time()
-            hm, hg, z, _ = pymctrees_adapter.build_forest_live(
+            hm, hg, z, _ = foraois_adapter.build_forest_live(
                 C.FORAOIS_CONFIG, mass, N_HALOES, C.Z0, C.Z_MAX, C.DZ, m_res=ratio * mass, seed=seed,
                 algorithm=C.ALGORITHM, pk_kmax_override=C.PK_KMAX_OVERRIDE)
             out = summarise(mass, ratio, seed, hm, hg, z)

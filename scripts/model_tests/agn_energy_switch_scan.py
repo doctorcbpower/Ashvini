@@ -15,7 +15,7 @@ import uv_suppression_audit as A  # noqa: E402
 from ashvini.components import black_hole_pznk11 as bg
 from ashvini import main
 from ashvini.components import reionization as R
-from ashvini.trees import pymctrees_adapter as pa  # noqa: E402
+from ashvini.trees import foraois_adapter as pa  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar  # noqa: E402
 

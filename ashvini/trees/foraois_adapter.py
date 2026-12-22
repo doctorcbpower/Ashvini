@@ -1,18 +1,18 @@
 """
-Adapter between pymctrees (Monte Carlo dark matter halo merger trees,
-https://github.com/doctorcbpower/pymctrees) and Ashvini's own
+Adapter between foraois (Monte Carlo dark matter halo merger trees,
+https://github.com/doctorcbpower/foraois) and Ashvini's own
 (halo_masses, halo_growth_rates, redshifts) integration contract.
 
-pymctrees is optional, not a hard Ashvini dependency (see _import_pymctrees
--- so CLASS/CAMB, which pymctrees needs for a real power spectrum, don't
+foraois is optional, not a hard Ashvini dependency (see _import_foraois
+-- so CLASS/CAMB, which foraois needs for a real power spectrum, don't
 become one transitively either). Two callers share the tree-generation
 logic here:
 
-* scripts/trees/build_trees_from_pymctrees.py -- the "offline" path: builds a
+* scripts/trees/build_trees_from_foraois.py -- the "offline" path: builds a
   forest once, writes it to an HDF5 file in ashvini.utils.read_trees()'
   expected layout, for later runs to read like any other input catalogue.
 * run() in main.py, when run_params.yaml's basics.tree_source is
-  'pymctrees' instead of 'file' -- the "live" path: generates a forest for
+  'foraois' instead of 'file' -- the "live" path: generates a forest for
   the configured mass bin on every run, no intermediate file.
 
 Both call build_forest_for_bin()/compute_growth_rates() below, so a live
@@ -23,16 +23,16 @@ conversions, not two copies that could drift apart.
 Four conversions happen in build_forest_for_bin/compute_growth_rates that
 are easy to get quietly wrong, so they're each called out explicitly there:
 
-1. pymctrees' M0/mass_history are in Msun/h (it works in Mpc/h internally);
-   Ashvini's are in plain Msun. Converted via the same 'h' pymctrees derived
+1. foraois' M0/mass_history are in Msun/h (it works in Mpc/h internally);
+   Ashvini's are in plain Msun. Converted via the same 'h' foraois derived
    from the run's own H0.
-2. pymctrees grows trees *backward* in time -- z_steps runs from z0 (low
+2. foraois grows trees *backward* in time -- z_steps runs from z0 (low
    redshift, e.g. the present day) up to z_max (high redshift, the past) --
    whereas Ashvini's run1() integrates *forward* in cosmic time. The mass
    and redshift arrays are reversed so index 0 is the earliest (highest-z)
    point.
 3. halo_growth_rates no longer comes from differencing the (now
-   chronological) mass array. pymctrees' build_forest_numpy/numba (as of
+   chronological) mass array. foraois' build_forest_numpy/numba (as of
    the smooth_accretion/merger_mass addition) already decompose each
    step's mass change analytically into a smooth (unresolved-accretion)
    channel and a discrete merger-event channel; differencing the total
@@ -49,17 +49,17 @@ are easy to get quietly wrong, so they're each called out explicitly there:
    at an actual merger step), for any future merger-triggered physics
    (e.g. a starburst on top of the baseline accretion-driven rate) to
    build on -- not yet consumed that way by anything in Ashvini today.
-4. Zeroing out each halo's pre-formation prefix (pymctrees can't resolve a
+4. Zeroing out each halo's pre-formation prefix (foraois can't resolve a
    progenitor below M_res) is handled inside build_forest_for_bin -- see
    _mask_unresolved_prefix's docstring. smooth_accretion/merger_mass need
-   no separate masking for this: pymctrees' kernels already leave them at
+   no separate masking for this: foraois' kernels already leave them at
    0 for every step in that same prefix (checked directly -- see
-   pymctrees' own test_smooth_accretion_and_merger_mass_conserve_mass_*
+   foraois' own test_smooth_accretion_and_merger_mass_conserve_mass_*
    tests), so reversing them the same way as halo_masses lines up for free.
 
-Only the *live* tree_source='pymctrees' path (build_forest_live, used by
+Only the *live* tree_source='foraois' path (build_forest_live, used by
 main.py's run()) gets the smooth/merger decomposition; the offline
-HDF5-file path (scripts/trees/build_trees_from_pymctrees.py + tree_source='file')
+HDF5-file path (scripts/trees/build_trees_from_foraois.py + tree_source='file')
 still stores a single halo_growth_rates dataset with no separate merger
 channel -- extending that file format is a separate, not-yet-made decision.
 """
@@ -128,24 +128,19 @@ def _warn_if_timestep_noncompliant(tree_generator, cosmo_data, algorithm, m0_hun
         )
 
 
-def _import_pymctrees():
-    # NOTE: pymctrees was renamed to foraois upstream (doctorcbpower/foraois);
-    # this function still imports the renamed package under its old local
-    # name (pymctrees_io etc.) since only the two import lines below needed
-    # to change to pick up foraois's fixes -- the rest of this module's
-    # variable/doc naming is cosmetic and left as a separate cleanup.
+def _import_foraois():
     try:
         from foraois import cosmo_utils, PCHMergerTree
-        from foraois.utils import io as pymctrees_io
+        from foraois.utils import io as foraois_io
     except ImportError as exc:
         raise ImportError(
-            "foraois (formerly pymctrees) is required for tree_source='pymctrees' (or the "
-            "build_trees_from_pymctrees.py script), and is not an Ashvini "
+            "foraois is required for tree_source='foraois' (or the "
+            "build_trees_from_foraois.py script), and is not an Ashvini "
             "dependency (see the code audit, Section 7.4, for why CLASS/"
             "CAMB are kept optional). Install it with:\n"
-            "    pip install -e /path/to/pymctrees[camb]   # or [class]"
+            "    pip install -e /path/to/foraois[camb]   # or [class]"
         ) from exc
-    return cosmo_utils, PCHMergerTree, pymctrees_io
+    return cosmo_utils, PCHMergerTree, foraois_io
 
 
 def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_msun, dz, backend, rng_seed):
@@ -156,7 +151,7 @@ def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_m
     halo_masses/redshifts shape (n_halos, n_steps+1)/(n_steps+1,), index 0 =
     earliest (highest z); smooth_accretion/merger_mass shape
     (n_halos, n_steps) (one entry per *gap* between consecutive
-    halo_masses columns, not per column -- see pymctrees'
+    halo_masses columns, not per column -- see foraois'
     build_forest_numpy/numba docstrings for what they mean).
     """
     if rng_seed is not None:
@@ -180,13 +175,13 @@ def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_m
     # not at z0 itself
     mass_hunits = np.concatenate([M0_array_hunits[:, None], mass_history], axis=1)
 
-    # (2) reverse: pymctrees runs z0 (present) -> z_max (past); Ashvini
+    # (2) reverse: foraois runs z0 (present) -> z_max (past); Ashvini
     # expects earliest (highest z) -> latest. smooth_accretion/merger_mass
-    # need only a reversal, no prepend: pymctrees' raw index j is exactly
+    # need only a reversal, no prepend: foraois' raw index j is exactly
     # the gap between chronological (post-reversal) indices
     # (n_steps-1-j) and (n_steps-j), so flipping column order lines them
     # up with halo_masses' n_steps gaps directly (derived and verified
-    # against pymctrees' own mass-conservation identity tests).
+    # against foraois' own mass-conservation identity tests).
     mass_hunits = mass_hunits[:, ::-1]
     redshifts = z_steps[::-1].copy()
     smooth_accretion_hunits = smooth_accretion_hunits[:, ::-1]
@@ -197,7 +192,7 @@ def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_m
     smooth_accretion = smooth_accretion_hunits / h
     merger_mass = merger_mass_hunits / h
 
-    # (4) zero out each halo's pre-formation prefix: pymctrees can't
+    # (4) zero out each halo's pre-formation prefix: foraois can't
     # resolve a progenitor below M_res, so a halo whose random walk
     # doesn't reach a resolved split until some z < z_max is held at a
     # frozen placeholder mass for every earlier (higher-z) step -- this is
@@ -218,10 +213,10 @@ def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_m
 
     # smooth_accretion/merger_mass at gap k depend on halo_masses[:, k]
     # (the gap's earlier/chronologically-first endpoint): fully-interior
-    # frozen gaps are already 0 from pymctrees itself (its kernels skip
+    # frozen gaps are already 0 from foraois itself (its kernels skip
     # the F/merger computation entirely below M_res -- verified by
-    # pymctrees' own tests), but the single *formation* gap (frozen ->
-    # first resolved value) is a real, pymctrees-computed nonzero value
+    # foraois' own tests), but the single *formation* gap (frozen ->
+    # first resolved value) is a real, foraois-computed nonzero value
     # that would otherwise read as a spurious "instant formation" event --
     # zeroed here for the same reason the old compute_growth_rates zeroed
     # its analogous formation-step rate: accretion should switch on
@@ -236,7 +231,7 @@ def build_forest_for_bin(tree_generator, M0_msun, h, n_halos, z0, z_max, m_res_m
 def _mask_unresolved_prefix(halo_masses):
     """
     For each halo (row), find the run of steps from index 0 (earliest
-    time) that are exactly equal to the row's own first value -- pymctrees'
+    time) that are exactly equal to the row's own first value -- foraois'
     frozen-placeholder signature for "not yet resolved" -- and return a
     boolean mask of that prefix (True = pre-formation, to be zeroed).
     Stops at the first step that differs from halo_masses[:, 0].
@@ -254,7 +249,7 @@ def _mask_unresolved_prefix(halo_masses):
 def compute_growth_rates(smooth_accretion, merger_mass, redshifts):
     """
     (3) halo_growth_rates as (smooth_accretion + merger_mass)/dt, against
-    Ashvini's own cosmic_time(z) (astropy Planck18), not pymctrees' H(z) --
+    Ashvini's own cosmic_time(z) (astropy Planck18), not foraois' H(z) --
     consistent with run1()'s own expansion history. rate[:, -1] is never
     read by run1() (its loop only ever indexes rate[:, j-1] for
     j in [1, n-1]), so it's just filled by repeating the last real value.
@@ -264,7 +259,7 @@ def compute_growth_rates(smooth_accretion, merger_mass, redshifts):
     one small step's dt produces an artificially huge instantaneous rate,
     all concentrated into a single step rather than reflecting the merger
     event on any physically meaningful timescale. smooth_accretion and
-    merger_mass are now computed analytically inside pymctrees' tree-
+    merger_mass are now computed analytically inside foraois' tree-
     building itself (build_forest_for_bin's smooth_accretion/merger_mass,
     already the formation-step-masked, chronologically-ordered channels --
     see that function's docstring), so this just sums and divides by dt --
@@ -282,12 +277,12 @@ def compute_growth_rates(smooth_accretion, merger_mass, redshifts):
     return rates
 
 
-def _tree_generator(pymctrees_config_path, algorithm, z0, pk_kmax_override=None):
+def _tree_generator(foraois_config_path, algorithm, z0, pk_kmax_override=None):
     """(tree generator, CosmoData, run_params, h) for a foraois config: the set-up shared by every live tree builder (it dominates the cost of a small build)."""
-    cosmo_utils, PCHMergerTree, pymctrees_io = _import_pymctrees()
+    cosmo_utils, PCHMergerTree, foraois_io = _import_foraois()
     if algorithm not in ("pch08", "zh"):
         raise ValueError(f"Unknown algorithm '{algorithm}' (expected 'pch08' or 'zh')")
-    run_params = pymctrees_io.get_params(pymctrees_config_path)
+    run_params = foraois_io.get_params(foraois_config_path)
     if pk_kmax_override is not None:
         run_params["Code"]["pk_kmax"] = float(pk_kmax_override)
     cosmo_data = cosmo_utils.CosmoData(run_params, redshift=[z0])
@@ -299,7 +294,7 @@ def _tree_generator(pymctrees_config_path, algorithm, z0, pk_kmax_override=None)
     return tree_generator, cosmo_data, run_params, run_params["Cosmology"]["h"]
 
 
-def build_forest_masses(pymctrees_config_path, m0_msun, z0, z_max, dz, m_res_fraction=1e-4, batch_dex=0.1,
+def build_forest_masses(foraois_config_path, m0_msun, z0, z_max, dz, m_res_fraction=1e-4, batch_dex=0.1,
                         backend="numpy", seed=None, algorithm="zh", pk_kmax_override=None):
     """
     One tree per entry of `m0_msun` (final halo masses in Msun, any order), returned in the order given, in the same
@@ -311,7 +306,7 @@ def build_forest_masses(pymctrees_config_path, m0_msun, z0, z_max, dz, m_res_fra
     Each batch is seeded with seed + its index, so a rebuild with the same arguments is identical.
     """
     m0 = np.asarray(m0_msun, dtype=float)
-    tree_generator, cosmo_data, run_params, h = _tree_generator(pymctrees_config_path, algorithm, z0, pk_kmax_override)
+    tree_generator, cosmo_data, run_params, h = _tree_generator(foraois_config_path, algorithm, z0, pk_kmax_override)
     group = np.floor((np.log10(m0) - np.log10(m0.min())) / batch_dex + 1e-9).astype(int)
     top = int(np.argmax(m0))
     _warn_if_timestep_noncompliant(tree_generator, cosmo_data, "pch08" if algorithm == "pch08" else "zh", m0[top] * h,
@@ -331,29 +326,29 @@ def build_forest_masses(pymctrees_config_path, m0_msun, z0, z_max, dz, m_res_fra
     return hm, hg, z, merger
 
 
-def build_forest_live(pymctrees_config_path, mass_bin, n_halos, z0, z_max, dz,
+def build_forest_live(foraois_config_path, mass_bin, n_halos, z0, z_max, dz,
                        m_res=None, backend="numpy", seed=None, algorithm="pch08", pk_kmax_override=None):
     """
-    Generate a single mass bin's forest live via pymctrees, returned in
+    Generate a single mass bin's forest live via foraois, returned in
     Ashvini's own (halo_masses, halo_growth_rates, redshifts, merger_mass)
     contract -- a drop-in replacement for run()'s tree-loading call when
-    basics.tree_source is 'pymctrees' instead of 'file' (the first three
+    basics.tree_source is 'foraois' instead of 'file' (the first three
     return values match the shapes/ordering ashvini.utils.read_trees()
     returns; merger_mass is new, not part of the file-based contract --
     see the module docstring).
 
-    Builds a fresh CosmoData/PCHMergerTree from pymctrees_config_path on
+    Builds a fresh CosmoData/PCHMergerTree from foraois_config_path on
     every call -- no caching, since tree generation is fast (seconds, not
     minutes, for the halo counts run() typically uses) and caching would add
     invalidation logic (config changed? seed changed?) for little benefit.
     If you want to reuse a generated forest across multiple runs, use the
-    offline scripts/trees/build_trees_from_pymctrees.py + tree_source='file'
+    offline scripts/trees/build_trees_from_foraois.py + tree_source='file'
     instead.
 
     Parameters
     ----------
-    pymctrees_config_path : str
-        Path to a pymctrees YAML config (e.g. config/planck2018_camb.yml)
+    foraois_config_path : str
+        Path to a foraois YAML config (e.g. config/planck2018_camb.yml)
         -- cosmology, dm_model, window_function_type etc. all come from
         there, not from run_params.yaml.
     mass_bin : float
@@ -396,7 +391,7 @@ def build_forest_live(pymctrees_config_path, mass_bin, n_halos, z0, z_max, dz,
         future merger-triggered physics. One entry per *gap* between
         consecutive halo_masses columns (n_steps, not n_steps+1).
     """
-    tree_generator, cosmo_data, run_params, h = _tree_generator(pymctrees_config_path, algorithm, z0, pk_kmax_override)
+    tree_generator, cosmo_data, run_params, h = _tree_generator(foraois_config_path, algorithm, z0, pk_kmax_override)
     m_res_msun = m_res if m_res is not None else 1e-3 * mass_bin
     _warn_if_timestep_noncompliant(
         tree_generator, cosmo_data, "pch08" if algorithm == "pch08" else "zh", mass_bin * h, m_res_msun * h, z0, z_max, dz,

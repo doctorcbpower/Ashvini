@@ -3,7 +3,7 @@ import os; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__
 import numpy as np
 from foraois import cosmo_utils, ZhangHuiMergerTree
 from foraois.utils import io
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 from ashvini.cosmology import interpolate_tree_onto_grid
 from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from ashvini.models import nuclear_reservoir
@@ -12,7 +12,7 @@ M0 = float(sys.argv[1]); i0 = int(sys.argv[2])
 rp = io.get_params(FORAOIS_CONFIG); h = rp["Cosmology"]["h"]
 cd = cosmo_utils.CosmoData(rp, redshift=[5.0]); tg = ZhangHuiMergerTree(cd, rp, model="cdm")
 tz = z_at_time(np.linspace(time_at_z(np.array([25.0]))[0], time_at_z(np.array([5.0]))[0], 801))
-hm, zz, *_ = pymctrees_adapter.build_forest_for_bin(tg, M0, h, 60, z0=5.0, z_max=25.0, m_res_msun=1e4, dz=0.05, backend="numba", rng_seed=i0)
+hm, zz, *_ = foraois_adapter.build_forest_for_bin(tg, M0, h, 60, z0=5.0, z_max=25.0, m_res_msun=1e4, dz=0.05, backend="numba", rng_seed=i0)
 Mh = interpolate_tree_onto_grid(hm, zz, tz); rate = grumpy_halo_growth_rate(hm, zz, tz)
 def run(**kw):
     Mm, never, above, F = nuclear_reservoir.critical_seed(Mh, tz, n_iter=40, halo_growth_rate=rate, return_F=True, **kw, **nuclear_reservoir.LEGACY)

@@ -48,7 +48,7 @@ result = run1(halo_masses[0], halo_mass_rates[0], redshift)
 No randomness is involved anywhere in this pipeline once the tree is fixed
 (**CODE**: `run1`/`run_forest` are deterministic ODE integrators; the only
 stochastic step in the whole Ashvini chain is upstream tree *generation* via
-`pymctrees`, not used here since `tests/fixtures/...` is a pre-built file).
+`foraois`, not used here since `tests/fixtures/...` is a pre-built file).
 
 Two steps are used as worked examples:
 

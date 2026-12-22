@@ -12,7 +12,7 @@ would not be.
 What is returned
 ----------------
 A (n_trees, n_nodes) array of halo mass in Msun on a uniform redshift grid, ordered chronologically (highest z first), and
-the grid itself.  This is the layout of `pymctrees_adapter.build_forest_for_bin`, so it can be passed straight to the
+the grid itself.  This is the layout of `foraois_adapter.build_forest_for_bin`, so it can be passed straight to the
 production script.  The mass between steps is interpolated linearly in ln M against z (the convention of
 stochocc.trees); the adaptive steps are far finer than the output grid, so this is negligible.  Grid points earlier than
 the formation of the main branch (the branch falls below M_res) are set to zero, as in the adapter.

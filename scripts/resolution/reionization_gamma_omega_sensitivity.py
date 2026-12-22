@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 
 from ashvini import main
 from ashvini.components import reionization as reion
-from ashvini.trees import pymctrees_adapter
+from ashvini.trees import foraois_adapter
 from ashvini.processes import reionization as reion_physics
 from ashvini.run_params import PARAMS
 
@@ -42,7 +42,7 @@ def _figure_path(name):
     d = str(output_dir("figures"))
     return os.path.join(d, name)
 
-PYMCTREES_CONFIG = foraois_config("planck2018_camb.yml")
+FORAOIS_CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)
 N_HALOS = 1000
 Z0, Z_MAX, DZ = 0.0, 15.0, 0.05
@@ -72,8 +72,8 @@ def run_ensemble(gamma, omega):
     try:
         for mass_bin in MASS_BINS:
             t0 = _time.time()
-            halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-                pymctrees_config_path=PYMCTREES_CONFIG, mass_bin=mass_bin,
+            halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+                foraois_config_path=FORAOIS_CONFIG, mass_bin=mass_bin,
                 n_halos=N_HALOS, z0=Z0, z_max=Z_MAX, dz=DZ,
                 m_res=M_RES, backend=BACKEND, seed=SEED,
             )

@@ -162,7 +162,7 @@ growth term is 0:
 ```
 A_bh = (e_bh / t_ff(z_mid)) * M_gas_prev = (0.001 / 0.027516) * 0 = 0
 
-closed-form step (ashvini.main._bh_growth_step), A_bh=0:
+closed-form step (ashvini.processes.black_holes.strict_eddington_step), A_bh=0:
   M_BH[step1] = M_BH_seed + A_bh*dt = 100.0 + 0 = 100.0 Msun
 
 agn_growth_rate = (100.0 - 100.0) / dt = 0
@@ -579,12 +579,7 @@ recomputed by hand.
   configuration, not exercised here.
 - The optional M-sigma self-regulation AGN coupling
   (`black_holes.sigma_feedback.enabled`) -- off by default, not exercised.
-- `ashvini/analysis/critical_seed.py`, `ashvini/analysis/seed_mass_function.py`,
-  `ashvini/paper_reservoir.py`/`reservoir_stock*.py` -- confirmed (by
+- `ashvini/analysis/critical_seed.py`, `ashvini/analysis/seed_mass_function.py`
+  and `ashvini/models/nuclear_reservoir.py` -- confirmed (by
   direct search) not called anywhere in the `run_forest`/`run1` pipeline
   traced here; they are separate, standalone models.
-- The Planck15 (`ashvini/components/reionization.py`)/Planck18 (`ashvini/utils.py`,
-  `ashvini/components/black_hole_pznk11.py`) cosmology split -- a pre-existing,
-  disclosed inconsistency (see `MODELS.md`); this document did not
-  quantify whether it is numerically material for the redshifts/masses
-  used here.

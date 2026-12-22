@@ -3,8 +3,7 @@
 Scripts and logs behind the numbers in `docs/mvm_numerical_crib_sheet.md` that do **not** come from the
 production ensemble (`output/mvm_production_results.json`). The merger-tree sampler (numba backend) is not
 seed-reproducible, so every log is the record of its own tree ensemble; two logs of "the same" experiment
-differ by sampling noise (about 1 to 2 per cent in a 60-tree median). All runs use the frozen MVM
-(`ashvini/reservoir_stock.py`) at the fiducial parameters unless the script varies them, and f_BH = 0.5.
+differ by sampling noise (about 1 to 2 per cent in a 60-tree median). All were run with the first version of the model at the fiducial parameters unless the script varies them, and f_BH = 0.5. The scripts now call `ashvini/models/nuclear_reservoir.py` with its `LEGACY` switches, which gives that version to round-off.
 
 | Script | Log(s) in `logs/` | Trees / steps | What it tests |
 |---|---|---|---|
@@ -16,10 +15,10 @@ differ by sampling noise (about 1 to 2 per cent in a 60-tree median). All runs u
 | `mvm_claims.py` | `claims_regime_and_sens_60trees_*` | 60 paired, 801 | Eddington regime for fixed seeds; eta_acc, radiative efficiency, f_BH |
 | `mvm_regime.py` | `regime_grid_20trees_*` | 20, 801 | (sigma_j, R_nuc) grid and eta_acc series: peak Mdot_acc/Mdot_Edd, capped fraction, G |
 | `mvm_regime2.py` | `regime_lightseed_map_20trees_*` | 20, 801 | fine light-seed map; F(seed) sign changes in high-delivery corners |
-| `mvm_compare.py` | `premvm_vs_mvm_20trees` | 20 paired, 401 | frozen pre-MVM against MVM on identical trees |
+| `mvm_compare.py` (removed; the log is kept) | `premvm_vs_mvm_20trees` | 20 paired, 401 | frozen pre-MVM against MVM on identical trees |
 | `mvm_cap.py` | `feedback_limited_by_z_20trees` | 20, 401 | feedback-limited fraction by redshift |
 | `c17_diagnostics.py zseed\|mhot\|nrd\|trees` | `c17_zseed`, `c17_mhot`, `c17_nrd`, `c17_trees` | 100 paired (240 for trees), 801-step dt | z_seed, M_hot, n_rd, and the (invalid) PCH08 comparison |
-| `c17_smooth_assembly.py` | `c17_smooth_assembly` | 1 deterministic history | frozen MVM on the Fakhouri et al. (2010) mean accretion history |
+| `c17_smooth_assembly.py` (removed; the log is kept) | `c17_smooth_assembly` | 1 deterministic history | frozen MVM on the Fakhouri et al. (2010) mean accretion history |
 | `c17_accessibility_reach.py` | `c17_accessibility_reach` | 60, 801-step dt | fixed-seed reach of f_BH and critical-seed ratio across (sigma_j, R_nuc) cells |
 | `c18_saturation_tests.py` | `c18_saturation_tests` | 100 paired, 801-step dt | seed memory, AGN strength (f_mom), all-gas-delivered control at sigma_j = 1.5, R_nuc = 300 pc |
 | `c18_test4_phase.py` | `c18_test4_phase` | 100 paired, 801-step dt | stellar wind x AGN 2x2; phase-space d ln R/dt against R |
@@ -29,13 +28,13 @@ differ by sampling noise (about 1 to 2 per cent in a 60-tree median). All runs u
 
 All scripts here and `gen_mvm_production.py` locate `foraois` through the environment variable `FORAOIS_ROOT` (a checkout containing `src/` and `config/`); see `docs/PRODUCTION_PROVENANCE.md` for the state used for the production ensemble and for what is not exactly reproducible.
 
-`c17_*` diagnostics assert that `reservoir_stock.py` has the hash recorded in the production JSON, so they branch from the frozen commit.
+When the logs were made, the model was `ashvini/reservoir_stock.py` and the `c17_*`, `c18_*` and `c19_*` scripts checked its hash against the production JSON. Those files and checks are no longer in the tree; they are in the git history at the tag `before-restructure`.
 `logs/c17_trees.log` reports the PCH08 comparison run **as it was run**; it is not a valid result (see the PCH08 evidence in the crib sheet, C17).
 
-`c18_*` scripts and `c19_timestep_compliance.py` assert the frozen module hash as well. The all-delivered control replaces `nuclear_transfer` at run time and restores it; the frozen file is not edited.
+The all-delivered control replaces `nuclear_transfer` at run time and restores it.
 Data and figures: `output/c19_timestep_compliance_results.json`, `output/c18_*.json`, `output/sat_fig1` to `sat_fig8` (`plot_c18_saturation.py`, `plot_c18_test4_phase.py`, `plot_c18_eta_eps.py`).
 
-Vocabulary: the manuscript calls the fraction of galaxy gas that reaches the nucleus "nuclear delivery" (earlier drafts and some records say "accessibility"). Prose, printed labels and plot legends here use "delivery". Code identifiers and stored records keep the earlier word so that provenance references stay valid: the script and log names `c17_accessibility_reach.*` and `sat_fig5_all_accessible.*`, the frozen production JSON keys `accessible_R250` and `accessibility_experiment`, `gen_mvm_production.py`, `ashvini/reservoir_stock.py` (hash asserted), and the existing logs (which were written with the earlier labels).
+Vocabulary: the manuscript calls the fraction of galaxy gas that reaches the nucleus "nuclear delivery" (earlier drafts and some records say "accessibility"). Prose, printed labels and plot legends here use "delivery". Code identifiers and stored records keep the earlier word so that provenance references stay valid: the script and log names `c17_accessibility_reach.*` and `sat_fig5_all_accessible.*`, the frozen production JSON keys `accessible_R250` and `accessibility_experiment`, `gen_mvm_production.py`, and the existing logs (which were written with the earlier labels).
 
 Caveats on individual logs:
 

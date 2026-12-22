@@ -18,13 +18,16 @@ from paper_drivers.manifest import Run
 from paper_drivers.runspec import RunSpec
 
 from ..published import MODELS, Trees, integrator, output_times
+from . import published
 
 SPEC = Path(__file__).parent / "specs" / "figures.json"
 
 
 def simulate(mass, mass_rate, redshift, cfg, model="as_published"):
     """Gas and stellar mass (n_halos, n_steps) for one scenario; mass_rate as published.Trees gives it for ``model``."""
-    state, _ = integrator(cfg, model, uv_in_km_per_s=True).run(mass, mass_rate, redshift)
+    if model == "as_published":
+        return published.simulate(mass, mass_rate, redshift, cfg)
+    state, _ = integrator(cfg, model).run(mass, mass_rate, redshift)
     return state.gas_mass, state.stars_mass
 
 
@@ -35,8 +38,10 @@ def percentiles(x):
 
 def run_all(spec, model):
     inputs, out, trees = spec.inputs, {}, Trees()
-    z, keep = trees.redshift, output_times(trees.time)
-    out["redshift"], out["time_gyr"] = z[keep], trees.time[keep]
+    z = trees.redshift
+    time = published.cosmic_time(z) if model == "as_published" else trees.time
+    keep = output_times(time)
+    out["redshift"], out["time_gyr"] = z[keep], time[keep]
     mass, rate = trees(inputs["assembly_mass_msun"], model)
     out["assembly_mass"], out["assembly_rate"] = mass[:, keep], rate[:, keep]
 

@@ -16,6 +16,8 @@ import numpy as np  # noqa: E402
 from ashvini import utils  # noqa: E402
 from ashvini.paths import output_dir  # noqa: E402
 
+from .. import published  # noqa: E402
+
 STYLE = {"inst_uv": dict(color="#2b2e8c", ls=":", label="Instantaneous + UV"),
          "del_uv": dict(color="#8b2626", ls="-.", label="Delayed + UV")}
 
@@ -51,7 +53,7 @@ def load(description):
     return Results(max(runs)[1], args.model)
 
 
-def panels(n=2, heights=None, size=(6.4, 6.6)):
+def panels(results, n=2, heights=None, size=(6.4, 6.6)):
     fig, axes = plt.subplots(n, 1, figsize=size, sharex=True, gridspec_kw=dict(hspace=0, height_ratios=heights or [1] * n))
     for ax in axes:
         ax.set_yscale("log", nonpositive="clip")
@@ -62,7 +64,8 @@ def panels(n=2, heights=None, size=(6.4, 6.6)):
     top = axes[0].twiny()
     top.set_xlim(axes[0].get_xlim())
     ticks = np.arange(0.2, 1.21, 0.2)
-    top.set_xticks(ticks, [f"{z:.3g}" for z in utils.z_at_time(ticks)])
+    redshift_at = published.redshift_at if results.model == "as_published" else utils.z_at_time
+    top.set_xticks(ticks, [f"{z:.3g}" for z in redshift_at(ticks)])
     top.set_xlabel("Redshift")
     return fig, axes
 
@@ -75,7 +78,7 @@ def band(ax, time, p, **style):
 
 def baryon_history(results, mass, scenarios, fiducial=(), text=None, ylim=((1e-1, 9e4), (1e-1, 9e4))):
     """Gas (upper) and stellar (lower) mass of one halo mass; ``fiducial`` scenarios are drawn in grey behind."""
-    fig, axes = panels()
+    fig, axes = panels(results)
     for i, (ax, what) in enumerate(zip(axes, ("gas", "stars"))):
         for name, style in fiducial:
             band(ax, results.time, results[f"{name}/{mass:.0e}/{what}"], **dict(STYLE[style], color="0.6"))

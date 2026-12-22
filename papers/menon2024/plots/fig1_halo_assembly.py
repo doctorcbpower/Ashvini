@@ -6,7 +6,7 @@ from .common import load, panels, save
 
 def main():
     r = load(__doc__)
-    fig, axes = panels()
+    fig, axes = panels(r)
     for ax, key in zip(axes, ("assembly_mass", "assembly_rate")):
         x = r[key]
         ax.plot(r.time, x.T, color="0.7", lw=0.5, alpha=0.5)

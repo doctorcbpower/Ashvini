@@ -7,7 +7,7 @@ CASES = (("inst_nouv", "-", "Instantaneous + No UV"), ("inst_uv", ":", "Instanta
 
 def main():
     r = load(__doc__)
-    fig, axes = panels(3, heights=[3, 3, 1], size=(6.4, 8.4))
+    fig, axes = panels(r, 3, heights=[3, 3, 1], size=(6.4, 8.4))
     for name, ls, label in CASES:
         for ax, what in zip(axes, ("gas", "stars")):
             ax.plot(r.time, r[f"{name}/1e+07/example_{what}"], color="#1f2380", ls=ls, lw=2, alpha=0.85, label=label)

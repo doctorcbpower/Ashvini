@@ -5,6 +5,7 @@ import pytest
 
 from ashvini import config, utils
 from papers import published
+from papers.menon2024 import published as published_2024
 
 
 def test_step_count_delay_stretches_in_time_on_a_redshift_grid():
@@ -35,3 +36,18 @@ def test_rates_read_from_the_file_and_differenced_in_time(tmp_path):
 def test_unknown_model_is_refused():
     with pytest.raises(ValueError):
         published.integrator(config.DEFAULT, "something_else")
+
+
+def test_2024_numerics_count_delay_steps_and_hold_instantaneous_feedback_at_the_halo_number():
+    z = np.linspace(25.0, 5.0, 2001)
+    assert published_2024.redshift_at(published_2024.cosmic_time(z)) == pytest.approx(z)
+    mass = 1e7 * np.ones((2, len(z)))
+    rate = 1e6 * np.ones_like(mass)
+    inst = config.override(**{"sn.type": "instantaneous", "reion.UVB_enabled": False})
+    gas, stars = published_2024.simulate(mass, rate, z, inst)
+    assert gas[1] == pytest.approx(gas[0], rel=1e-2)        # halo 1 takes its rates from step 1, hardly different from step 0
+    assert not np.allclose(gas, published_2024.simulate(mass, rate, z, inst, step_redshift=True)[0], rtol=0.2)
+    delayed = config.override(**{"sn.type": "delayed", "reion.UVB_enabled": False, "sn.delay_time": 0.015})
+    by_steps = published_2024.simulate(mass, rate, z, delayed)[0]
+    assert not np.allclose(by_steps, published_2024.simulate(mass, rate, z, delayed, delay_in_time=True)[0], rtol=0.2)
+    assert np.all(by_steps >= 0) and np.all(stars >= 0)

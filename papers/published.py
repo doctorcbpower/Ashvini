@@ -1,17 +1,16 @@
 """
 How the figures of Menon & Power 2024 and Menon, Balu & Power were made, where that differs from the model in ``ashvini``.
-It is shared by papers/menon2024 and papers/menon2025 to redraw them. It is not physics to build on.
+The trees are shared by papers/menon2024 and papers/menon2025; the rest is what redraws the 2025 figures. It is not physics to build on.
+The numerics of 2024 were different and are in papers/menon2024/published.py.
 
 - Trees: the ones both papers used, data/inputs/merger_trees.h5 (100 haloes in each of 11 mass bins, 30000 steps uniform in z).
 - Accretion: that file's ``halo_growth_rates`` is |dm_h/dz| (without part of the merger growth), and it was read as Msun/Gyr.
 - Delay: supernovae act a fixed number of steps after the stars form: the number that spans t_d at z = 25. The steps are uniform in z,
   so the delay is 15 Myr at z = 25, about 100 Myr at z = 10 and 385 Myr at z = 5.
-- UV suppression (2024 only): H(z) in km/s/Mpc where 1/Gyr is needed (docs/UV_SUPPRESSION_AUDIT.md).
-
-- Dust (2025 only): grain destruction is M_swept * gamma * SFR / (stars formed in one step) with gamma = 1.3e-4, which does not depend
+- Dust: grain destruction is M_swept * gamma * SFR / (stars formed in one step) with gamma = 1.3e-4, which does not depend
   on the dust mass and does depend on the step length. The paper's Equation 14 and the present model have neither property.
 
-The "present" model has the same trees with dm_h/dt, a delay of t_d in time and H(z) in 1/Gyr.
+The "present" model has the same trees with dm_h/dt and a delay of t_d in time.
 """
 import h5py
 import numpy as np
@@ -20,10 +19,8 @@ from ashvini import utils
 from ashvini.components.delay import SupernovaDelay, make_delay
 from ashvini.components.inflow import CosmicInflow
 from ashvini.components.ode import linear_ode_step
-from ashvini.constants import Mpc_cm
 from ashvini.integrators.grid import GridIntegrator
 from pathlib import Path
-from ashvini.processes import reionization
 
 TREES = Path(__file__).resolve().parents[1] / "data" / "inputs" / "merger_trees.h5"
 MODELS = ("as_published", "present")
@@ -59,27 +56,13 @@ class StepCountDelay(SupernovaDelay):
         self.delay_idx = np.maximum(np.arange(len(cosmic_time)) - lag, -1)
 
 
-class KmPerSecondInflow:
-    """Inflow with H(z) in the UV term in km/s/Mpc (978 times too large), as in the code of 2024."""
-
-    def __init__(self, cfg):
-        self.cfg = cfg
-
-    def rate(self, redshift, halo_mass, halo_mass_rate):
-        r = self.cfg.reion
-        hubble = lambda z: utils.hubble_rate_per_s(z) * Mpc_cm / 1.0e5
-        suppression = reionization.uv_suppression_rate_dependent(redshift, halo_mass, halo_mass_rate, hubble,
-                                                                 r.z_reion, r.gamma, r.omega)
-        return utils.Omega_b / utils.Omega_m * halo_mass_rate * suppression
-
-
-def integrator(cfg, model, uv_in_km_per_s=False):
-    """A GridIntegrator that behaves as ``model``; uv_in_km_per_s applies to "as_published" only."""
+def integrator(cfg, model):
+    """A GridIntegrator that behaves as ``model``."""
     if model not in MODELS:
         raise ValueError(f"model {model!r}: use one of {MODELS}")
     out = GridIntegrator(cfg)
     published = model == "as_published"
-    out.inflow = KmPerSecondInflow(cfg) if published and uv_in_km_per_s and cfg.reion.UVB_enabled else CosmicInflow(cfg)
+    out.inflow = CosmicInflow(cfg)
     out.delay_factory = (lambda t: StepCountDelay(cfg, t)) if published else (lambda t: make_delay(cfg, t))
     return out
 

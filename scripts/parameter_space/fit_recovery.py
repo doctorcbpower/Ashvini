@@ -1,9 +1,9 @@
 """
 Mock recovery on the real Model (docs/FIT_AUDIT.md, section 7 test 4 and section 14): can `fit` recover known parameters from the model's own relation?
 
-    python scripts/fit_recovery.py run CASE [--n-trees 1000] [--steps 4000] [--workers 8]     # CASE 0 to 5; writes <out>/fit_recovery/case_<CASE>.json
-    python scripts/fit_recovery.py trees [--n-trees 1000]                                     # only builds and stores the two tree samples (no fit)
-    python scripts/fit_recovery.py report                                                      # table of the finished cases
+    python scripts/parameter_space/fit_recovery.py run CASE [--n-trees 1000] [--steps 4000] [--workers 8]     # CASE 0 to 5; writes <out>/fit_recovery/case_<CASE>.json
+    python scripts/parameter_space/fit_recovery.py trees [--n-trees 1000]                                     # only builds and stores the two tree samples (no fit)
+    python scripts/parameter_space/fit_recovery.py report                                                      # table of the finished cases
 
 Output goes to $SHMR_OUT, else /fred/oz009/cpower/Ashvini if that directory exists (OzSTAR), else $ASHVINI_OUTPUT_DIR/shmr_z0; trees are cached in
 <out>/tree_cache.

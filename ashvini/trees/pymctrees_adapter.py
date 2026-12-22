@@ -8,7 +8,7 @@ pymctrees is optional, not a hard Ashvini dependency (see _import_pymctrees
 become one transitively either). Two callers share the tree-generation
 logic here:
 
-* scripts/build_trees_from_pymctrees.py -- the "offline" path: builds a
+* scripts/trees/build_trees_from_pymctrees.py -- the "offline" path: builds a
   forest once, writes it to an HDF5 file in ashvini.utils.read_trees()'
   expected layout, for later runs to read like any other input catalogue.
 * run() in main.py, when run_params.yaml's basics.tree_source is
@@ -59,7 +59,7 @@ are easy to get quietly wrong, so they're each called out explicitly there:
 
 Only the *live* tree_source='pymctrees' path (build_forest_live, used by
 main.py's run()) gets the smooth/merger decomposition; the offline
-HDF5-file path (scripts/build_trees_from_pymctrees.py + tree_source='file')
+HDF5-file path (scripts/trees/build_trees_from_pymctrees.py + tree_source='file')
 still stores a single halo_growth_rates dataset with no separate merger
 channel -- extending that file format is a separate, not-yet-made decision.
 """
@@ -347,7 +347,7 @@ def build_forest_live(pymctrees_config_path, mass_bin, n_halos, z0, z_max, dz,
     minutes, for the halo counts run() typically uses) and caching would add
     invalidation logic (config changed? seed changed?) for little benefit.
     If you want to reuse a generated forest across multiple runs, use the
-    offline scripts/build_trees_from_pymctrees.py + tree_source='file'
+    offline scripts/trees/build_trees_from_pymctrees.py + tree_source='file'
     instead.
 
     Parameters

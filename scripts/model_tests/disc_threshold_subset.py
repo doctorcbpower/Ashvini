@@ -10,7 +10,7 @@ the lowest and highest of the haloes. Writes $ASHVINI_OUTPUT_DIR/scripts/disc_th
 The growth-rate column of the test trees does not match their mass history (they were thinned in redshift), so the
 supply is taken from the mass history for both integrators.
 
-Usage: python scripts/disc_threshold_subset.py
+Usage: python scripts/model_tests/disc_threshold_subset.py
 """
 from ashvini.paths import output_dir
 import csv
@@ -20,7 +20,7 @@ import warnings
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 warnings.filterwarnings("ignore")
 
 from ashvini import utils  # noqa: E402
@@ -28,7 +28,7 @@ from ashvini.components import disc  # noqa: E402
 from ashvini.config import DEFAULT, override  # noqa: E402
 from ashvini.main import run_events, run_forest  # noqa: E402
 
-TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "merger_trees_fixture.h5")
+TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "fixtures", "merger_trees_fixture.h5")
 BINS = (1e8, 1e10, 1e11)
 N_HALOES = 3
 EVENT_BINS = (1e8, 1e10)                 # the event integrator is slow for the largest haloes (every supernova is followed)
@@ -89,7 +89,7 @@ def main():
                              "Zgas_ratio_median": np.nanmedian(ratio_z), "Zgas_ratio_min": np.nanmin(ratio_z), "Zgas_ratio_max": np.nanmax(ratio_z),
                              "first_star_dz_median": np.nanmedian(dz_first), "n_halos_without_stars": int(np.sum(~(v[:, 0] > 0)))})
     os.makedirs(str(output_dir("scripts")), exist_ok=True)
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "disc_threshold_subset.csv")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "disc_threshold_subset.csv")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
     print(f"{'M_h':>6} {'integr.':>7} {'variant':34s} {'M* ratio (min-max)':>24s} {'Zgas ratio (min-max)':>24s} {'dz first star':>13s}")

@@ -17,7 +17,7 @@ assumptions and the checks. I have not run this on OzSTAR. The job scripts follo
 3. Submit: `bash hpc/submit_all.sh` (trees, then the variants once the trees are done). Or by hand:
    `sbatch --array=0-8 hpc/submit_trees.sbatch` then `sbatch --array=0-8 --dependency=afterok:<jobid> hpc/submit_variants.sbatch`.
 4. Both steps are resumable: finished files are skipped, so a failed task can be resubmitted with the same command (`--array=3,7`).
-5. `sbatch hpc/submit_plot.sbatch` makes the figures and tables on the cluster, or copy `$SHMR_OUT` (default `scripts/output/shmr_z0`) back and run `python scripts/shmr_z0_plot.py` locally.
+5. `sbatch hpc/submit_plot.sbatch` makes the figures and tables on the cluster, or copy `$SHMR_OUT` (default `scripts/output/shmr_z0`) back and run `python scripts/shmr_z0/shmr_z0_plot.py` locally.
 
 ## Things to know
 - Compute nodes may lack internet: nothing here downloads anything (the foraois configs are read from `FORAOIS_CONFIG_DIR`).
@@ -30,6 +30,6 @@ rate-dependent UV form), sampled with the Saltelli scheme (N = 128): 6912 sample
 each), about 30 CPU hours.
 1. `bash hpc/submit_space.sh` (generates the trees if missing, then submits `--array=0-199 hpc/submit_samples.sbatch`; each task does about 35 samples).
 2. A task that hits the time limit is resubmitted with the same command (`--array=17,42`): it continues from its last saved sample.
-3. Copy `$SHMR_OUT/space/*.npz` back, then `python scripts/space_analyse.py` (Sobol indices with bootstrap errors, the accepted samples, the
+3. Copy `$SHMR_OUT/space/*.npz` back, then `python scripts/parameter_space/space_analyse.py` (Sobol indices with bootstrap errors, the accepted samples, the
    predicted band at 1e8 - 3e9 Msun; writes `space_summary.txt` and two figures).
-Design, parameters and ranges: `scripts/space_common.py`.
+Design, parameters and ranges: `scripts/parameter_space/space_common.py`.

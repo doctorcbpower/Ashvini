@@ -90,7 +90,7 @@ All with a fake galaxy model where M* is an exact known function of M_h with a k
 
 ## 10. Measured: black hole results against tree resolution (3 Nov 2026)
 
-`scripts/resolution_bh_scan.py`: 200 Zhang-Hui trees per case, fiducial Model (the run_params.yaml defaults, not a tuned set), M_res/M0 = 1e-3 and 1e-4 (the finest allowed at dz = 0.005), and a second seed at 1e-4 as the noise estimate. Medians; "occupied" means haloes with a black hole.
+`scripts/resolution/resolution_bh_scan.py`: 200 Zhang-Hui trees per case, fiducial Model (the run_params.yaml defaults, not a tuned set), M_res/M0 = 1e-3 and 1e-4 (the finest allowed at dz = 0.005), and a second seed at 1e-4 as the noise estimate. Medians; "occupied" means haloes with a black hole.
 
 | M0 (Msun) | M_res/M0 | with BH | channel that fired | z seeded | log M_BH(z=0), occupied | log M* |
 |---|---|---|---|---|---|---|

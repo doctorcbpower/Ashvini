@@ -1,4 +1,6 @@
-"""Plots from the stored wind-scaling scan (scripts/wind_scaling_scan.py): $SHMR_OUT/wind_scan/*.json -> wind_scan_*.png."""
+"""Plots from the stored wind-scaling scan (scripts/model_tests/wind_scaling_scan.py): $SHMR_OUT/wind_scan/*.json -> wind_scan_*.png."""
+import sys
+from pathlib import Path
 import glob
 import json
 import os
@@ -8,6 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar
 

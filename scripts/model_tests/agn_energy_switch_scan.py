@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Test ladder for the illustrative momentum-to-energy AGN switch (scripts/agn_energy_switch.py) on top of the
+"""Test ladder for the illustrative momentum-to-energy AGN switch (scripts/model_tests/agn_energy_switch.py) on top of the
 tuned general model (mass-only UV, e_ff = 0.05). Same Zhang-Hui CDM trees for every variant."""
+from pathlib import Path
 from ashvini.paths import output_dir
 import json
 import sys
 
 import numpy as np
 
-sys.path.insert(0, "scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import agn_energy_switch as E  # noqa: E402
 import shmr_mvm_vs_general as S  # noqa: E402
 import uv_suppression_audit as A  # noqa: E402

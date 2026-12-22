@@ -55,11 +55,11 @@ This integrates every halo in the input merger-tree file and writes the results 
 
 **Ashvini** needs halo merger histories as input. You can download a merger tree file [here](https://drive.google.com/file/d/1eAiONNCOHSAw829n3zbR1izsIU6JNCO4/view?usp=sharing). This consists of merger histories of 100 haloes in each mass bin, where the bins are linearly distributed within $10^6\leq M_{\rm h}/M_\odot \leq 10^{11}$ at $z=5$.
 
-Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) (the renamed, actively-maintained successor to the `pymctrees` package this script and the notebook below are still named after -- see `ashvini/trees/pymctrees_adapter.py`'s own note) and adapted to Ashvini's expected HDF5 layout with `scripts/build_trees_from_pymctrees.py`:
+Merger trees can also be generated directly with [foraois](https://github.com/doctorcbpower/foraois) (the renamed, actively-maintained successor to the `pymctrees` package this script and the notebook below are still named after -- see `ashvini/trees/pymctrees_adapter.py`'s own note) and adapted to Ashvini's expected HDF5 layout with `scripts/trees/build_trees_from_pymctrees.py`:
 
 ```
 pip install -e /path/to/foraois[camb]   # foraois is not an Ashvini dependency
-python scripts/build_trees_from_pymctrees.py \
+python scripts/trees/build_trees_from_pymctrees.py \
     /path/to/foraois/config/planck2018.yml \
     data/inputs/merger_trees_pymctrees.h5 \
     --mass-bins 1e6 1e7 1e8 1e9 1e10 1e11 --n-halos 100 --z0 5.0 --z-max 20.0
@@ -92,7 +92,7 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 | `components/` | Config-bound objects, one piece of physics each: `star_formation`, `disc`, `inflow` (cosmological accretion with the UV suppression), `reionization`, `delay` (time between a star forming and exploding), `wind_model` (how much gas each supernova removes), `gas`, `chemistry`, `blackholes`, `black_hole_pznk11` (default seeding and Eddington-limited growth; `growth_model: "pznk11_freefall"`), `black_hole_slimdisk` (`growth_model: "hobbs_slimdisk"`; see MODELS.md), `ode` |
 | `integrators/` | The two time integrators: `grid.py` (`GridIntegrator`: all haloes of a forest, step by step on the tree grid) and `events.py` (`EventIntegrator`: individual supernovae at the moment each explodes, with optional cooling threshold, delayed inflow, gas falling back, stored explosion energy, ...). `chain.py` holds `Chain`, `Process` and `Frame`: an ordered list of named physical processes run in turn on the quantities of one interval, which both integrators are; a process is replaced, inserted or removed by name (see [docs/PROCESS_CHAIN.md](docs/PROCESS_CHAIN.md)). `samplers.py` draws the supernovae of a stellar population, random or expected. |
 | `models/` | Complete models, each a short file that orders the processes of `processes/`. `nuclear_reservoir.py`: galaxy and nuclear gas reservoirs fed by angular-momentum selection, a growing black hole, and its critical seed mass |
-| `trees/` | Merger trees and halo histories: `pymctrees_adapter` (pymctrees <-> Ashvini tree-format conversion, shared by `scripts/build_trees_from_pymctrees.py` and the live `tree_source: pymctrees` path), `pch08_main_branch`, `tree_sample`, `trajectory` (the halo history the event integrator follows) |
+| `trees/` | Merger trees and halo histories: `pymctrees_adapter` (pymctrees <-> Ashvini tree-format conversion, shared by `scripts/trees/build_trees_from_pymctrees.py` and the live `tree_source: pymctrees` path), `pch08_main_branch`, `tree_sample`, `trajectory` (the halo history the event integrator follows) |
 | `main.py` | Entry points: `run_forest()` (all haloes at once), `run_events()`, `run1()` (one halo), `run()` (CLI, reads or generates trees, writes HDF5) |
 | `reference/` | `solve_ivp.py`: the grid model solved with scipy's `solve_ivp`, one halo and one step at a time; the slow independent check that the tests compare the closed-form integrators with. Not imported by the package |
 | `interface/` | The user-facing interface (see [docs/INTERFACE_DESIGN.md](docs/INTERFACE_DESIGN.md)): `model` (a set-up with some knobs left free), `parameters` (the registry of knobs), `presets` and `configure` (parameter sets and overrides), `relation` (one quantity against another for a tree sample) and `fit` (likelihood against observed relations) |
@@ -100,7 +100,7 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 
 ## Reproducing figures
 
-`scripts/shmr_dm_model_comparison.py` generates the `foraois` software-release
+`scripts/shmr_z0/shmr_dm_model_comparison.py` generates the `foraois` software-release
 paper's `ashvini_shmr_dm_models` figure (the $z=0$ stellar-to-halo mass
 relation for CDM/WDM/FDM) -- Ashvini's own contribution to that paper, run
 against `foraois`-generated trees via `pymctrees_adapter.build_forest_live`
@@ -108,7 +108,7 @@ against `foraois`-generated trees via `pymctrees_adapter.build_forest_live`
 `foraois` has no collapse barrier implemented, or even scoped, for it.
 
 ```
-python scripts/shmr_dm_model_comparison.py
+python scripts/shmr_z0/shmr_dm_model_comparison.py
 ```
 
 Uses `dz=0.01`, `M_res=1e-5*M0`, `z_max=30` -- not arbitrary choices, see
@@ -122,11 +122,11 @@ through:
 | Script | Produces |
 |---|---|
 | `scripts/stellar_to_halo_mass_relation.py` | The base SHMR (single dark-matter model), with `--`-free BH-growth-on/off and UVB/reionization-on/off toggles baked in as script constants -- the exploratory precursor to `shmr_dm_model_comparison.py` above |
-| `scripts/resolution_timestep_sensitivity.py` | One-parameter-at-a-time `dz`/`M_res` sensitivity scan (superseded by the joint scan below, kept for the record of how the `dz`-vs-`M_res` confound was first found) |
-| `scripts/joint_resolution_convergence.py` | The joint `dz` x `M_res` grid that resolved that confound |
-| `scripts/formation_redshift_vs_resolution.py` | Halo formation-redshift vs. `M_res`, used to rule out a `z_max`-truncation artifact as the explanation for `M_star`'s continued growth with finer `M_res` |
-| `scripts/zh_vs_pch08_mres_scan.py` | Same baryonic model on PCH08 and Zhang-Hui trees over `M_res/M0` = 1e-2 to 1e-5; shows the `M_res` trend in `M_star` comes from PCH08 at small `M_res/M0`, not from Ashvini |
-| `scripts/reionization_gamma_omega_sensitivity.py` | Sensitivity of the low-mass SHMR to the Okamoto et al. (2008) reionization-suppression shape parameters (`gamma`, `omega`) -- a separate question from the `dz`/`M_res` convergence study above |
+| `scripts/resolution/resolution_timestep_sensitivity.py` | One-parameter-at-a-time `dz`/`M_res` sensitivity scan (superseded by the joint scan below, kept for the record of how the `dz`-vs-`M_res` confound was first found) |
+| `scripts/resolution/joint_resolution_convergence.py` | The joint `dz` x `M_res` grid that resolved that confound |
+| `scripts/resolution/formation_redshift_vs_resolution.py` | Halo formation-redshift vs. `M_res`, used to rule out a `z_max`-truncation artifact as the explanation for `M_star`'s continued growth with finer `M_res` |
+| `scripts/resolution/zh_vs_pch08_mres_scan.py` | Same baryonic model on PCH08 and Zhang-Hui trees over `M_res/M0` = 1e-2 to 1e-5; shows the `M_res` trend in `M_star` comes from PCH08 at small `M_res/M0`, not from Ashvini |
+| `scripts/resolution/reionization_gamma_omega_sensitivity.py` | Sensitivity of the low-mass SHMR to the Okamoto et al. (2008) reionization-suppression shape parameters (`gamma`, `omega`) -- a separate question from the `dz`/`M_res` convergence study above |
 
 None of these six scripts are used by the paper directly (only
 `shmr_dm_model_comparison.py` is); they're the reproducibility trail for
@@ -176,7 +176,7 @@ pytest tests/            # about five minutes
 pytest tests/ --stochocc   # also reruns Stochastic_Occupation live (needs it next to this repository, or STOCHOCC_SRC)
 ```
 
-The suite runs against a small downsampled merger-tree fixture (`tests/fixtures/merger_trees_fixture.h5`, regenerated with `scripts/downsample_trees.py`) and checks output shapes/validity, a pinned reference baseline, agreement between the vectorised and reference integrators, and BH seeding/growth invariants. `test_run_params.py` and `test_run_tree_source.py` cover the `tree_source: pymctrees` config parsing (including a regression test for `run_params.yaml`'s bare-exponent-number YAML gotcha, e.g. `1e10` parsing as a string) and a full live-generation `run()` smoke test; both are skipped if pymctrees isn't installed. `test_bh_growth_feedback.py` covers BH accretion as a genuine gas-mass sink (competing with star formation for the same budget), the Eddington-growth multiplier, and the (optionally delayed) AGN wind term.
+The suite runs against a small downsampled merger-tree fixture (`tests/fixtures/merger_trees_fixture.h5`, regenerated with `scripts/trees/downsample_trees.py`) and checks output shapes/validity, a pinned reference baseline, agreement between the vectorised and reference integrators, and BH seeding/growth invariants. `test_run_params.py` and `test_run_tree_source.py` cover the `tree_source: pymctrees` config parsing (including a regression test for `run_params.yaml`'s bare-exponent-number YAML gotcha, e.g. `1e10` parsing as a string) and a full live-generation `run()` smoke test; both are skipped if pymctrees isn't installed. `test_bh_growth_feedback.py` covers BH accretion as a genuine gas-mass sink (competing with star formation for the same budget), the Eddington-growth multiplier, and the (optionally delayed) AGN wind term.
 
 ## Citation
 

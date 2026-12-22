@@ -6,12 +6,15 @@ Both published relations are fits to galaxies above about 1e10 Msun in halo mass
 comparison at 1e8-1e10 Msun as a comparison with an extrapolation. Ashvini's haloes are isolated main branches (no
 satellites). Nothing has been tuned to these relations.
 
-Usage: python scripts/shmr_z0_plot.py
+Usage: python scripts/shmr_z0/shmr_z0_plot.py
 """
+import sys
+from pathlib import Path
 import os
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar
 

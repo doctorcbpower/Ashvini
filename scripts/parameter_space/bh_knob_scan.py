@@ -3,7 +3,7 @@ One-at-a-time scan of the knobs against M_BH at fixed M* (docs/FIT_AUDIT.md, sec
 
 Each knob is set to the low end, the preset value and the high end of its registry range, everything else at the fiducial preset, on the same tree sample.
 For the bins of M* that are not flagged, prints the change in the median log10 M_BH and in log10 M* (via the relation itself) and the occupation fraction.
-Usage: python scripts/bh_knob_scan.py [cache_dir]
+Usage: python scripts/parameter_space/bh_knob_scan.py [cache_dir]
 """
 import sys
 import warnings

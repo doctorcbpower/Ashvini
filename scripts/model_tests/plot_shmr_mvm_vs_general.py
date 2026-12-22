@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Plot the z=0 SHMR from the general model and from the MVM on the same Zhang-Hui CDM trees
-(data: $ASHVINI_OUTPUT_DIR/scripts/shmr_mvm_vs_general_cdm_dz0.005.json, made by scripts/shmr_mvm_vs_general.py)."""
+(data: $ASHVINI_OUTPUT_DIR/scripts/shmr_mvm_vs_general_cdm_dz0.005.json, made by scripts/model_tests/shmr_mvm_vs_general.py)."""
+import sys
+from pathlib import Path
 from ashvini.paths import output_dir
 import json
 import numpy as np
 import matplotlib.pyplot as plt
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 

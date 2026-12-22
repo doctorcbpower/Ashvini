@@ -3,7 +3,7 @@
 # tree realisation), 32 forked workers each. Needs the foraois configuration. Each task first builds the two tree samples if they are not in $TREE_CACHE
 # (about a minute each; tasks that start together may all build them, which only wastes that minute), then runs the fit. Do not run the fit on a login
 # node. Usage, from the repository root:
-#   mkdir -p /fred/oz009/cpower/Ashvini/logs; sbatch --array=0-5 hpc/submit_fit_recovery.sbatch;  then:  python scripts/fit_recovery.py report
+#   mkdir -p /fred/oz009/cpower/Ashvini/logs; sbatch --array=0-5 hpc/submit_fit_recovery.sbatch;  then:  python scripts/parameter_space/fit_recovery.py report
 #SBATCH --job-name=fit_recovery
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=32
@@ -26,5 +26,5 @@ PY
 export NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export SHMR_OUT="${SHMR_OUT:-/fred/oz009/cpower/Ashvini}"
 export TREE_CACHE="${TREE_CACHE:-$SHMR_OUT/tree_cache}"
-$PY scripts/fit_recovery.py trees
-$PY scripts/fit_recovery.py run "${SLURM_ARRAY_TASK_ID:?run with --array=0-5}" --steps "${FIT_STEPS:-4000}"
+$PY scripts/parameter_space/fit_recovery.py trees
+$PY scripts/parameter_space/fit_recovery.py run "${SLURM_ARRAY_TASK_ID:?run with --array=0-5}" --steps "${FIT_STEPS:-4000}"

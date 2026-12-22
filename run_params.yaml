@@ -11,7 +11,7 @@ basics:
   # generation is fast enough (seconds for typical halo counts) that
   # regenerating each run is simpler than invalidation logic. For a forest
   # you want to reuse across many runs, build one offline instead with
-  # scripts/build_trees_from_pymctrees.py and point tree_file at it.
+  # scripts/trees/build_trees_from_pymctrees.py and point tree_file at it.
   tree_source: "file"
   tree_file: "./data/inputs/merger_trees.h5"
 

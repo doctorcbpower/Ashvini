@@ -1,6 +1,6 @@
 # Audit of the UV-suppression term in the general model
 
-Date: 2026-09-20. Scripts: `scripts/uv_suppression_audit.py` (variants on identical trees, output
+Date: 2026-09-20. Scripts: `scripts/model_tests/uv_suppression_audit.py` (variants on identical trees, output
 `scripts/output/uv_suppression_audit_cdm.json`). Trees: Zhang-Hui, CDM, `z0 = 0`, `z_max = 30`,
 `M_res = 1e-4 M0`, 100 halos per mass (60 for the dz test), `dz = 0.005` unless stated.
 

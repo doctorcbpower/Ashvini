@@ -3,7 +3,7 @@ Regression tests for the core ashvini pipeline.
 
 These run against tests/fixtures/merger_trees_fixture.h5 -- a heavily
 downsampled slice of the real merger-tree data (5 haloes x 3 mass bins x
-301 redshift steps, ~60 KB) generated with scripts/downsample_trees.py.
+301 redshift steps, ~60 KB) generated with scripts/trees/downsample_trees.py.
 See that script's docstring for how to regenerate or extend the fixture.
 
 The point of this suite is to catch unintended behaviour changes -- not to

@@ -11,6 +11,8 @@ one-at-a-time test.
 
 Reionization stays at its run_params.yaml default (on) throughout.
 """
+import sys
+from pathlib import Path
 from ashvini.paths import output_dir, foraois_config
 import time as _time
 
@@ -20,6 +22,7 @@ import matplotlib.pyplot as plt
 from ashvini import main
 from ashvini.trees import pymctrees_adapter
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 

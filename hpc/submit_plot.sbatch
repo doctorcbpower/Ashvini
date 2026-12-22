@@ -20,5 +20,5 @@ missing = [m for m in ["numpy","scipy","astropy","h5py","yaml","matplotlib"] if 
 sys.exit("missing Python packages in this environment: " + ", ".join(missing) if missing else 0)
 PY
 export SHMR_OUT="${SHMR_OUT:-$PWD/scripts/output/shmr_z0}" MPLBACKEND=Agg
-python scripts/shmr_z0_plot.py          # the z = 0 comparison of the star formation laws (needs the variant results)
-python scripts/space_analyse.py         # Sobol indices, accepted samples, predicted low-mass band (needs all the parameter-space shards)
+python scripts/shmr_z0/shmr_z0_plot.py          # the z = 0 comparison of the star formation laws (needs the variant results)
+python scripts/parameter_space/space_analyse.py         # Sobol indices, accepted samples, predicted low-mass band (needs all the parameter-space shards)

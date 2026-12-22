@@ -18,6 +18,8 @@ c_omega are derived from them), so patching PARAMS.reion.gamma/omega is enough.
 
 Defaults from run_params.yaml: gamma=15, omega=2.
 """
+import sys
+from pathlib import Path
 from ashvini.paths import output_dir, foraois_config
 import time as _time
 
@@ -30,6 +32,7 @@ from ashvini.trees import pymctrees_adapter
 from ashvini.processes import reionization as reion_physics
 from ashvini.run_params import PARAMS
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 

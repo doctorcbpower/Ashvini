@@ -2,7 +2,7 @@
 
 > **Correction (2026-09-21).** The interpretation below, that the growth of `M_star`
 > with finer `M_res` reflects Ashvini resolving more substructure, is not supported.
-> `scripts/zh_vs_pch08_mres_scan.py` runs the same baryonic model on PCH08 and
+> `scripts/resolution/zh_vs_pch08_mres_scan.py` runs the same baryonic model on PCH08 and
 > Zhang-Hui trees (CDM, 200 halos per case, fixed `dz = 0.01`, `z_max = 30`). With Zhang-Hui trees
 > the median `M_star(z=0)` changes by 11 per cent (1e12 Msun) and 34 per cent (1e11 Msun)
 > between `M_res/M0` = 1e-2 and 1e-5, and by under 10 per cent between 1e-3 and 1e-5 at 1e10
@@ -99,9 +99,9 @@ values should not be treated as final for the same reason as above.
 
 ## Reproducing
 
-See `scripts/resolution_timestep_sensitivity.py` (one-parameter-at-a-time,
+See `scripts/resolution/resolution_timestep_sensitivity.py` (one-parameter-at-a-time,
 superseded by the joint test below but kept for the record of how the
-confound was found) and `scripts/joint_resolution_convergence.py` (the
+confound was found) and `scripts/resolution/joint_resolution_convergence.py` (the
 joint `dz x m_res` grid that produced the conclusion above).
 
 ## Code changes made as a result

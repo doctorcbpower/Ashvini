@@ -2,8 +2,9 @@
 Generate the merger trees for one halo mass of the z = 0 stellar-to-halo mass relation runs, and store them.
 Resume-safe (skips an existing file). One cluster task per mass index.
 
-Usage: python scripts/shmr_z0_trees.py <mass_index 0..8 | all>
+Usage: python scripts/shmr_z0/shmr_z0_trees.py <mass_index 0..8 | all>
 """
+from pathlib import Path
 import os
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 
 warnings.filterwarnings("ignore")

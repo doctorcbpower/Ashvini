@@ -19,6 +19,8 @@ values here as the best currently-available estimate, not a final
 answer). z_max=30 (not the notebooks' usual 15) specifically to avoid the
 formation-redshift pinning artifact documented there.
 """
+import sys
+from pathlib import Path
 from ashvini.paths import output_dir, foraois_root
 import time as _time
 
@@ -28,6 +30,7 @@ import matplotlib.pyplot as plt
 from ashvini import main
 from ashvini.trees import pymctrees_adapter
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
 
 FORAOIS_CONFIG_DIR = str(foraois_root() / "config")
@@ -58,7 +61,7 @@ M_RES_FRACTION = 1e-4
 PK_KMAX_OVERRIDE = 3000.0
 TUNED_E_FF = 0.05
 TUNED_M_HOT, TUNED_HOT_FLOOR, HOT_PHI = 2e12, 0.1, 4.0
-ALGORITHM = "zh"  # Zhang-Hui trees; see docs/RESOLUTION_CONVERGENCE.md (correction) and scripts/zh_vs_pch08_mres_scan.py
+ALGORITHM = "zh"  # Zhang-Hui trees; see docs/RESOLUTION_CONVERGENCE.md (correction) and scripts/resolution/zh_vs_pch08_mres_scan.py
 SEED = 42
 BACKEND = "numba"
 

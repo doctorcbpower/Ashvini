@@ -24,7 +24,7 @@ per Ashvini's README).
 
 Usage
 -----
-    python scripts/build_trees_from_pymctrees.py \\
+    python scripts/trees/build_trees_from_pymctrees.py \\
         /path/to/pymctrees/config/planck2018.yml \\
         data/inputs/merger_trees_pymctrees.h5 \\
         --mass-bins 1e6 1e7 1e8 1e9 1e10 1e11 \\

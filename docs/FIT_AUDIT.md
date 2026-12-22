@@ -79,7 +79,7 @@ Decisions 1 to 7 of the design note. The workflow in your first message: generat
 - A3: the first real data set, if you have one in mind.
 - I1 to I4 and A4, A5: accept or change.
 
-## 10. Result of the one-at-a-time scan (3 Nov 2026, `scripts/bh_knob_scan.py`)
+## 10. Result of the one-at-a-time scan (3 Nov 2026, `scripts/parameter_space/bh_knob_scan.py`)
 
 Fiducial preset, 1000 trees (the sample of `RELATION_AUDIT.md` section 10), the six unflagged bins at log M\* = 8.9 to 10.1, each knob at the ends of its registry range, others at the preset. Change in the median log10 M_BH at fixed M\* (the same in every bin to within 0.03 dex, so the slope is unchanged unless stated):
 
@@ -117,7 +117,7 @@ Agreed: add the Eddington multiplier and the M-sigma cap as knobs, extend the ac
 - `bh_eddington_multiplier` (new): 0.1 to 10, log; pznk11_freefall growth model only.
 - `bh_msigma_baryon_fraction` (new): 0.05 to 0.3, linear; needs the M-sigma growth cap, which the new preset `m_sigma_cap` switches on (`bh.sigma_feedback.enabled` and `growth_cap_enabled`). Its physical value is 0.16, so freeing it makes a theory prediction into a calibration; I kept it because it is the only continuous parameter of the cap, and noted that in its description.
 
-What the new knobs do (fiducial trees, `scripts/bh_knob_scan.py`; log10 M_BH/M\* at log M\* = 9.5, slope, scatter in dex):
+What the new knobs do (fiducial trees, `scripts/parameter_space/bh_knob_scan.py`; log10 M_BH/M\* at log M\* = 9.5, slope, scatter in dex):
 
 | setting | log M_BH/M\* | slope | scatter |
 |---|---|---|---|
@@ -160,7 +160,7 @@ Tests (tests 5 to 7 and the sampler version of test 3, 15 in the file): recovery
 
 Still to do: recovery on the real `Model` (test 4: three mocks, one near a bound; needs OzSTAR and a choice of fixed star-formation set, for which the preset values are the default) and the first real data set.
 
-## 14. Recovery on the real model: design (4 Nov 2026) `scripts/fit_recovery.py`, `hpc/submit_fit_recovery.sbatch`
+## 14. Recovery on the real model: design (4 Nov 2026) `scripts/parameter_space/fit_recovery.py`, `hpc/submit_fit_recovery.sbatch`
 
 Question: if the model itself generates the data, does `fit` return the parameters that made them, and does a parameter the relation cannot constrain come back as its prior?
 

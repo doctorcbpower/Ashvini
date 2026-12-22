@@ -4,12 +4,15 @@ Analyse the parameter-space samples (space_eval.py) as set out in docs/PARAMETER
   2. the samples whose median stellar mass is consistent with both published relations at the masses where they are constrained
      (3e10, 1e11, 3e11, 1e12 Msun): within TOLERANCE_DEX of the interval between Moster et al. (2013) and Behroozi et al. (2013);
   3. what those accepted samples predict at 1e8 - 3e9 Msun, where the relations are extrapolations.
-Usage: python scripts/space_analyse.py
+Usage: python scripts/parameter_space/space_analyse.py
 """
+import sys
+from pathlib import Path
 import os
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 import space_common as S
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar

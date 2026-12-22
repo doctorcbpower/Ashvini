@@ -1,10 +1,11 @@
 """
-Evaluate a shard of the parameter-space samples (scripts/space_common.py): for each sample run the grid integrator on the stored trees of all nine
+Evaluate a shard of the parameter-space samples (scripts/parameter_space/space_common.py): for each sample run the grid integrator on the stored trees of all nine
 halo masses and store the summary fields. Resume-safe: progress is saved every few samples.
 
-Usage: python scripts/space_eval.py <subspace> <shard> <n_shards> [--max-samples K]
+Usage: python scripts/parameter_space/space_eval.py <subspace> <shard> <n_shards> [--max-samples K]
 Sample s of a sub-space belongs to shard s % n_shards. Output: $SHMR_OUT/space/<subspace>_shard<shard>.npz
 """
+from pathlib import Path
 import os
 import sys
 import time
@@ -12,6 +13,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 import space_common as S
 

@@ -13,7 +13,7 @@ A law of SFR = eps_d M_gas / t_disc (disc dynamical time) is not compared: for a
 virial radius it is exactly the current law with eps = eps_d * 0.141 * 10 sqrt(2) / (j_d/m_d * spin) (0.855 for eps_d = 0.015).
 See components/disc.py and tests/test_disc.py.
 
-Usage: python scripts/disc_star_formation_laws.py
+Usage: python scripts/model_tests/disc_star_formation_laws.py
 """
 import os
 import sys
@@ -21,7 +21,7 @@ import warnings
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 warnings.filterwarnings("ignore")
 
 from ashvini import utils  # noqa: E402
@@ -29,7 +29,7 @@ from ashvini.config import DEFAULT, override  # noqa: E402
 from ashvini.processes.star_formation import time_freefall  # noqa: E402
 from ashvini.integrators.grid import GridIntegrator  # noqa: E402
 
-TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "fixtures", "merger_trees_fixture.h5")
+TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "fixtures", "merger_trees_fixture.h5")
 BASE = {"reion.UVB_enabled": False, "bh.seeding.pop3.enabled": False, "bh.seeding.direct_collapse.enabled": False,
         "bh.seeding.halo_mass_threshold.enabled": False}
 SK = {"disc.enabled": True, "disc.star_formation_law": "schmidt_kennicutt"}

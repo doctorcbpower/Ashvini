@@ -8,8 +8,9 @@ nine tree masses, the haloes and the samples.
 Moster et al. (2013) at z > 0: the redshift dependence below uses coefficients typed from memory of their Table 1 and NOT checked against the paper
 (the z = 0 values are the ones in stellar_to_halo_mass_relation.py). Both published relations are heavily extrapolated at z = 5.
 
-Usage: python scripts/space_sequence.py [K per sub-space, default 12]
+Usage: python scripts/parameter_space/space_sequence.py [K per sub-space, default 12]
 """
+from pathlib import Path
 import os
 import sys
 import time
@@ -17,6 +18,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 import space_common as S
 import space_analyse as A

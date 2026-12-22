@@ -25,13 +25,13 @@ and helps a little once N is small.
 Usage
 -----
     # Shrink the full production file for day-to-day dev runs (~10x fewer steps)
-    python scripts/downsample_trees.py \\
+    python scripts/trees/downsample_trees.py \\
         data/inputs/merger_trees.h5 data/inputs/merger_trees_dev.h5 \\
         --step-factor 10
 
     # Build a tiny fixture for the test suite (a couple of mass bins, a few haloes,
     # heavily decimated in time)
-    python scripts/downsample_trees.py \\
+    python scripts/trees/downsample_trees.py \\
         data/inputs/merger_trees.h5 tests/fixtures/merger_trees_fixture.h5 \\
         --step-factor 100 --n-halos 5 --mass-bins 01e08 01e10
 """

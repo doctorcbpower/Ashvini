@@ -1,6 +1,6 @@
 """
 Shared settings for the z = 0 stellar-to-halo mass relation runs that compare star formation laws
-(scripts/shmr_z0_trees.py, shmr_z0_variants.py, shmr_z0_plot.py; hpc/ for the cluster).
+(scripts/shmr_z0/shmr_z0_trees.py, shmr_z0_variants.py, shmr_z0_plot.py; hpc/ for the cluster).
 
 Environment variables (all optional):
   SHMR_OUT            output directory (default $ASHVINI_OUTPUT_DIR/shmr_z0)

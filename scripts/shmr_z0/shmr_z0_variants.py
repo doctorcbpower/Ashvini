@@ -2,8 +2,9 @@
 Run the variants (scripts/shmr_z0_common.VARIANTS) of Ashvini's grid integrator on the stored trees of one halo mass, and
 store the z = 0 state of every halo. Resume-safe. One cluster task per mass index (all variants), or name a variant.
 
-Usage: python scripts/shmr_z0_variants.py <mass_index 0..8 | all> [variant ...]
+Usage: python scripts/shmr_z0/shmr_z0_variants.py <mass_index 0..8 | all> [variant ...]
 """
+from pathlib import Path
 import os
 import sys
 import time
@@ -11,6 +12,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 
 KEYS = ("gas_mass", "stars_mass", "gas_metals", "stars_metals", "dust_mass", "bh_mass", "sfr")

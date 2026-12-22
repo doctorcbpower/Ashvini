@@ -7,8 +7,9 @@ not control: the scatter of the residuals about that mean over the four masses (
 the redshift evolution at fixed halo mass (M*/M_halo of the main progenitors pooled over haloes, at z = 0, 2, 5).
 
 Fixed: equilibrium UV form, current star formation law with efficiency 0.06 (the middle of the accepted range), the stored trees.
-Usage: python scripts/wind_scaling_scan.py [name ...]   (no names: all)   Output: $SHMR_OUT/wind_scan/<name>.json
+Usage: python scripts/model_tests/wind_scaling_scan.py [name ...]   (no names: all)   Output: $SHMR_OUT/wind_scan/<name>.json
 """
+from pathlib import Path
 import json
 import os
 import sys
@@ -17,6 +18,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar
 

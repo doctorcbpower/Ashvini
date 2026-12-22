@@ -8,13 +8,14 @@ f = 0 is the MVM's full cutoff; f > 0 lets a fraction of accretion continue abov
 M_hot is fixed in time (a modelling limitation, see the discussion in the session notes). Baseline is the tuned
 general model (mass-only UV, e_ff = 0.05, shipped AGN wind). Same Zhang-Hui CDM trees for every variant.
 """
+from pathlib import Path
 from ashvini.paths import output_dir
 import json
 import sys
 
 import numpy as np
 
-sys.path.insert(0, "scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_mvm_vs_general as S  # noqa: E402
 import uv_suppression_audit as A  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402

@@ -62,7 +62,7 @@ F. **Scale of the runs.** The scans are on the stored trees at about 14 s per sa
 
 Preventive feedback (the GRUMPY inflow factor eps_pr), the molecular hydrogen model, and the satellite and peak-mass comparison.
 
-## Results of the first scan (2026-11-03; `scripts/wind_scaling_scan.py`, stored trees, equilibrium UV, efficiency 0.06)
+## Results of the first scan (2026-11-03; `scripts/model_tests/wind_scaling_scan.py`, stored trees, equilibrium UV, efficiency 0.06)
 
 Each form has its amplitude set so the median M* at 3e10, 1e11, 3e11 and 1e12 Msun matches the mean of Moster+13 and Behroozi+13 (tolerance 0.03 dex); one tree set. Per-form output: `scripts/output/shmr_z0/wind_scan/*.json`. The full test suite passes with the defaults unchanged (314 passed, 2 skipped).
 
@@ -76,7 +76,7 @@ Each form has its amplitude set so the median M* at 3e10, 1e11, 3e11 and 1e12 Ms
 
 Nadler et al. fit the DES and Pan-STARRS satellite luminosity functions with a forward model on dark-matter-only zoom simulations of Milky Way-like haloes with Large Magellanic Cloud analogues. Galaxies are placed on subhaloes by abundance matching absolute magnitude to peak circular velocity (anchored on GAMA at M_V < -13, extrapolated with a free faint-end slope alpha = -1.43, scatter below 0.19 dex), with a smooth occupation fraction centred on a peak halo mass M_50 < 8.5e7 Msun (95 percent; the lower limit is set by the prior and the resolution). The stellar-halo mass relation in their Fig. 6 (right) is derived from that model, not fitted as a power law with a fixed normalisation, and is for satellites by peak halo mass.
 
-The 68 percent band, read off Fig. 6 by eye at 300 dpi (about 0.2 dex; the authors do not tabulate it), is in `scripts/wind_scaling_plot.py` and the plots in `scripts/output/shmr_z0/wind_scan/`: M*/M_peak of 1e-6 to 1e-5 at 1e8 Msun, 3e-6 to 1e-4 at 1e9, 8e-6 to 5e-4 at 3e9 and 2e-5 to 8e-4 at 1e10. My earlier by-eye numbers from the small figure were 2 to 3 times too high.
+The 68 percent band, read off Fig. 6 by eye at 300 dpi (about 0.2 dex; the authors do not tabulate it), is in `scripts/model_tests/wind_scaling_plot.py` and the plots in `scripts/output/shmr_z0/wind_scan/`: M*/M_peak of 1e-6 to 1e-5 at 1e8 Msun, 3e-6 to 1e-4 at 1e9, 8e-6 to 5e-4 at 3e9 and 2e-5 to 8e-4 at 1e10. My earlier by-eye numbers from the small figure were 2 to 3 times too high.
 
 Median M*/M_halo at z = 0 of the 13 forms of the scan against that band: 1e8 Msun, 3 inside (forms 8e-6 to 3.1e-5); 3e8, 12 inside; 1e9, all 13 (1.0e-5 to 5.5e-5); 3e9, all 13 (4e-5 to 4.3e-4); 1e10, 5 inside (3.9e-4 to 3.3e-3), the steepest forms, while the current Ashvini loading (1.4e-3) lies above the band. So the floor set by star formation before reionisation is consistent with the satellites, and 1e10 Msun is the one place where the satellite constraint separates the wind forms.
 

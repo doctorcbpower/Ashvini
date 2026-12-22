@@ -8,9 +8,12 @@ mass loading and the rate-dependent UV suppression for comparison. Each sub-spac
 
 The design is regenerated deterministically from the sub-space name and N, so nothing but the evaluated outputs is stored.
 """
+import sys
+from pathlib import Path
 import numpy as np
 from scipy.stats import qmc
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 
 # name -> (low, high, log?, the Config path it sets)

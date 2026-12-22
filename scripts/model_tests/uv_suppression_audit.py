@@ -10,8 +10,9 @@ Variants, all on identical Zhang-Hui CDM trees (z0=0, z_max=30, M_res=1e-4 M0):
 
 Derivation: with M_gas,eq = f_b s(M/M_c) M, d M_gas,eq/dt = f_b s Mdot [(1+X) - X M (dln M_c/dt)/Mdot], and
 dln M_c/dt = eps_true (1+z) H, so the correction term should read X M eps_true (1+z) H / Mdot.
-Usage: python scripts/uv_suppression_audit.py [--n-halos 100]
+Usage: python scripts/model_tests/uv_suppression_audit.py [--n-halos 100]
 """
+from pathlib import Path
 from ashvini.paths import output_dir
 import argparse
 import json
@@ -20,7 +21,7 @@ import sys
 import numpy as np
 from scipy.special import expit
 
-sys.path.insert(0, "scripts")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from ashvini import main
 from ashvini.components import reionization as R
 from ashvini.trees import pymctrees_adapter as pa  # noqa: E402

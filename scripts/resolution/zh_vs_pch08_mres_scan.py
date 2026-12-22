@@ -14,7 +14,7 @@ Reports, per (algorithm, M0, M_res/M0): median and 16-84 per cent of
 M_star(z=0), the median M(z=1)/M0, and the baryon-budget check
 M_star + M_gas + M_BH <= f_b M_halo.
 
-Usage: python scripts/zh_vs_pch08_mres_scan.py [--n-halos 200] [--out DIR]
+Usage: python scripts/resolution/zh_vs_pch08_mres_scan.py [--n-halos 200] [--out DIR]
 """
 from ashvini.paths import output_dir, foraois_config
 import argparse

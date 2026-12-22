@@ -1,6 +1,6 @@
 #!/bin/bash
 # Parameter-space exploration: generate the trees if they are missing, then evaluate the 6912 samples in 200 tasks.
-# Run from the repository root after hpc/setup_env.sh. Then copy $SHMR_OUT/space back and run scripts/space_analyse.py locally.
+# Run from the repository root after hpc/setup_env.sh. Then copy $SHMR_OUT/space back and run scripts/parameter_space/space_analyse.py locally.
 set -euo pipefail
 mkdir -p logs
 export SHMR_OUT="${SHMR_OUT:-$PWD/scripts/output/shmr_z0}"

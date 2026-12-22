@@ -1,7 +1,7 @@
 """
 Tests for ashvini.trees.pymctrees_adapter -- the adapter that turns a pymctrees
 forest into ashvini.utils.read_trees' expected layout, shared by the
-offline scripts/build_trees_from_pymctrees.py path and the live
+offline scripts/trees/build_trees_from_pymctrees.py path and the live
 tree_source='pymctrees' path (see main.py's run()).
 
 pymctrees is not an Ashvini dependency (see the module's own docstring), so

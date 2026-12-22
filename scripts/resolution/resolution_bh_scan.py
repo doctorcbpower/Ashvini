@@ -6,9 +6,10 @@ at dz = 0.005), and at 1e-4 a second time with another seed, which measures the 
 and the black hole seeding is summarised: the fraction of haloes with a black hole, which seeding channel fired, the redshift of seeding, the redshift
 at which the tree first resolves the halo, and the black hole and stellar masses at z = 0.
 
-Usage: python scripts/resolution_bh_scan.py run     (resumable; one JSON per case in $SHMR_OUT/resolution_bh)
-       python scripts/resolution_bh_scan.py report
+Usage: python scripts/resolution/resolution_bh_scan.py run     (resumable; one JSON per case in $SHMR_OUT/resolution_bh)
+       python scripts/resolution/resolution_bh_scan.py report
 """
+from pathlib import Path
 import glob
 import json
 import os
@@ -18,6 +19,7 @@ import warnings
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 import shmr_z0_common as C
 
 warnings.filterwarnings("ignore")

@@ -1,8 +1,27 @@
+import functools
+
 import numpy as np
 
 from .ode import linear_ode_step
-from ..dust import supernovae_per_msun
-from ..metallicity import igm_metallicity
+from ..config import resolve
+from ..constants import Z_SUN
+from ..processes.imf import nu_SN
+
+
+def igm_metallicity(cfg=None):
+    """Metallicity of inflowing gas as an absolute mass fraction (the config value is in Z_sun)."""
+    return resolve(cfg).metals.Z_IGM_Zsun * Z_SUN
+
+
+@functools.lru_cache(maxsize=None)
+def _nu_SN(imf, m_sn_min, m_sn_max):
+    return nu_SN(imf, m_sn_min, m_sn_max)
+
+
+def supernovae_per_msun(cfg=None):
+    """Core-collapse supernovae per Msun of stars formed, from cfg.sn.imf, m_sn_min and m_sn_max."""
+    s = resolve(cfg).sn
+    return _nu_SN(s.imf, s.m_sn_min, s.m_sn_max)
 
 
 class MetalsAndDust:

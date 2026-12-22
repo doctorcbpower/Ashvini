@@ -2,7 +2,7 @@
 
 > **Correction (2026-09-21).** The interpretation below, that the growth of `M_star`
 > with finer `M_res` reflects Ashvini resolving more substructure, is not supported.
-> `scripts/zh_vs_pch08_mres_scan.py` runs the same baryonic model on PCH08 and
+> `scripts/resolution/zh_vs_pch08_mres_scan.py` runs the same baryonic model on PCH08 and
 > Zhang-Hui trees (CDM, 200 halos per case, fixed `dz = 0.01`, `z_max = 30`). With Zhang-Hui trees
 > the median `M_star(z=0)` changes by 11 per cent (1e12 Msun) and 34 per cent (1e11 Msun)
 > between `M_res/M0` = 1e-2 and 1e-5, and by under 10 per cent between 1e-3 and 1e-5 at 1e10
@@ -14,7 +14,7 @@
 > intrinsic PCH08 resolution dependence. Zhang-Hui also draws one split per step, so its own
 > steps should be checked against the EPS expected number of splits; the runs here have not been
 > repeated at compliant steps. `_warn_if_timestep_noncompliant` in
-> `ashvini/pymctrees_adapter.py` now warns when the maximum `N_upper` (PCH08) or EPS expected
+> `ashvini/trees/foraois_adapter.py` now warns when the maximum `N_upper` (PCH08) or EPS expected
 > splits (Zhang-Hui) exceeds 0.1. The `dz` result and the `z_max` finding below are unaffected as
 > statements about those runs. Results: `scripts/output/zh_vs_pch08_mres_scan.json`.
 
@@ -99,14 +99,14 @@ values should not be treated as final for the same reason as above.
 
 ## Reproducing
 
-See `scripts/resolution_timestep_sensitivity.py` (one-parameter-at-a-time,
+See `scripts/resolution/resolution_timestep_sensitivity.py` (one-parameter-at-a-time,
 superseded by the joint test below but kept for the record of how the
-confound was found) and `scripts/joint_resolution_convergence.py` (the
+confound was found) and `scripts/resolution/joint_resolution_convergence.py` (the
 joint `dz x m_res` grid that produced the conclusion above).
 
 ## Code changes made as a result
 
-`ashvini/pymctrees_adapter.py`'s `build_forest_live()` now calls
+`ashvini/trees/foraois_adapter.py`'s `build_forest_live()` now calls
 `_warn_if_mres_unconverged()`, which emits a `UserWarning` whenever
 `m_res/mass_bin >= 1e-3` (the empirically-known-bad default) is used. This
 is a "known insufficient" floor, not a "verified converged" ceiling --

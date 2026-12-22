@@ -19,23 +19,31 @@ reservoir held enough gas; the limit at the gas actually present is applied by t
 """
 import numpy as np
 
-from .. import halo
-from .. import supernovae_feedback as sn
+from ..processes import halo
+from ..config import resolve
 from ..constants import Msun_g
-from ..imf import nu_SN
+from ..processes.feedback import metallicity_function, supernova_mass_loading
+from ..processes.imf import sn_per_msun
+
+
+def mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg=None):
+    """processes.feedback.supernova_mass_loading (the 'ashvini' wind model) with the parameters of cfg.sn."""
+    s = resolve(cfg).sn
+    return supernova_mass_loading(redshift, halo_mass, stellar_metallicity, epsilon_p=s.epsilon_p, pi_fid=s.pi_fid,
+                                  mass_slope=s.mass_slope, redshift_slope=s.redshift_slope, metallicity_step=s.metallicity_step)
 
 
 class AshviniLoading:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.nu_SN = nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)
+        self.nu_SN = sn_per_msun(cfg.sn)
 
     def per_supernova(self, redshift, halo_mass, stellar_metallicity):
         """Msun removed by one supernova, for the event integrator: the mass loading divided by nu_SN."""
         return self.mass_loading(redshift, halo_mass, stellar_metallicity) / self.nu_SN
 
     def mass_loading(self, redshift, halo_mass, stellar_metallicity, stellar_mass=None):
-        return sn.mass_loading_factor(redshift, halo_mass, stellar_metallicity, self.cfg)
+        return mass_loading_factor(redshift, halo_mass, stellar_metallicity, self.cfg)
 
 
 class StellarMassLoading:
@@ -55,7 +63,7 @@ class StellarMassLoading:
 class _SupernovaWind:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.nu_SN = nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)
+        self.nu_SN = sn_per_msun(cfg.sn)
 
     def mass_per_supernova(self, redshift, halo_mass):
         """Msun removed by one supernova (before the limit at the gas present); 0 for an empty halo."""

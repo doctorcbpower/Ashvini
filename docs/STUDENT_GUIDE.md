@@ -44,8 +44,11 @@ Note: the growth-rate column of the test fixture does not integrate to its mass 
 | State | `state.py` | The arrays that evolve, one per quantity, shape (haloes, steps). |
 | Components | `components/` | One piece of physics each: `star_formation`, `inflow`, `delay` (how long after formation stars explode), `wind_model` (the wind model: how much gas each supernova removes), `gas` (the gas and stellar mass balance), `chemistry` (metals, dust), `blackholes`, `ode` (the exact solution of a linear equation over a step). |
 | Time integrators | `integrators/grid.py`, `integrators/events.py` | Apply the components in order and advance in time. |
-| Supporting | `imf.py`, `stellar_lifetimes.py`, `halo.py`, `samplers.py`, `trajectory.py`, `presets.py` | The IMF and supernova rate, the lifetime tables, halo scales (virial radius, escape speed, T_vir), the random or expected supernovae of a stellar population, the halo history for the event integrator, ready-made parameter sets. |
-| Frozen | `reservoir_stock*.py`, `paper_reservoir*.py` | Models of the 2026 papers. Do not edit them; see `docs/RESERVOIRS.md`. |
+| Supernova samplers | `integrators/samplers.py` | The random or expected supernovae of a stellar population, for the event integrator. |
+| Supporting physics | `processes/imf.py`, `processes/stellar_lifetimes.py`, `processes/halo.py` | The IMF and supernova rate, the lifetime tables, halo scales (virial radius, escape speed, T_vir). |
+| Trees | `trees/` | Tree builders, tree samples and the halo history for the event integrator. |
+| Interface and analysis | `interface/`, `analysis/` | Models with free knobs, parameter presets, relations and fits; the critical seed mass. |
+| Processes and models | `processes/`, `models/` | The physical processes as pure functions, one module per process, and the complete models built from them (`models/nuclear_reservoir.py`). See `docs/RESERVOIRS.md`. |
 
 Rule of thumb: **physics goes in a component, parameters in the Config, the order of operations in the time integrator**. If you find yourself editing the integrator to change an equation, the equation probably wants to be a component.
 
@@ -109,9 +112,9 @@ A run that completes and gives a pretty figure is not evidence of a correct mode
 ## 8. What to be careful about
 
 * The grid integrator's UV suppression of gas accretion depends on the halo growth rate (`reionization.py`); the event integrator's depends on mass and redshift only. They differ when the UV background is on.
-* The momentum-driven and energy-driven winds have no dependence on metallicity; Ashvini's own mass loading does (`supernovae_feedback.py`). They agree only at low stellar metallicity.
+* The momentum-driven and energy-driven winds have no dependence on metallicity; Ashvini's own mass loading does (`processes/feedback.py`). They agree only at low stellar metallicity.
 * If one supernova can reach only part of the gas (`events.reachable_gas_fraction`), the answer depends on how the expected supernovae are divided into separate explosions (`sampler_kwargs={"K": ...}`).
-* The event integrator has no black holes yet.
+* The event integrator has black holes (the grid's component, advanced over each substep): see docs/PROCESS_CHAIN.md.
 * The tree's growth-rate column and its mass history must be consistent (section 2).
 
 ## 9. Where next

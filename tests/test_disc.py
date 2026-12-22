@@ -2,15 +2,17 @@
 import numpy as np
 import pytest
 
-from ashvini import halo, utils
-from ashvini import reservoir_stock as reservoir
+from ashvini.processes import halo
+from ashvini import utils
 from ashvini.components import disc
 from ashvini.components.disc import make_star_formation
 from ashvini.components.star_formation import FreeFallStarFormation
 from ashvini.config import DEFAULT, override
 from ashvini.integrators.grid import GridIntegrator
 from ashvini.main import run_events, run_forest
-from ashvini.paper_reservoir import OMEGA_LAMBDA_FIDUCIAL, OMEGA_M_FIDUCIAL
+from ashvini.constants import Msun_g, kpc_cm
+from ashvini.cosmology import MENON_POWER_2024
+from ashvini.processes.halo_structure import virial_radius_velocity
 
 NO_SEEDS = {"bh.seeding.pop3.enabled": False, "bh.seeding.direct_collapse.enabled": False,
             "bh.seeding.halo_mass_threshold.enabled": False, "reion.UVB_enabled": False}
@@ -29,9 +31,9 @@ def test_disc_is_off_by_default():
 def test_scale_length_is_spin_times_virial_radius_over_root_two_as_in_the_reservoir_model():
     cfg = override(DEFAULT, **{"disc.spin_parameter": 0.04})
     for M, z in ((1e8, 5.0), (1e10, 5.0), (1e10, 10.0)):
-        R_vir, _ = reservoir.virial_radius_velocity(M, z, OMEGA_M_FIDUCIAL, OMEGA_LAMBDA_FIDUCIAL, 67.8)
-        expected_kpc = 0.04 * float(R_vir) / np.sqrt(2.0) / 3.0857e21
-        assert float(disc.scale_length_kpc(M, z, cfg)) == pytest.approx(expected_kpc, rel=5e-3)   # the two cosmologies differ by 0.3 %
+        R_vir, _ = virial_radius_velocity(M * Msun_g, z, MENON_POWER_2024)
+        expected_kpc = 0.04 * float(R_vir) / np.sqrt(2.0) / kpc_cm
+        assert float(disc.scale_length_kpc(M, z, cfg)) == pytest.approx(expected_kpc, rel=5e-3)   
     doubled = override(cfg, **{"disc.angular_momentum_ratio": 2.0})
     assert float(disc.scale_length_kpc(1e9, 6.0, doubled)) == pytest.approx(2.0 * float(disc.scale_length_kpc(1e9, 6.0, cfg)), rel=1e-12)
     assert float(disc.scale_length_kpc(0.0, 6.0, cfg)) == 0.0

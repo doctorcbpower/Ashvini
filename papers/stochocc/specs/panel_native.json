@@ -1,0 +1,7 @@
+{
+ "name": "panel_native",
+ "purpose": "The 48-tree panel (z_obs 15, 10, 5; masses 5e5 x 1.4663^k; tree seeds 10000+i) through 27 configurations, tree's own nodes, 8 realisations per cell and code",
+ "kind": "panel",
+ "histories": "panel_histories_native.npz",
+ "n": 8
+}

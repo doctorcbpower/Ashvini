@@ -1,0 +1,29 @@
+{
+  "name": "trajectories_pch08_z50_1e10",
+  "purpose": "Ten PCH08 main-branch histories of 1e10 Msun haloes at z=5, started at z=50 so that no halo is above the cooling threshold with empty reservoirs: histories at the critical seed and at a fixed seed of 1e5 Msun",
+  "model": "ashvini.models.nuclear_reservoir:run",
+  "model_kwargs": {},
+  "analysis": "ashvini.models.nuclear_reservoir:critical_seed",
+  "analysis_kwargs": {
+    "n_iter": 40
+  },
+  "inputs": {
+    "trees": {
+      "source": "pch08",
+      "M0_msun": 10000000000.0,
+      "n_trees": 10,
+      "z0": 5.0,
+      "z_max": 50.0,
+      "m_res_msun": 1000.0,
+      "dz_grid": 0.05,
+      "seed0": 1000,
+      "target_nupper": 0.1
+    },
+    "grid": {
+      "z_start": 50.0,
+      "z_end": 5.0,
+      "n_steps": 1001
+    },
+    "fixed_seed_msun": 100000.0
+  }
+}

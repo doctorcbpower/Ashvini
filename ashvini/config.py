@@ -20,7 +20,7 @@ DEFAULT = PARAMS  # the same object as run_params.PARAMS
 
 SN_TYPES = ("delayed", "instantaneous", "no")
 GROWTH_MODELS = ("pznk11_freefall", "hobbs_slimdisk")
-TREE_SOURCES = ("file", "pymctrees")
+TREE_SOURCES = ("file", "foraois")
 DELAY_DISTRIBUTIONS = ("single_delay", "stellar_lifetimes")
 WIND_MODELS = ("ashvini", "momentum", "energy", "stellar_mass")
 UV_FORMS = ("rate_dependent", "equilibrium")
@@ -71,7 +71,7 @@ def validate(cfg):
         raise ValueError(f"basics.tree_source must be one of {TREE_SOURCES}; got {cfg.io.tree_source!r}.")
     if cfg.bh.sigma_feedback.growth_cap_enabled and not cfg.bh.sigma_feedback.enabled:
         raise ValueError("black_holes.sigma_feedback.growth_cap_enabled needs sigma_feedback.enabled: True.")
-    from .imf import nu_SN
+    from .processes.imf import nu_SN
     nu_SN(cfg.sn.imf, cfg.sn.m_sn_min, cfg.sn.m_sn_max)  # raises on a bad IMF or progenitor range
     return cfg
 
@@ -100,7 +100,7 @@ def retire_module_values(module_name, replacements):
     """
     Make assigning to a retired module-level value an error instead of a silent no-op.
 
-    Parameters used to be copied into module-level variables at import (main.e_ff, agn_feedback.eta_agn, ...).
+    Parameters used to be copied into module-level variables at import (main.e_ff, main.eta_agn, ...).
     They are now read from the Config at each call, so assigning to the old name would change nothing. Called
     from the module itself: `replacements` maps each retired name to the Config path that replaces it.
     """

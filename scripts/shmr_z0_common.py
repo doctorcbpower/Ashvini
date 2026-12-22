@@ -1,12 +1,13 @@
 """
 Shared settings for the z = 0 stellar-to-halo mass relation runs that compare star formation laws
-(scripts/shmr_z0_trees.py, shmr_z0_variants.py, shmr_z0_plot.py; hpc/ for the cluster).
+(scripts/shmr_z0/shmr_z0_trees.py, shmr_z0_variants.py, shmr_z0_plot.py; hpc/ for the cluster).
 
 Environment variables (all optional):
-  SHMR_OUT            output directory (default scripts/output/shmr_z0)
+  SHMR_OUT            output directory (default $ASHVINI_OUTPUT_DIR/shmr_z0)
   FORAOIS_CONFIG_DIR  directory of the foraois cluster of planck2018_camb.yml (default ~/MyCodes/foraois/config)
   SHMR_N_HALOES       haloes per mass (default 100)
 """
+from ashvini.paths import output_dir
 import os
 import sys
 
@@ -16,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
-OUT = os.environ.get("SHMR_OUT", os.path.join(HERE, "output", "shmr_z0"))
+OUT = os.environ.get("SHMR_OUT", str(output_dir("shmr_z0")))
 FORAOIS_CONFIG_DIR = os.environ.get("FORAOIS_CONFIG_DIR", os.path.expanduser("~/MyCodes/foraois/config"))
 FORAOIS_CONFIG = os.path.join(FORAOIS_CONFIG_DIR, "planck2018_camb.yml")
 N_HALOES = int(os.environ.get("SHMR_N_HALOES", "100"))

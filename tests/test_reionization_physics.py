@@ -1,12 +1,12 @@
 """
-Direct tests of ashvini.reionization_physics -- the extracted, PARAMS-independent equilibrium
+Direct tests of ashvini.processes.reionization -- the extracted, PARAMS-independent equilibrium
 UV-suppression physics (Okamoto, Gnedin & Frenk 2008). Complements test_reionization.py's
-regression tests of the wrapped, global-bound API in ashvini.reionization.
+regression tests of the wrapped, global-bound API in ashvini.components.reionization.
 """
 import numpy as np
 import pytest
 
-from ashvini import reionization_physics as phys
+from ashvini.processes import reionization as phys
 
 
 def test_no_import_time_dependency_on_run_params():
@@ -20,7 +20,7 @@ def test_no_import_time_dependency_on_run_params():
     venv_python = repo_root / ".venv" / "bin" / "python"
     result = subprocess.run(
         [str(venv_python), "-c",
-         "import sys; import ashvini.reionization_physics; "
+         "import sys; import ashvini.processes.reionization; "
          "print('ashvini.run_params' in sys.modules)"],
         capture_output=True, text=True, cwd=str(repo_root),
     )
@@ -67,7 +67,7 @@ def test_mu_c_consistent_with_M_c():
 
 def test_functions_are_pure_no_hidden_state():
     # Calling with different (z_rei, gamma, omega) side by side must not interfere -- there is no
-    # module-level state to leak between calls (unlike ashvini.reionization's globals).
+    # module-level state to leak between calls (unlike ashvini.components.reionization's globals).
     a = phys.M_c(6.0, z_rei=7, gamma=15)
     b = phys.M_c(6.0, z_rei=5, gamma=15)
     c = phys.M_c(6.0, z_rei=7, gamma=15)

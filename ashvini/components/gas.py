@@ -3,7 +3,7 @@ import numpy as np
 from .ode import linear_ode_step
 
 
-def gas_and_stars_step(gas_prev, accretion, B_sf, ML, wind_sfr, feedback_type, bh_accretion, agn_wind, dt):
+def gas_and_stars_step(gas_prev, accretion, B_sf, ML, wind_sfr, feedback_type, bh_accretion, agn_wind, dt, signed=False):
     """
     One step of the gas reservoir and the stars formed from it:
 
@@ -18,7 +18,7 @@ def gas_and_stars_step(gas_prev, accretion, B_sf, ML, wind_sfr, feedback_type, b
     D * integral(y dt) = y0 + F*dt - y1 exactly, so the stars formed are (B_sf / D) * (y0 + F*dt - y1):
     no first-order lag, and gas + stars + removed mass balance to round-off. A reservoir empty at the start
     of the step but filling during it forms stars in that step; where a negative-forcing step would drive
-    the raw solution below zero, the stars formed are set to zero.
+    the raw solution below zero, the stars formed are set to zero (unless ``signed``: the linear diagnostic, where negative gas forms negative stars).
     """
     if feedback_type == "instantaneous":
         gas_forcing = accretion - bh_accretion - agn_wind
@@ -29,5 +29,7 @@ def gas_and_stars_step(gas_prev, accretion, B_sf, ML, wind_sfr, feedback_type, b
     gas_raw = linear_ode_step(gas_prev, gas_forcing, gas_decay, dt)
     # no star formation (B_sf = 0 for a halo whose gas is below the critical surface density) forms no stars
     ratio = B_sf / np.where(gas_decay > 0, gas_decay, 1.0)
-    stars_formed = np.maximum(np.where(gas_decay > 0, ratio, 0.0) * (gas_prev + gas_forcing * dt - gas_raw), 0.0)
+    stars_formed = np.where(gas_decay > 0, ratio, 0.0) * (gas_prev + gas_forcing * dt - gas_raw)
+    if not signed:
+        stars_formed = np.maximum(stars_formed, 0.0)
     return gas_raw, stars_formed, gas_forcing, gas_decay

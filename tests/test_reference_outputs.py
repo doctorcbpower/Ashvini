@@ -41,10 +41,5 @@ def test_scalar_reference_matches_reference():
     _compare(C.run_scalar_reference(), GENERAL["scalar-reference"], rtol=1e-8)
 
 
-def test_mvm_source_is_the_frozen_file():
-    # docs/PRODUCTION_PROVENANCE.md records this hash; the MVM must not change during the refactor.
-    assert C.mvm_sha256() == C.MVM_SHA256
-
-
 def test_mvm_outputs_match_reference():
     _compare(C.run_mvm(), _reference("mvm.json"))

@@ -3,8 +3,8 @@ Tests for the optional isothermal-sphere M-sigma self-regulation AGN
 coupling (black_holes.sigma_feedback -- King 2003, 2005; Power, Zubovas,
 Nayakshin & King 2011), replacing the constant eta_agn AGN wind coupling
 with one gated by M_BH relative to M_sigma(halo_mass, redshift). See
-ashvini.black_holes_growth.velocity_dispersion/m_sigma,
-ashvini.agn_feedback.coupling_switch/agn_wind_mass_rate, and MODELS.md's
+ashvini.components.black_hole_pznk11.velocity_dispersion/m_sigma,
+ashvini.components.blackholes.coupling_switch/agn_wind_mass_rate, and MODELS.md's
 "AGN feedback" section.
 """
 
@@ -13,10 +13,11 @@ import os
 import numpy as np
 import pytest
 
-from ashvini import agn_feedback as agn
+from ashvini.components import blackholes as agn
 from ashvini.run_params import PARAMS
-from ashvini import black_holes_growth as bh_growth
+from ashvini.components import black_hole_pznk11 as bh_growth
 from ashvini import main
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini import utils
 
 FIXTURE_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "merger_trees_fixture.h5")
@@ -228,6 +229,7 @@ def test_sigma_feedback_can_engage_at_low_mass_scale_under_realistic_defaults(mo
 
 
 def test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma(monkeypatch, tmp_path):
+    pytest.importorskip("camb")
     # The core physical question for a mechanism called "self-regulation":
     # once M_BH crosses M_sigma and the wind switches on, does M_BH
     # actually stay near M_sigma (as the full King/PZNK11 picture implies),
@@ -252,11 +254,11 @@ def test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma(monkeypat
     # nobody mistakes "sigma_feedback" for a growth cap it doesn't
     # implement -- see MODELS.md's "Isothermal-sphere M-sigma
     # self-regulation" section for the documented caveat.
-    pytest.importorskip("pymctrees")
-    from ashvini import pymctrees_adapter
+    pytest.importorskip("foraois")
+    from ashvini.trees import foraois_adapter
 
-    # Same synthetic-config pattern as test_pymctrees_adapter.py /
-    # test_run_tree_source.py -- avoids depending on where pymctrees'
+    # Same synthetic-config pattern as test_foraois_adapter.py /
+    # test_run_tree_source.py -- avoids depending on where foraois'
     # own example config/ directory happens to live relative to the
     # installed package.
     config_path = tmp_path / "planck_like.yml"
@@ -284,8 +286,8 @@ def test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma(monkeypat
     monkeypatch.setattr(PARAMS.bh, "eddington_multiplier", 50.0)
     monkeypatch.setattr(PARAMS.sn, "type", "delayed")
 
-    halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-        pymctrees_config_path=str(config_path), mass_bin=1e12,
+    halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+        foraois_config_path=str(config_path), mass_bin=1e12,
         n_halos=1, z0=0.5, z_max=25.0, dz=0.02,
         # m_res=100.0 Msun (m_res/mass_bin=1e-10) relied on foraois v0.1.1's undocumented sigma(M)
         # table clamp/extrapolation below any validated range; foraois v0.1.2's CosmoData.check_M_res
@@ -330,7 +332,7 @@ def test_run_forest_matches_scalar_reference_with_sigma_feedback_enabled(monkeyp
     halo_mass_rate = np.gradient(halo_mass, utils.time_at_z(z))
 
     fast = main.run_forest(halo_mass, halo_mass_rate, z)
-    slow = main.run1_scalar(halo_mass, halo_mass_rate, z)
+    slow = run1_scalar(halo_mass, halo_mass_rate, z)
 
     rtol = {"bh_mass": 0.03}
     default_rtol = 0.02
@@ -389,14 +391,15 @@ def test_growth_ceiling_increases_with_halo_mass():
 # ---------------------------------------------------------------------------
 
 def test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling(monkeypatch, tmp_path):
+    pytest.importorskip("camb")
     # Direct counterpart to
     # test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma
     # above: same sustained-accretion setup, same maximal-wind parameters,
     # but with growth_cap_enabled=True this time -- confirms the hard cap
     # (unlike the wind alone) actually holds M_BH near its predicted
     # ceiling rather than letting it grow unboundedly past it.
-    pytest.importorskip("pymctrees")
-    from ashvini import pymctrees_adapter
+    pytest.importorskip("foraois")
+    from ashvini.trees import foraois_adapter
 
     config_path = tmp_path / "planck_like.yml"
     config_path.write_text(
@@ -424,8 +427,8 @@ def test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling(monkeypatch, tmp
     monkeypatch.setattr(PARAMS.bh.sigma_feedback, "growth_cap_enabled", True)
     monkeypatch.setattr(PARAMS.sn, "type", "delayed")
 
-    halo_masses, halo_growth_rates, redshifts, _merger_mass = pymctrees_adapter.build_forest_live(
-        pymctrees_config_path=str(config_path), mass_bin=1e12,
+    halo_masses, halo_growth_rates, redshifts, _merger_mass = foraois_adapter.build_forest_live(
+        foraois_config_path=str(config_path), mass_bin=1e12,
         n_halos=1, z0=0.5, z_max=25.0, dz=0.02,
         # see the identical m_res note in test_sigma_feedback_wind_alone_does_not_cap_bh_growth_near_m_sigma above
         m_res=1e4, backend="numpy", seed=7,
@@ -465,7 +468,7 @@ def test_run_forest_matches_scalar_reference_with_growth_cap_enabled(monkeypatch
     halo_mass_rate = np.gradient(halo_mass, utils.time_at_z(z))
 
     fast = main.run_forest(halo_mass, halo_mass_rate, z)
-    slow = main.run1_scalar(halo_mass, halo_mass_rate, z)
+    slow = run1_scalar(halo_mass, halo_mass_rate, z)
 
     rtol = {"bh_mass": 0.03}
     default_rtol = 0.02

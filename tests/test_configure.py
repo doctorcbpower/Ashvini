@@ -1,14 +1,14 @@
 """
-Tests for ashvini.configure.set_params -- see its module docstring: it changes values of config.DEFAULT in
+Tests for ashvini.interface.configure.set_params -- see its module docstring: it changes values of config.DEFAULT in
 place, and nothing is cached in module-level copies, so every module sees the change on its next call.
 """
 import numpy as np
 
-from ashvini import configure
+from ashvini.interface import configure
 from ashvini import main as amain
-from ashvini import supernovae_feedback as asn
-from ashvini import reionization as areion
-from ashvini import reionization_physics as areion_physics
+from ashvini.components import wind_model as asn
+from ashvini.components import reionization as areion
+from ashvini.processes import reionization as areion_physics
 from ashvini.run_params import PARAMS
 
 
@@ -25,7 +25,7 @@ def teardown_function(_):
 
 
 def test_eps_sf_patches_the_config():
-    from ashvini.star_formation import star_formation_rate
+    from ashvini.reference.solve_ivp import star_formation_rate
     configure.set_params(eps_sf=0.1)
     assert PARAMS.sf.efficiency == 0.1
     ratio = star_formation_rate(1.0, 1.0) / star_formation_rate(1.0, 1.0, cfg=_with(sf_efficiency=1.0))

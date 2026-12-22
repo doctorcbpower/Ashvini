@@ -3,7 +3,7 @@ Regression tests for the core ashvini pipeline.
 
 These run against tests/fixtures/merger_trees_fixture.h5 -- a heavily
 downsampled slice of the real merger-tree data (5 haloes x 3 mass bins x
-301 redshift steps, ~60 KB) generated with scripts/downsample_trees.py.
+301 redshift steps, ~60 KB) generated with scripts/trees/downsample_trees.py.
 See that script's docstring for how to regenerate or extend the fixture.
 
 The point of this suite is to catch unintended behaviour changes -- not to
@@ -16,8 +16,8 @@ run1() was rewritten (see ashvini/main.py) to replace its five per-step
 solve_ivp calls with a closed-form/quadrature vectorised update -- see the
 module-level comment in main.py for the numerical scheme. A sixth quantity,
 bh_mass, was added later (BH seeding + Eddington-limited growth + AGN
-feedback on gas_mass, see ashvini/black_holes_growth.py and
-ashvini/agn_feedback.py). REFERENCE_FINAL_VALUES below was recaptured from
+feedback on gas_mass, see ashvini/components/black_hole_pznk11.py and
+ashvini/components/blackholes.py). REFERENCE_FINAL_VALUES below was recaptured from
 that implementation; run1_scalar() (the old solve_ivp-based version, kept as
 a reference) is cross-checked against it in
 test_vectorized_matches_scalar_reference below.
@@ -29,7 +29,8 @@ import numpy as np
 import pytest
 
 from ashvini import utils
-from ashvini.main import run1, run1_scalar
+from ashvini.main import run1
+from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.run_params import PARAMS
 
 FIXTURE_PATH = os.path.join(os.path.dirname(__file__), "fixtures", "merger_trees_fixture.h5")
@@ -76,15 +77,20 @@ REFERENCE_FINAL_VALUES = {
     #     fraction of 0.1, so it now operates;
     # (4) dust production, destruction and wind removal follow the supernova feedback switch, and
     #     destruction uses nu_SN * SFR (IMF, 8-40 Msun) times the dust-to-gas ratio.
+    #
+    # Recaptured 2026-12 after (a) the CODATA constants (02d899d), which moves bh_mass by 0.45% and nothing else, and (b) the
+    # fix of the UV suppression's H(z) units (the rate-dependent form shut off the inflow for most of the history; see
+    # docs/UV_SUPPRESSION_AUDIT.md), which moves gas, stars, metals, dust and the star formation rate. Before: gas_mass 17004104.15,
+    # stars_mass 1335784.89, gas_metals 45057.18, stars_metals 1579.856, dust_mass 2617.961, bh_mass 998.4929, sfr 1032083.2.
     # Previous values, for the record: gas_mass 16773599.01, stars_mass 1328598.90, gas_metals 60997.95,
     # stars_metals 2858.104, dust_mass 3008.997, sfr 1018092.47 (bh_mass unchanged).
-    "gas_mass": 17004104.153841224,
-    "stars_mass": 1335784.89,
-    "gas_metals": 45057.18271,
-    "stars_metals": 1579.855933,
-    "dust_mass": 2617.960831,
-    "bh_mass": 998.4929263552812,
-    "sfr": 1032083.235,
+    "gas_mass": 104653903.57280236,
+    "stars_mass": 2490522.615932652,
+    "gas_metals": 101233.97295628565,
+    "stars_metals": 2100.4464886751666,
+    "dust_mass": 6121.3608321107795,
+    "bh_mass": 1002.9441061203584,
+    "sfr": 6352086.436804944,
 }
 
 
@@ -211,7 +217,7 @@ def test_sfr_computed_from_clamped_gas_mass_not_raw_ode_output():
 
 
 def test_bh_seeding_and_growth(tree_data):
-    from ashvini import black_holes_growth as bh_growth
+    from ashvini.components import black_hole_pznk11 as bh_growth
 
     halo_masses, halo_mass_rates, redshift = tree_data
 
@@ -260,7 +266,7 @@ def test_delay_lookback_index_uses_actual_elapsed_time():
     # non-uniform one (mimicking a redshift-uniform tree, where dt/dz
     # varies enormously with z) and confirms the *time gap*, not the step
     # count, stays close to t_d throughout.
-    from ashvini.main import _delay_lookback_index
+    from ashvini.components.delay import delay_lookback_index as _delay_lookback_index
 
     # non-uniform cosmic_time: fine steps early, coarse steps late (same
     # qualitative shape as a redshift-uniform grid's z->t mapping)

@@ -1,6 +1,6 @@
 """
 Tests for the "hobbs_slimdisk" alternative BH growth model
-(ashvini.black_holes_growth_slimdisk), added alongside the pre-existing
+(ashvini.components.black_hole_slimdisk), added alongside the pre-existing
 "pznk11_freefall" default -- see run_params.py's BlackHoleParams.growth_model
 and MODELS.md.
 """
@@ -9,10 +9,11 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from ashvini import black_holes_growth_slimdisk as bs
+from ashvini.components import black_hole_slimdisk as bs
 from ashvini.run_params import PARAMS
 from ashvini import main
-from ashvini.spin import epsilon_from_spin, isco_radius
+from ashvini.processes.black_holes import strict_eddington_step
+from ashvini.processes.spin import epsilon_from_spin, isco_radius
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +83,7 @@ def test_nuclear_accretion_rate_light_seed_dominated_by_gas_not_bh_mass():
 def test_slimdisk_reduces_to_pznk11_two_regime_model_as_rcrit_to_infinity():
     # As r_crit -> infinity, the slim-disc throttled regime (S) never
     # applies for any y0 > 0 (its upper mass boundary M1 -> 0), so this
-    # must reduce exactly to main._bh_growth_step's Eddington-limited /
+    # must reduce exactly to strict_eddington_step's Eddington-limited /
     # gas-supply-limited two-regime solver.
     y0 = np.array([1e2, 1e4, 1e7])
     A_bh = np.array([1e8, 1e6, 1e5])
@@ -90,7 +91,7 @@ def test_slimdisk_reduces_to_pznk11_two_regime_model_as_rcrit_to_infinity():
     dt = 0.01
 
     slimdisk_huge_rcrit = bs.bh_growth_step_slimdisk(y0, A_bh, kappa_edd, 1e12, dt)
-    reference = main._bh_growth_step(y0, A_bh, kappa_edd, dt)
+    reference = strict_eddington_step(y0, A_bh, kappa_edd, dt)
     assert slimdisk_huge_rcrit == pytest.approx(reference, rel=1e-6)
 
 
@@ -105,7 +106,7 @@ def test_slimdisk_r_crit_equal_one_is_not_strict_eddington():
     # completely independent of kappa_edd -- i.e. NOT strict
     # Eddington-limited growth, despite r_crit=1 having once been used
     # (wrongly) as the "strict Eddington" default in both
-    # paper_reservoir.critical_seed_paper and critical_seed.critical_seed.
+    # critical_seed.critical_seed.
     # This test exists so that bug cannot silently return: it checks that
     # r_crit=1 and r_crit=1e12 give genuinely different growth whenever the
     # supply rate exceeds the Eddington rate (the regime where the bug bites).
@@ -178,7 +179,7 @@ def test_slimdisk_light_seed_grows_faster_than_pznk11_default_for_same_supply():
     dt = 0.05
 
     slimdisk_result = bs.bh_growth_step_slimdisk(y0, A_bh, kappa_edd, 8.0, dt)[0]
-    pznk11_result = main._bh_growth_step(y0, A_bh, kappa_edd, dt)[0]
+    pznk11_result = strict_eddington_step(y0, A_bh, kappa_edd, dt)[0]
     assert slimdisk_result > pznk11_result
 
 
@@ -211,7 +212,7 @@ def test_king_agn_wind_rate_stronger_in_shallower_halo():
 # ---------------------------------------------------------------------------
 
 def test_run_forest_default_growth_model_unaffected_by_slimdisk_module_import():
-    # Importing black_holes_growth_slimdisk (done at main.py's module
+    # Importing black_hole_slimdisk (done at main.py's module
     # level now) must not change anything about the default
     # "pznk11_freefall" path's behaviour.
     assert PARAMS.bh.growth_model == "pznk11_freefall"
@@ -259,7 +260,7 @@ def test_run_forest_a_star_override_changes_bh_mass_via_epsilon():
     bh_low_spin = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.0)["bh_mass"][:, -1]
     bh_high_spin = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.998)["bh_mass"][:, -1]
     # Higher spin -> higher radiative efficiency -> lower kappa_edd (see
-    # black_holes_growth_slimdisk.eddington_rate_std_per_unit_mass) -> a
+    # black_hole_slimdisk.eddington_rate_std_per_unit_mass) -> a
     # black hole restricted to (or near) Eddington-limited growth ends up
     # less massive at fixed halo/gas history.
     assert bh_high_spin.max() < bh_low_spin.max()
@@ -312,7 +313,7 @@ def test_run_forest_epsilon_direct_override_matches_a_star_when_equivalent():
     halo_mass = np.linspace(1e10, 1e12, n)
     halo_mass_rate = np.gradient(halo_mass, main.utils.time_at_z(z))
 
-    from ashvini.spin import epsilon_from_spin
+    from ashvini.processes.spin import epsilon_from_spin
     eps = epsilon_from_spin(0.9)
     bh_via_a_star = _run_slimdisk(halo_mass, halo_mass_rate, z, a_star=0.9)["bh_mass"]
     bh_via_epsilon = _run_slimdisk(halo_mass, halo_mass_rate, z, epsilon=eps)["bh_mass"]

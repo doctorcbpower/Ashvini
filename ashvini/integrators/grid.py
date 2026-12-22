@@ -1,26 +1,43 @@
+"""
+The grid integrator: follows N haloes at once, one step of the merger tree's redshift grid at a time. Rates are frozen at the start of
+the step and each reservoir is advanced by the closed-form solution of its linear ODE. Its counterpart for individual supernovae, one
+halo at a time, is integrators/events.py; the two share their processes (integrators/steps.py) and differ in the clock (this file's
+`run`) and in the feedback (a continuous wind here, discrete explosions there).
+
+The chain of one step (see ashvini.integrators.chain; each slot is described in integrators/steps.py):
+  supply          gas accretion rate on to the galaxy, from the halo accretion rate and the UV suppression
+  star_formation  the star formation coefficient
+  black_hole      seed, grow, AGN wind
+  feedback        the continuous supernova wind, driven by the star formation rate a delay ago
+  gas_and_stars   advance the gas, form the stars
+  metals, dust    chemistry
+  floors          non-negative masses
+
+Times are in Gyr, masses in Msun.
+"""
 import warnings
 
 import numpy as np
 
 from .. import utils
+from .chain import Chain, Frame
 from ..config import resolve
 from ..state import State
 from ..components.blackholes import make_black_hole
 from ..components.chemistry import MetalsAndDust
 from ..components.wind_model import make_wind_model
 from ..components.delay import make_delay
-from ..components.gas import gas_and_stars_step
 from ..components.inflow import CosmicInflow
 from ..components.disc import make_star_formation
-from ..components.star_formation import FreeFallStarFormation
+from .steps import Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation, start_interval
 
 
 class GridIntegrator:
     """
-    Integrates N haloes at once over the shared redshift grid of a merger tree, one step at a time. In
-    each step the components act in this order: black hole (seed, grow, wind), supernova delay (which
-    star formation drives the wind), gas and stars, metals, dust. Within a step the rates are frozen at the
-    start of the step and each reservoir is advanced by the closed-form solution of its linear ODE.
+    Integrates N haloes at once over the shared redshift grid of a merger tree, one step at a time. In each step the chain
+    built by `build_chain` runs: supply, star formation, black hole (seed, grow, wind), feedback (the continuous wind),
+    gas and stars, metals, dust, non-negativity. Within a step the rates are frozen at the start of the step and each reservoir
+    is advanced by the closed-form solution of its linear ODE.
 
     Every component is an attribute and can be replaced before `run` with any object that has the same
     methods, e.g.
@@ -30,6 +47,13 @@ class GridIntegrator:
 
     Components that need the time grid (the supernova delay and the black hole) are built in `run`, once
     the redshift grid is known; pass `black_hole_factory` or `delay_factory` to replace those.
+
+    The order of the processes can be changed too, with `edit_chain`, a function that receives each chain `run` builds (see
+    ashvini.integrators.chain):
+
+        integrator.edit_chain = lambda chain: chain.insert_after("gas_and_stars", MyProcess())
+
+    The processes and the Frame fields are those of integrators/steps.py, shared with the event integrator.
     """
 
     def __init__(self, config=None, growth_model=None, **slimdisk_overrides):
@@ -45,6 +69,25 @@ class GridIntegrator:
         self.black_hole_factory = lambda cosmic_time, n_halos: make_black_hole(
             self.growth_model, self.cfg, self.config, cosmic_time, n_halos, **self.slimdisk_overrides
         )
+        self.edit_chain = None
+
+    def build_chain(self, cosmic_time, n_halos, inflow_rate, delay=None, black_hole=None):
+        """The chain of one step (processes and Frame fields: integrators/steps.py). ``j``, ``state``, ``redshift_prev`` and ``bh_mass`` are the grid's own."""
+        delay = delay if delay is not None else self.delay_factory(cosmic_time)
+        black_hole = black_hole if black_hole is not None else self.black_hole_factory(cosmic_time, n_halos)
+        chain = Chain([
+            GridSupply(inflow_rate),
+            StarFormation(self.star_formation),
+            GridBlackHoleStep(black_hole),
+            GridFeedback(self.wind_model, delay),
+            GasAndStars(),
+            Metals(self.chemistry),
+            Dust(self.chemistry),
+            Floors(),
+        ])
+        if self.edit_chain is not None:
+            self.edit_chain(chain)
+        return chain
 
     def run(self, halo_mass, halo_mass_rate, redshift, gas_mass0=0.0, stars_mass0=0.0):
         """Returns the State (every array of shape (N, n)) and the cosmic time in Gyr."""
@@ -53,84 +96,37 @@ class GridIntegrator:
         N = halo_mass.shape[0]
 
         state = State.empty(N, n)
-        gas_mass, gas_metals = state.gas_mass, state.gas_metals
-        stars_mass, stars_metals = state.stars_mass, state.stars_metals
-        sfr, stellar_metallicity = state.sfr, state.stellar_metallicity
-        dust_mass, bh_mass = state.dust_mass, state.bh_mass
-        gas_mass[:, 0] = gas_mass0
-        stars_mass[:, 0] = stars_mass0
+        state.gas_mass[:, 0] = gas_mass0
+        state.stars_mass[:, 0] = stars_mass0
 
         redshift_bcast = np.broadcast_to(redshift, (N, n))
         gas_accretion_rate = self.inflow.rate(redshift_bcast, halo_mass, halo_mass_rate)
-        delay = self.delay_factory(cosmic_time)
-        black_hole = self.black_hole_factory(cosmic_time, N)
+        chain = self.build_chain(cosmic_time, N, gas_accretion_rate)
 
+        f = Frame(state=state)
         fastest = 0.0
         for j in range(1, n):
-            dt = cosmic_time[j] - cosmic_time[j - 1]
-            z_mid = utils.z_at_time(0.5 * (cosmic_time[j - 1] + cosmic_time[j]))
+            # the state at the start of the step; rates are frozen at these values
+            f.j, f.dt = j, cosmic_time[j] - cosmic_time[j - 1]
+            f.z = utils.z_at_time(0.5 * (cosmic_time[j - 1] + cosmic_time[j]))
+            f.redshift_prev = redshift[j - 1]
+            f.halo_mass = halo_mass[:, j - 1]
+            f.gas, f.stars = state.gas_mass[:, j - 1], state.stars_mass[:, j - 1]
+            f.gas_metals, f.stars_metals = state.gas_metals[:, j - 1], state.stars_metals[:, j - 1]
+            f.dust, f.bh_mass = state.dust_mass[:, j - 1], state.bh_mass[:, j - 1]
+            f.stellar_metallicity = state.stellar_metallicity[:, j - 1]
+            start_interval(f)
 
-            gm_prev = gas_mass[:, j - 1]
-            hm_prev = halo_mass[:, j - 1]
-            has_gas = gm_prev > 0
-            gm_prev_safe = np.where(has_gas, gm_prev, 1.0)
+            chain(f)
 
-            feedback_type = delay.feedback_type(j)
-
-            A_acc = gas_accretion_rate[:, j - 1]
-            # scalar, shared across haloes, unless the star formation law depends on the halo (disc: one value per halo)
-            B_sf = self.star_formation.halo_rate_coefficient(z_mid, hm_prev, gm_prev)
-            ML = self.wind_model.mass_loading(z_mid, hm_prev, stellar_metallicity[:, j - 1], stars_mass[:, j - 1])  # shape (N,)
-
-            # --- black hole first: the gas equation needs this step's accretion and wind ---
-            gas_metallicity_prev = np.where(has_gas, gas_metals[:, j - 1] / gm_prev_safe, 0.0)
-            bh_mass[:, j], bh_accretion, agn_wind = black_hole.step(
-                j, dt, redshift[j - 1], z_mid, hm_prev, gm_prev, stars_mass[:, j - 1],
-                gas_metallicity_prev, bh_mass[:, j - 1],
-            )
-
-            fastest = max(fastest, float(np.max(B_sf)) * dt)
-            wind_sfr = delay.wind_sfr(j, feedback_type, B_sf, gm_prev, state)
-
-            gas_raw, stars_formed, _, _ = gas_and_stars_step(
-                gm_prev, A_acc, B_sf, ML, wind_sfr, feedback_type, bh_accretion, agn_wind, dt
-            )
-            gas_mass[:, j] = gas_raw
-            stars_mass[:, j] = stars_mass[:, j - 1] + stars_formed
-
-            gas_metals[:, j], stars_metals[:, j] = self.chemistry.metals_step(
-                gas_metals[:, j - 1], stars_metals[:, j - 1], A_acc, B_sf, ML, wind_sfr,
-                gm_prev, has_gas, gm_prev_safe, dt,
-            )
-            dust_mass[:, j] = self.chemistry.dust_step(
-                dust_mass[:, j - 1], ML, wind_sfr, gm_prev, has_gas, gm_prev_safe, dt
-            )
-
-            # --- enforce non-negativity. Negative gas mass is set to zero first: the star formation rate below must be
-            # computed from the value after negative masses are set to zero, not the closed-form update's raw output, which legitimately
-            # overshoots slightly negative when the decay is fast relative to dt. ---
-            gas_mass[:, j] = np.maximum(gas_mass[:, j], 0.0)
-            sfr[:, j] = self.star_formation.halo_rate_coefficient(redshift[j], halo_mass[:, j], gas_mass[:, j]) * gas_mass[:, j]
-
-            gas_metals[:, j] = np.maximum(gas_metals[:, j], 0.0)
-            stars_mass[:, j] = np.maximum(stars_mass[:, j], 0.0)
-            stars_metals[:, j] = np.maximum(stars_metals[:, j], 0.0)
-            dust_mass[:, j] = np.maximum(dust_mass[:, j], 0.0)
-
-            no_gas = gas_mass[:, j] <= 0
-            gas_metals[:, j] = np.where(no_gas, 0.0, gas_metals[:, j])
-            dust_mass[:, j] = np.where(no_gas, 0.0, dust_mass[:, j])
-
-            has_stars_mass = stars_mass[:, j] > 0
-            stellar_metallicity[:, j] = np.where(
-                has_stars_mass,
-                stars_metals[:, j] / np.where(has_stars_mass, stars_mass[:, j], 1.0),
-                0.0,
-            )
-            stars_metals[:, j] = np.where(has_stars_mass, stars_metals[:, j], 0.0)
+            fastest = max(fastest, float(np.max(f.k)) * f.dt)
+            state.gas_mass[:, j], state.stars_mass[:, j] = f.gas_new, f.stars_new
+            state.gas_metals[:, j], state.stars_metals[:, j] = f.gas_metals_new, f.stars_metals_new
+            state.dust_mass[:, j], state.bh_mass[:, j] = f.dust_new, f.bh_mass_new
+            state.stellar_metallicity[:, j] = f.stellar_metallicity_new
+            state.sfr[:, j] = self.star_formation.halo_rate_coefficient(redshift[j], halo_mass[:, j], f.gas_new) * f.gas_new
 
         if fastest > 0.3:
             warnings.warn(f"star formation consumes up to {1 - np.exp(-fastest):.0%} of the gas in one step: the result depends on the "
                           "redshift grid (feedback acts a supernova delay later than the step). Use a finer grid.", stacklevel=2)
         return state, cosmic_time
-

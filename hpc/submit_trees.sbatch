@@ -22,4 +22,4 @@ PY
 export NUMBA_NUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 export FORAOIS_CONFIG_DIR="${FORAOIS_CONFIG_DIR:-$PWD/../foraois/config}"
 export SHMR_OUT="${SHMR_OUT:-$PWD/scripts/output/shmr_z0}"
-python scripts/shmr_z0_trees.py "${SLURM_ARRAY_TASK_ID:?run with --array=0-8}"
+python scripts/shmr_z0/shmr_z0_trees.py "${SLURM_ARRAY_TASK_ID:?run with --array=0-8}"

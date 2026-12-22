@@ -1,0 +1,50 @@
+# Fiducial parameters of the nuclear reservoir model (ashvini/models/nuclear_reservoir.py) and the processes it calls. Parsed by
+# ashvini.fiducial_parameters.load_fiducial_parameters into the module-level FIDUCIAL, which the models and processes take their
+# defaults from. See that module's docstring for the rationale.
+#
+# Note: YAML 1.1's safe_load only parses a bare-exponent number (1e11)
+# as a float if it has a decimal point AND an explicit sign on the
+# exponent (1.0e+11) -- write every exponent that way here, not as a
+# bare "1e11", or it silently comes back as a str.
+
+f_b: 0.156
+delta_vir: 200.0
+omega_m: 0.308
+omega_lambda: 0.692
+
+M_hot: 4.0e+11
+phi_coldhot: 4.0
+lam_median: 0.035
+sigma_lnj: 0.5
+
+epsilon_sf: 0.015
+
+epsilon: 0.1
+chi_crit: 10.0
+strict_eddington_chi_crit: 1.0e+12
+epsilon_f: 5.0e-4
+eta_acc: 0.005
+R_nuc_pc: 100.0
+compaction_boost: 1.0
+
+f_bh: 0.5
+
+# stellar_winds: option of the old run_reservoir_paper only (default off = behaviour at the last commit)
+stellar_winds: false
+eta_sn_scale: 1.0
+
+# MVM uses: n_rd, c_nfw, f_mom, eta_sn_scale. The rest are options of the frozen pre-MVM reference only.
+epsilon_sf_ext: 0.015
+wind_mode: extranuclear
+wind_driver: total
+R_nuc_rd: null
+n_rd: 10.0
+c_nfw: 4.0
+dm_nuclear: false
+sf_ext_timescale: freefall
+agn_wind_type: momentum
+f_mom: 1.0
+agn_wind_sink: galaxy
+
+gas_mass0: 1.0e+5
+stars_mass0: 1.0e+3

@@ -4,21 +4,21 @@ import yaml
 
 
 @dataclass
-class PymctreesSourceParams:
+class ForaoisSourceParams:
     """
-    basics.pymctrees in run_params.yaml -- only read when
-    basics.tree_source is 'pymctrees'. Cosmology, dm_model,
-    window_function_type etc. all live in the referenced pymctrees config
+    basics.foraois in run_params.yaml -- only read when
+    basics.tree_source is 'foraois'. Cosmology, dm_model,
+    window_function_type etc. all live in the referenced foraois config
     file, not here; this only covers the tree-building call itself (see
-    ashvini.pymctrees_adapter.build_forest_live, which takes exactly these
+    ashvini.trees.foraois_adapter.build_forest_live, which takes exactly these
     as arguments).
     """
-    config: str          # path to a pymctrees YAML config, e.g. config/planck2018_camb.yml
+    config: str          # path to a foraois YAML config, e.g. config/planck2018_camb.yml
     n_halos: int = 100
     z0: float = 5.0
     z_max: float = 20.0
     dz: float = 0.1
-    m_res: float = None  # Msun; None -> pymctrees_adapter's default (1e-3 * mass_bin)
+    m_res: float = None  # Msun; None -> foraois_adapter's default (1e-3 * mass_bin)
     backend: str = "numpy"
     seed: int = None
 
@@ -45,12 +45,12 @@ class PymctreesSourceParams:
 class IOParams:
     mass_bin: float
     dir_out: str
-    tree_source: str = "file"  # "file" (default, read tree_file) or "pymctrees" (generate live)
+    tree_source: str = "file"  # "file" (default, read tree_file) or "foraois" (generate live)
     tree_file: str = None
-    pymctrees: PymctreesSourceParams = None
+    foraois: ForaoisSourceParams = None
 
     def __post_init__(self):
-        # See PymctreesSourceParams.__post_init__ -- same YAML bare-exponent
+        # See ForaoisSourceParams.__post_init__ -- same YAML bare-exponent
         # gotcha applies to mass_bin (e.g. "mass_bin: 1e10" in
         # run_params.yaml parses as the *string* '1e10', not a float).
         self.mass_bin = float(self.mass_bin)
@@ -78,6 +78,8 @@ class SupernovaParams:
     # equal-probability bins. Only used when type is "delayed".
     delay_distribution: str = "single_delay"
     lifetime_Z: float = 0.002
+    # multiplies every progenitor lifetime (1 = the tabulated lifetimes; 0 = instantaneous explosions). Used with delay_distribution "stellar_lifetimes".
+    lifetime_scale: float = 1.0
     n_progenitor_masses: int = 400
     # How much gas the explosions remove. "ashvini": the calibrated mass loading epsilon_p, pi_fid above.
     # "momentum": each supernova removes f_p * p_SN / v_esc. "energy": each removes 2 eps_fb E_SN / v_esc^2.
@@ -99,6 +101,9 @@ class SupernovaParams:
     p_SN_msun_kms: float = 3.0e5   # momentum per supernova, Msun km/s
     eps_fb: float = 0.1            # fraction of the supernova energy that unbinds gas
     E_SN_erg: float = 1.0e51
+    # Fewer, larger explosions: the number of supernovae per Msun of stars is the IMF's divided by this (1 = the IMF's number). The energy
+    # and the momentum of one explosion are E_SN_erg and p_SN_msun_kms; raise E_SN_erg by the same factor to keep the energy per Msun.
+    event_size_factor: float = 1.0
 
 
 @dataclass
@@ -117,6 +122,8 @@ class ReionizationParams:
 class MetalsParams:
     Z_IGM_Zsun: float  # metallicity of inflowing gas, in units of Z_sun (constants.Z_SUN, a mass fraction)
     Z_yield: float     # mass of metals returned per unit mass of stars formed (mass ratio, not Z_sun)
+    # Event integrator: the fraction of an explosion's fresh metals and dust that leaves with its wind before mixing into the gas (0 = all mixes in).
+    direct_loss_fraction: float = 0.0
 
 
 @dataclass
@@ -166,8 +173,8 @@ class SigmaFeedbackParams:
     self-regulation (King 2003, 2005; Power, Zubovas, Nayakshin & King 2011)
     replacing the constant eta_agn AGN wind coupling with one that switches
     on once M_BH crosses the self-regulation mass M_sigma(halo velocity
-    dispersion). See ashvini.black_holes_growth.velocity_dispersion/
-    m_sigma and ashvini.agn_feedback.coupling_switch, and MODELS.md's "AGN
+    dispersion). See ashvini.components.black_hole_pznk11.velocity_dispersion/
+    m_sigma and ashvini.components.blackholes.coupling_switch, and MODELS.md's "AGN
     feedback" section for the equations. Off by default: enabled=False
     reproduces the prior constant-eta_agn behaviour exactly.
     """
@@ -182,7 +189,7 @@ class SigmaFeedbackParams:
     # unclear part of any theory") -- only this bound on the eventual
     # overshoot -- so a hard cutoff at the ceiling is a disclosed modelling
     # choice, not something read off the paper directly. See
-    # black_holes_growth.growth_ceiling and MODELS.md's "AGN feedback"
+    # black_hole_pznk11.growth_ceiling and MODELS.md's "AGN feedback"
     # section. Requires sigma_feedback.enabled=True (the cap without the
     # wind switch on is not a coherent self-regulation model). Off by
     # default: without it, sigma_feedback is a wind-strength switch only
@@ -195,7 +202,7 @@ class SigmaFeedbackParams:
 class SlimDiskParams:
     """
     black_holes.slimdisk -- only read when black_holes.growth_model is
-    "hobbs_slimdisk" (see ashvini.black_holes_growth_slimdisk and
+    "hobbs_slimdisk" (see ashvini.components.black_hole_slimdisk and
     MODELS.md). Ported from the 2026 "Differential Growth" paper's
     standalone prototype; see
     docs/2026_paper_session_code_catalogue.md for provenance.
@@ -205,7 +212,7 @@ class SlimDiskParams:
     compaction_boost: float = 1.0  # fixed Phi_hat multiplier (>=1); see module docstring re: no time-varying/stochastic version here
     r_crit: float = 8.0          # supply/standard-Eddington ratio threshold for the slim-disc cap to engage
     epsilon_f: float = 5.0e-4    # King (2003) energy-driven AGN wind coupling
-    a_star: float = 0.5          # BH spin, via ashvini.spin.epsilon_from_spin -> radiative efficiency epsilon
+    a_star: float = 0.5          # BH spin, via ashvini.processes.spin.epsilon_from_spin -> radiative efficiency epsilon
 
 
 @dataclass
@@ -219,7 +226,7 @@ class BlackHoleParams:
     # "pznk11_freefall" (default): the pre-existing model above (constant
     # free-fall time, hard eddington_multiplier cap, eta_agn/M-sigma
     # feedback). "hobbs_slimdisk": the 2026-paper alternative in
-    # ashvini.black_holes_growth_slimdisk (enclosed-mass free-fall,
+    # ashvini.components.black_hole_slimdisk (enclosed-mass free-fall,
     # graded r_crit cap, King 2003 energy-driven feedback) -- see
     # MODELS.md. Selecting "hobbs_slimdisk" does not change any default
     # behaviour under "pznk11_freefall".
@@ -258,6 +265,11 @@ class EventParams:
     # wind travel time: the gas an explosion will remove is fixed at the explosion, but leaves the reservoir
     # wind_delay_in_crossing_times * r_vir / v_esc later (gas stays available for star formation meanwhile); 0 = at once
     wind_delay_in_crossing_times: float = 0.0
+    # Diagnostics, off in every model: clip_reservoir False lets an explosion remove its full wind demand even when the reservoir holds less
+    # (the gas goes negative and is paid back by later supply); linear_signed True also forms stars from negative gas ("negative stars", whose
+    # explosions carry weight -1), so the whole system is linear in the gas. They test what the clipping does to the sampled-against-smooth offset.
+    clip_reservoir: bool = True
+    linear_signed: bool = False
 
 
 @dataclass
@@ -328,12 +340,12 @@ def load_params(config_file=None) -> Params:
     _reject_legacy_keys(raw)
 
     basics = dict(raw["basics"])
-    pymctrees_raw = basics.pop("pymctrees", None)
+    foraois_raw = basics.pop("foraois", None)
 
     params = Params(
         io=IOParams(
             **basics,
-            pymctrees=PymctreesSourceParams(**pymctrees_raw) if pymctrees_raw else None,
+            foraois=ForaoisSourceParams(**foraois_raw) if foraois_raw else None,
         ),
         sf=StarFormationParams(**raw["star_formation"]),
         sn=SupernovaParams(**raw["supernova"]),
@@ -384,7 +396,7 @@ def print_config(params: Params):
     section("Disc", asdict(params.disc))
 
     from .constants import Z_SUN
-    from .imf import nu_SN
+    from .processes.imf import nu_SN
     print("\n[Resolved units]")
     print(f"  Z_sun (mass fraction)        : {Z_SUN}")
     print(f"  Z_IGM                        : {params.metals.Z_IGM_Zsun} Zsun = {params.metals.Z_IGM_Zsun * Z_SUN:.3e} (mass fraction)")

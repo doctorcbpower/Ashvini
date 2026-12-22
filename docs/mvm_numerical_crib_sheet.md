@@ -12,9 +12,9 @@ paper can be drafted against it. It is not text for the paper. Nothing here has 
   lambda = 0.035, z_seed = 25 -> z = 5, f_BH = 0.5. Strict Eddington (exact step). Momentum-driven AGN outflow,
   removed in proportion from the two gas reservoirs together with the stellar outflow. No recycling.
 * Production: 13 halo masses, 3e10 to 3e13 Msun at 0.25 dex; 240 Zhang & Hui trees per mass; 801 uniform-time steps;
-  dz = 0.05; M_res = 1e4 Msun. Data: `scripts/paper_figures/output/mvm_production_results.json`;
-  numbers below marked (P) are printed by `scripts/paper_figures/mvm_crib_numbers.py`.
-* Numbers marked (D) come from `scripts/paper_figures/diagnostics/logs/` (see the README there); they use their own,
+  dz = 0.05; M_res = 1e4 Msun. Data: `papers/hzbh/scripts/output/mvm_production_results.json`;
+  numbers below marked (P) are printed by `papers/hzbh/scripts/mvm_crib_numbers.py`.
+* Numbers marked (D) come from `papers/hzbh/scripts/diagnostics/logs/` (see the README there); they use their own,
   smaller tree ensembles, and the tree sampler is not seed-reproducible.
 * "Median [16,84]" = median and 16th and 84th percentiles over trees. "16-84 width" = log10(p84/p16).
 * "Delivery test" = the labelled experiment R_nuc = 250 pc, sigma_j = 0.5. It is a sensitivity experiment on the same

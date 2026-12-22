@@ -2,7 +2,7 @@
 
 This document lists the governing equations behind every module in [`ashvini/`](ashvini/) and every parameter that controls them, with defaults as shipped in [`run_params.yaml`](run_params.yaml). For module-to-file mapping and usage, see [README.md](README.md). Line-level detail (exact closed-form solutions used by the vectorised fast path) is in the module docstrings/comments; this document focuses on the physics and the config surface.
 
-Units: masses in Msun, time in Gyr, metallicities in Z_solar units, unless noted. Two different `astropy` cosmologies are used internally: [`utils.py`](ashvini/utils.py) (cosmic time/redshift interpolation, used everywhere) uses **Planck18**; [`reionization.py`](ashvini/reionization.py) uses **Planck15** for its own `H(z)` term. This is a pre-existing inconsistency between modules, not a deliberate modelling choice -- worth knowing if you're chasing small discrepancies in reionization suppression near the LCDM/`H(z)` boundary.
+Units: masses in Msun, time in Gyr, metallicities in Z_solar units, unless noted. One cosmology (Planck18, [`utils.py`](ashvini/utils.py) and [`cosmology.py`](ashvini/cosmology.py)) is used throughout, including the `H(z)` in the reionization correction (which used Planck15 until this was made consistent).
 
 Every reservoir (gas, stars, gas metals, stellar metals, dust, black hole) is evolved as an ODE in cosmic time along a halo's merger history. `main.py` provides two integrators over the same equations: `run1_scalar()` (per-halo, per-timestep `scipy.integrate.solve_ivp`, kept as a trusted reference) and `run_forest()`/`run1()` (the production path, vectorised across all haloes in a forest, using closed-form/quadrature updates instead of `solve_ivp` -- see [Numerical scheme](#numerical-scheme) at the end). Both solve *exactly* the same equations below; they differ only in how the ODEs are stepped.
 
@@ -14,7 +14,7 @@ Used by both star formation and BH growth:
 t_ff(z) = 0.141 * t_Hubble(z)     [Gyr],   t_Hubble(z) = 1/H(z)
 ```
 
-## Star formation ([`star_formation.py`](ashvini/star_formation.py))
+## Star formation ([`components/star_formation.py`](ashvini/components/star_formation.py))
 
 ```
 dM_star/dt = SFR(t, M_gas) = (epsilon_ff / t_ff(z(t))) * M_gas
@@ -24,7 +24,7 @@ dM_star/dt = SFR(t, M_gas) = (epsilon_ff / t_ff(z(t))) * M_gas
 |---|---|---|---|
 | epsilon_ff | `star_formation.efficiency` | 0.015 | Star formation efficiency per free-fall time |
 
-## Gas reservoir ([`gas_evolve.py`](ashvini/gas_evolve.py))
+## Gas reservoir ([`reference/solve_ivp.py`](ashvini/reference/solve_ivp.py), [`components/inflow.py`](ashvini/components/inflow.py))
 
 Cosmological inflow, suppressed by the UV background if enabled:
 
@@ -38,19 +38,19 @@ Gas mass ODE (all baryonic sinks acting on the reservoir):
 dM_gas/dt = Mdot_acc - SFR(t,M_gas) - eta_w(z,M_halo,Z_star)*SFR_wind - Mdot_BH - Mdot_AGN,wind
 ```
 
-- `eta_w` is the supernova mass-loading factor ([below](#supernova-feedback-supernovae_feedbackpy)).
+- `eta_w` is the supernova mass-loading factor ([below](#supernova-feedback-processesfeedbackpy-componentswind_modelpy)).
 - `SFR_wind` is the SFR driving the SN wind, selected by `supernova.type`:
   - `"no"` -> `SFR_wind = 0` (feedback off)
   - `"instantaneous"` -> `SFR_wind = SFR(t, M_gas)` (present-time SFR)
   - `"delayed"` (default) -> `SFR_wind` = the SFR from `supernova.delay_time` Gyr ago
 - `Mdot_BH` is instantaneous BH accretion -- gas flowing into the BH leaves the reservoir the moment it's accreted.
-- `Mdot_AGN,wind = eta_agn * Mdot_BH_delayed` ([AGN feedback](#agn-feedback-agn_feedbackpy)).
+- `Mdot_AGN,wind = eta_agn * Mdot_BH_delayed` ([AGN feedback](#agn-feedback-componentsblackholespy-componentsblack_hole_pznk11py)).
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
 | UV_background enabled | `reionization.UVB_enabled` | True | Whether inflow is suppressed by the UV background |
 
-## Metal enrichment ([`metallicity.py`](ashvini/metallicity.py))
+## Metal enrichment ([`components/chemistry.py`](ashvini/components/chemistry.py))
 
 Gas-phase metal mass. All metallicities are absolute mass fractions inside the code; the config states them in units of Z_sun (`constants.Z_SUN = 0.015`) and the run header prints both:
 
@@ -74,7 +74,7 @@ Stellar metallicity `Z_star = M_Z,star/M_star` (0 if `M_star=0`) feeds back into
 | Z_IGM | `metallicity.Z_IGM_Zsun` | 1.0e-3 | Metallicity of inflowing IGM gas, in units of Z_sun (= 1.5e-5 as a mass fraction) |
 | Z_yield | `metallicity.Z_yield` | 0.06 | Mass of metals returned per unit mass of stars formed (a mass ratio, not in Z_sun) |
 
-## Dust ([`dust.py`](ashvini/dust.py))
+## Dust ([`components/chemistry.py`](ashvini/components/chemistry.py))
 
 ```
 growth_rate       = Y_d * SFR_wind
@@ -96,7 +96,7 @@ dM_dust/dt = growth_rate - destruction_rate - wind_loss
 | Alpha | `dust.dust_alpha` | 8 | Steepness of the destruction-efficiency saturation curve |
 | M_crit | `dust.m_crit` | 1.0e5 Msun | Gas-mass scale at which destruction efficiency saturates |
 
-## Supernova feedback ([`supernovae_feedback.py`](ashvini/supernovae_feedback.py))
+## Supernova feedback ([`processes/feedback.py`](ashvini/processes/feedback.py), [`components/wind_model.py`](ashvini/components/wind_model.py))
 
 Metallicity modulation (smooth logistic step from strong feedback at low `Z_star` to weak feedback at high `Z_star`; the step center/width/floor/ceiling below are hard-coded, not exposed in the YAML; Z_star is converted to units of Z_sun first, so the step is centred on 0.1 Z_sun):
 
@@ -114,7 +114,7 @@ eta_w(z, M_halo, Z_star) = epsilon_p * pi_fid * (10^11.5 / M_halo)^(1/3) * (9/(1
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
-| type | `supernova.type` | `"delayed"` | `"no"` / `"instantaneous"` / `"delayed"` -- which SFR drives the wind (see [gas reservoir](#gas-reservoir-gas_evolvepy)) |
+| type | `supernova.type` | `"delayed"` | `"no"` / `"instantaneous"` / `"delayed"` -- which SFR drives the wind (see [gas reservoir](#gas-reservoir-referencesolve_ivppy-componentsinflowpy)) |
 | delay_time | `supernova.delay_time` | 0.015 Gyr | Lookback time for the delayed-feedback SFR |
 | epsilon_p | `supernova.epsilon_p` | 5 | Mass-loading normalization |
 | pi_fid | `supernova.pi_fid` | 1 | Fiducial mass-loading efficiency multiplier |
@@ -178,13 +178,13 @@ of the gas. The star formation rate is the usual rate applied to that gas only: 
 
 A rate `eps_d * M_gas / t_disc`, with `t_disc = R_d / V_c` the disc's dynamical time, is deliberately not an option. For `R_d` proportional to `R_vir` and `V_c` the halo circular speed, `R_vir / V_c = 1 / (10 H(z))`, so `t_disc` is a fixed multiple of `1 / H(z)` and the law is exactly the usual rate with efficiency `eps = eps_d * 0.141 * 10 sqrt(2) / ((j_d / m_d) * spin)`: 0.855 for `eps_d` = 0.015 and spin 0.035, for every halo and redshift. It would differ only if the spin varied between haloes or the circular speed at `R_d` differed from the halo's. `tests/test_disc.py` checks this.
 
-**Can the usual law be made consistent by changing its efficiency?** For the disc dynamical time law, yes: it is the same law (above). For the Schmidt-Kennicutt law, not with one number (`scripts/disc_star_formation_laws.py`, three haloes per mass; output in `scripts/output/disc_star_formation_laws.txt`). The efficiency per halo free-fall time that it amounts to is about 0.06 at 1e8 Msun, 0.12 at 1e10 and 0.16 at 1e11 (median over time), so it rises with mass, and within each history it changes by a factor of 4 to 7 (5th to 95th percentile; at 1e10 from 0.02 at z = 20 to 0.4 at z = 6) because it grows with the gas surface density (`eps` proportional to `Sigma_gas^(N-1)`). A single efficiency chosen to give the same final stellar mass is 0.12 to 0.14 at 1e8, 0.1 to 1.1 at 1e10 (the stellar mass is not a monotonic function of the efficiency there, so the match is not unique) and 0.5 to 0.7 at 1e11, i.e. different for each mass. With it the gas mass at z = 5 is 0.6 to 0.7 of the Schmidt-Kennicutt value at 1e8, 0.3 to 3 at 1e10 and 0.7 to 1.2 at 1e11, and the star formation rate at early times differs by factors of 3 to several hundred. The gas metallicity is matched to 1 to 30 percent. A constant efficiency therefore reproduces the final stellar mass at a given mass but not the gas content or the history. An efficiency that depends on the gas surface density (and so on mass and time) is needed.
+**Can the usual law be made consistent by changing its efficiency?** For the disc dynamical time law, yes: it is the same law (above). For the Schmidt-Kennicutt law, not with one number (`scripts/model_tests/disc_star_formation_laws.py`, three haloes per mass; output in `scripts/output/disc_star_formation_laws.txt`). The efficiency per halo free-fall time that it amounts to is about 0.06 at 1e8 Msun, 0.12 at 1e10 and 0.16 at 1e11 (median over time), so it rises with mass, and within each history it changes by a factor of 4 to 7 (5th to 95th percentile; at 1e10 from 0.02 at z = 20 to 0.4 at z = 6) because it grows with the gas surface density (`eps` proportional to `Sigma_gas^(N-1)`). A single efficiency chosen to give the same final stellar mass is 0.12 to 0.14 at 1e8, 0.1 to 1.1 at 1e10 (the stellar mass is not a monotonic function of the efficiency there, so the match is not unique) and 0.5 to 0.7 at 1e11, i.e. different for each mass. With it the gas mass at z = 5 is 0.6 to 0.7 of the Schmidt-Kennicutt value at 1e8, 0.3 to 3 at 1e10 and 0.7 to 1.2 at 1e11, and the star formation rate at early times differs by factors of 3 to several hundred. The gas metallicity is matched to 1 to 30 percent. A constant efficiency therefore reproduces the final stellar mass at a given mass but not the gas content or the history. An efficiency that depends on the gas surface density (and so on mass and time) is needed.
 
 **Time step.** A star formation rate much faster than the supernova delay or the step makes the grid result depend on the redshift grid (feedback acts a supernova delay late relative to the step). `GridIntegrator` warns when star formation consumes more than about 26 percent of the gas in a step. The Schmidt-Kennicutt law is first order in the step: 3 percent below the converged value at the resolution of the test trees. The event integrator shortens its substeps to a tenth of the star formation time when the disc option is on.
 
-What this leaves out: the concentration and disc-gravity corrections (the fuller formula in the DiscModels package gives a disc 0.55-0.70 times as large for the cases tried, which `angular_momentum_ratio` can mimic), a spin that changes with time or differs between haloes, the disc's stability (Toomre) condition, molecular hydrogen, and the disc's effect on the dark matter halo. The disc is a test of what a disc-based star formation does, not a disc galaxy model. `scripts/disc_threshold_subset.py` (the threshold; it changes the stellar mass by 3 percent or less for thresholds up to 10 Msun/pc^2) and `scripts/disc_star_formation_laws.py` (the rate law; the Schmidt-Kennicutt law gives 1.5 to 11 times the stars of the usual law at the fiducial parameters, 1e8 to 1e11 Msun) compare them with the usual law on a few haloes.
+What this leaves out: the concentration and disc-gravity corrections (the fuller formula in the DiscModels package gives a disc 0.55-0.70 times as large for the cases tried, which `angular_momentum_ratio` can mimic), a spin that changes with time or differs between haloes, the disc's stability (Toomre) condition, molecular hydrogen, and the disc's effect on the dark matter halo. The disc is a test of what a disc-based star formation does, not a disc galaxy model. `scripts/model_tests/disc_threshold_subset.py` (the threshold; it changes the stellar mass by 3 percent or less for thresholds up to 10 Msun/pc^2) and `scripts/model_tests/disc_star_formation_laws.py` (the rate law; the Schmidt-Kennicutt law gives 1.5 to 11 times the stars of the usual law at the fiducial parameters, 1e8 to 1e11 Msun) compare them with the usual law on a few haloes.
 
-## Black hole growth ([`black_holes_growth.py`](ashvini/black_holes_growth.py))
+## Black hole growth ([`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 Eddington rate (mass-proportional):
 
@@ -226,7 +226,7 @@ Default values:
 | efficiency | `black_holes.efficiency` | 0.001 | `epsilon_BH`, gas-supply growth efficiency (same functional form as SF efficiency) |
 | eddington_multiplier | `black_holes.eddington_multiplier` | 1.0 | `f_Edd`, Eddington cap multiplier (>1 allows super-Eddington growth) |
 
-## AGN feedback ([`agn_feedback.py`](ashvini/agn_feedback.py), [`black_holes_growth.py`](ashvini/black_holes_growth.py))
+## AGN feedback ([`components/blackholes.py`](ashvini/components/blackholes.py), [`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 ```
 Mdot_AGN,wind = eta_agn_eff * Mdot_BH,delayed
@@ -257,7 +257,7 @@ Self-regulated BH mass scale (`m_sigma`, King 2003/2005, PZNK11 eq. 5):
 M_sigma(sigma) = (f_g * kappa_es / (pi * G^2)) * sigma^4
 ```
 
-`kappa_es = sigma_thomson/m_p` is the electron-scattering opacity -- a different quantity from the Eddington-rate constant `kappa` in [Black hole growth](#black-hole-growth-black_holes_growthpy) above, despite the shared name in the literature. `sigma = 0` gives `M_sigma = 0`.
+`kappa_es = sigma_thomson/m_p` is the electron-scattering opacity -- a different quantity from the Eddington-rate constant `kappa` in [Black hole growth](#black-hole-growth-black_hole_pznk11py) above, despite the shared name in the literature. `sigma = 0` gives `M_sigma = 0`.
 
 Effective coupling (`coupling_switch`, replacing the constant `eta_agn`):
 
@@ -288,13 +288,13 @@ PZNK11 do not give an equation for *how* growth halts once `M_BH` approaches `M_
 ceiling(M_halo, z) = M_sigma * (1 + 0.41 * sigma_200 / h(z))
 ```
 
-`sigma_200 = sigma(M_halo, z) / (200 km/s)`, `h(z)` the dimensionless Hubble parameter (`utils.h_of_z`). `growth_cap_enabled: True` (`black_holes_growth.growth_ceiling`) applies this as a **hard cutoff**: `dM_BH/dt = 0` once `M_BH >= ceiling`, implemented by clipping each step's growth-update result to the ceiling (exact, not an approximation -- `M_BH` is monotonically non-decreasing in this model, so clipping the endpoint is equivalent to freezing the ODE the instant it would cross the ceiling). Because `ceiling` grows with the halo (via `sigma`), a previously-capped BH can resume growing later if its halo grows enough to raise the ceiling -- this is a deliberate consequence of tying the cap to the halo's own evolving properties, not a bug.
+`sigma_200 = sigma(M_halo, z) / (200 km/s)`, `h(z)` the dimensionless Hubble parameter (`utils.h_of_z`). `growth_cap_enabled: True` (`black_hole_pznk11.growth_ceiling`) applies this as a **hard cutoff**: `dM_BH/dt = 0` once `M_BH >= ceiling`, implemented by clipping each step's growth-update result to the ceiling (exact, not an approximation -- `M_BH` is monotonically non-decreasing in this model, so clipping the endpoint is equivalent to freezing the ODE the instant it would cross the ceiling). Because `ceiling` grows with the halo (via `sigma`), a previously-capped BH can resume growing later if its halo grows enough to raise the ceiling -- this is a deliberate consequence of tying the cap to the halo's own evolving properties, not a bug.
 
 **The hard cutoff itself is a disclosed modelling choice, not an equation read directly off the paper** -- PZNK11 gives the ceiling value, not the transition's functional form. Checked directly (`tests/test_sigma_feedback.py::test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling`): under the same sustained-accretion, maximal-wind conditions where the wind-only mechanism let `M_BH` grow two orders of magnitude past `M_sigma`, the hard cap holds `M_BH` at >90% of its ceiling throughout.
 
 Out of scope for this mechanism (potential follow-ups): an NFW-profile version of `sigma`/`M_sigma`; a smooth (rather than hard-cutoff) transition at the ceiling; and the competing nuclear-cluster feedback channel (Nayakshin, Wilkinson & King 2009).
 
-## Alternative BH growth model: `growth_model: "hobbs_slimdisk"` ([`black_holes_growth_slimdisk.py`](ashvini/black_holes_growth_slimdisk.py), [`spin.py`](ashvini/spin.py))
+## Alternative BH growth model: `growth_model: "hobbs_slimdisk"` ([`black_hole_slimdisk.py`](ashvini/components/black_hole_slimdisk.py), [`spin.py`](ashvini/processes/spin.py))
 
 Selected via `black_holes.growth_model` (default `"pznk11_freefall"`, the
 model above -- unchanged). Ported from the 2026 "Differential Growth"
@@ -377,7 +377,7 @@ Mdot_wind = (2*epsilon_f*c^2 / sigma^2) * Mdot_BH
 | epsilon_f | `black_holes.slimdisk.epsilon_f` | 5.0e-4 | King (2003) AGN wind coupling |
 | a_star | `black_holes.slimdisk.a_star` | 0.5 | BH spin -> radiative efficiency via `spin.epsilon_from_spin` |
 
-A companion utility, [`seed_mass_function.py`](ashvini/seed_mass_function.py),
+A companion utility, [`seed_mass_function.py`](ashvini/analysis/seed_mass_function.py),
 converts a critical-seed-mass boundary curve (`M_seed,crit(M_halo)`, the
 seed mass below which strict-Eddington growth under this model cannot
 reach a target `f_BH` by some anchor redshift -- see the paper) into
@@ -386,7 +386,7 @@ predicted boosted-fractions for standard seed-formation channels
 log-normal-in-log10(mass) population models for each. Not a rigorously
 derived population synthesis -- see the module docstring.
 
-## Critical seed mass ([`critical_seed.py`](ashvini/critical_seed.py))
+## Critical seed mass ([`critical_seed.py`](ashvini/analysis/critical_seed.py))
 
 General-purpose companion to `seed_mass_function.py` above: given a halo's
 assembly history, finds the black-hole seed mass `M_seed,crit(M_halo)` at
@@ -410,7 +410,7 @@ history (`halo_mass`, `halo_mass_rate`, `redshift`, the same triple
 the 2026 paper's own bespoke gas-supply model.
 
 **Strict Eddington-limited growth means `r_crit -> infinity`, not
-`r_crit=1`.** `black_holes_growth_slimdisk.bh_growth_step_slimdisk`'s
+`r_crit=1`.** `black_hole_slimdisk.bh_growth_step_slimdisk`'s
 closed-form update has three regimes with boundaries
 `M1=A_bh/(kappa_edd*r_crit)` and `M2=A_bh/kappa_edd=M1*r_crit`; at
 `r_crit=1`, `M1=M2` exactly, so the genuine Eddington-limited
@@ -465,7 +465,7 @@ extensively as part of the 2026 paper session (see
 `docs/2026_paper_session_code_catalogue.md`) -- callers relying on this
 module should re-verify their own results were computed after the fix.
 
-## Reionization ([`reionization.py`](ashvini/reionization.py))
+## Reionization ([`reionization.py`](ashvini/components/reionization.py))
 
 Okamoto et al. (2008)-style suppression of baryonic inflow below a characteristic halo mass `M_c(z)`, active only for `z <= 10` (identically 1, i.e. no suppression, above that):
 
@@ -494,22 +494,22 @@ epsilon(z) = d/dz [ ln(1 + exp((z/beta)^gamma)) ]  (evaluated analytically)
 
 `reionization.form` chooses how the suppression is applied to the gas accretion. `"rate_dependent"` (default) is the form above, with the term that depends on the halo growth rate; `docs/UV_SUPPRESSION_AUDIT.md` found that it stops essentially all accretion after z = 5 in haloes below about 1e10 Msun and that it depends on the tree time step. `"equilibrium"` uses only `s(M / M_c(z), omega)`, the suppression of the equilibrium baryon fraction at the halo mass and redshift (Okamoto, Gnedin & Frenk 2008; the form the reservoir model uses, and the form the event integrator always uses): accretion is reduced, not stopped, and the result does not depend on the growth rate or the time step.
 
-## Merger tree input ([`utils.py`](ashvini/utils.py), [`pymctrees_adapter.py`](ashvini/pymctrees_adapter.py))
+## Merger tree input ([`utils.py`](ashvini/utils.py), [`foraois_adapter.py`](ashvini/trees/foraois_adapter.py))
 
-Every equation above consumes a halo's mass/growth-rate history along cosmic time, from either an HDF5 file (`basics.tree_source: file`) or a live [pymctrees](https://github.com/doctorcbpower/pymctrees) forest (`basics.tree_source: pymctrees`). See [README.md](README.md#input-halo-merger-trees) for the config surface. Notable conversions in the adapter: pymctrees' Msun/h masses and backward-in-time ordering are converted to plain Msun / forward-chronological; growth rates are finite-differenced against Ashvini's own (Planck18) `time_at_z`, not pymctrees' internal cosmology; and pre-formation placeholder masses (below pymctrees' resolution) are zeroed to represent "halo does not exist yet," which is what the `M_halo <= 0` guards throughout this document are protecting against.
+Every equation above consumes a halo's mass/growth-rate history along cosmic time, from either an HDF5 file (`basics.tree_source: file`) or a live [foraois](https://github.com/doctorcbpower/foraois) forest (`basics.tree_source: foraois`). See [README.md](README.md#input-halo-merger-trees) for the config surface. Notable conversions in the adapter: foraois' Msun/h masses and backward-in-time ordering are converted to plain Msun / forward-chronological; growth rates are finite-differenced against Ashvini's own (Planck18) `time_at_z`, not foraois' internal cosmology; and pre-formation placeholder masses (below foraois' resolution) are zeroed to represent "halo does not exist yet," which is what the `M_halo <= 0` guards throughout this document are protecting against.
 
 | Parameter | Config key | Default | Meaning |
 |---|---|---|---|
-| tree_source | `basics.tree_source` | `"file"` | `"file"` reads `tree_file`; `"pymctrees"` generates a forest live each run |
+| tree_source | `basics.tree_source` | `"file"` | `"file"` reads `tree_file`; `"foraois"` generates a forest live each run |
 | tree_file | `basics.tree_file` | `./data/inputs/merger_trees.h5` | HDF5 merger-tree input (used when `tree_source: file`) |
-| mass_bin | `basics.mass_bin` | 1.0e10 Msun | z=5 halo mass bin label, used for output naming and `pymctrees` live generation's default `m_res` |
+| mass_bin | `basics.mass_bin` | 1.0e10 Msun | z=5 halo mass bin label, used for output naming and `foraois` live generation's default `m_res` |
 | dir_out | `basics.dir_out` | `./data/outputs/` | Output directory |
 
 ## Minimal Viable Model of the galaxy and nuclear reservoirs ([`reservoir_stock.py`](ashvini/reservoir_stock.py))
 
 The model behind the 2026 paper "Critical seed masses for massive black holes in the early Universe". It is separate from the ODE model above (`main.py`) and is integrated along a halo's main-progenitor history on a uniform cosmic-time grid with an explicit, causally ordered step. **Frozen**; the production calculation and its provenance are in [`docs/PRODUCTION_PROVENANCE.md`](docs/PRODUCTION_PROVENANCE.md). The module docstring is the authoritative statement of what is and is not included.
 
-State: a black hole, two gas reservoirs (galaxy and nuclear), stellar mass at both scales, and a ledger of gas that fails the galaxy criterion. Defaults live in `paper_reservoir_params.yaml`.
+State: a black hole, two gas reservoirs (galaxy and nuclear), stellar mass at both scales, and a ledger of gas that fails the galaxy criterion. Defaults live in `fiducial_parameters.yaml`.
 
 * **Halo supply.** `Mdot_in = zeta_UV(M_halo, z) zeta_ch(M_halo) f_b Mdot_halo`, with the Okamoto et al. (2008) step for `zeta_UV` (`z <= 10`) and `zeta_ch = 1 - s(M_halo/M_hot, phi)`, `M_hot = 4e11 Msun`. `Mdot_halo` is a spline-derived rate from the tree history (`paper_reservoir.grumpy_halo_growth_rate`).
 * **Delivery.** Each step's inflow is a cohort with `ln j ~ N(ln j_med, sigma_j)`, `j_med = lambda sqrt(2) V_vir R_vir`, `sigma_j = 0.5`. Galaxy cut (memoryless): the fraction with `j <= j_thresh(R_gal)`, `j_thresh(R) = sqrt(G M_enc R)`, joins the galaxy; the rest goes to the ledger. Nuclear transfer (with history): each cohort keeps the running maximum of `j_thresh(R_nuc)`, `R_nuc = 100 pc` fixed, `M_enc = M_BH + M_gas,nuc + M_star,nuc` (no dark matter); a later fall of the threshold moves nothing, a later rise releases gas. `transfer_nuc` is the mass moved per step.
@@ -523,7 +523,7 @@ Excluded: black-hole mergers, super-Eddington growth, nuclear dark matter, an ev
 
 ## Numerical scheme
 
-`run1()`/`run_forest()` (the production path) integrate the same five ODEs as `run1_scalar()` (the `solve_ivp` reference), but using closed-form/quadrature updates chosen per-equation:
+`run1()`/`run_forest()` (the production path) integrate the same five ODEs as `reference/solve_ivp.py` (`run1_scalar()`, the `solve_ivp` reference), but using closed-form/quadrature updates chosen per-equation:
 
 - **Stellar mass and stellar metals**: from mass balance over the step: for `dy/dt = F - D*y` the time integral of `D*y` is `y0 + F*dt - y1`, so the stars formed are `(B_sf / D) * (y0 + F*dt - y1)`, exact and conserving mass to round-off (`components/gas.py`, `components/chemistry.py`).
 - **Gas mass, gas metals, dust mass**: each is affine, `dy/dt = forcing - decay*y`, with forcing/decay frozen at the step midpoint redshift -> solved exactly via an exponential integrator (`components/ode.linear_ode_step`).

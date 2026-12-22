@@ -1,7 +1,7 @@
 """
 Tests for run_params.py's config parsing -- specifically the
-tree_source/pymctrees addition (basics.tree_source: "file" (default) or
-"pymctrees", with basics.pymctrees holding the live-generation parameters).
+tree_source/foraois addition (basics.tree_source: "file" (default) or
+"foraois", with basics.foraois holding the live-generation parameters).
 
 load_params() accepts an optional config_file override (see its docstring)
 specifically so these can point at a temporary file instead of the real
@@ -12,7 +12,7 @@ import textwrap
 
 import pytest
 
-from ashvini.run_params import PymctreesSourceParams, load_params
+from ashvini.run_params import ForaoisSourceParams, load_params
 
 
 def _write_config(tmp_path, basics_yaml):
@@ -74,12 +74,12 @@ def _write_config(tmp_path, basics_yaml):
 
 def test_default_project_config_uses_file_tree_source():
     # The real run_params.yaml shipped in the repo -- must still parse to
-    # tree_source='file' with pymctrees=None, the pre-existing behaviour,
+    # tree_source='file' with foraois=None, the pre-existing behaviour,
     # confirming the new fields didn't break loading the actual project
     # config.
     params = load_params()
     assert params.io.tree_source == "file"
-    assert params.io.pymctrees is None
+    assert params.io.foraois is None
     assert params.io.tree_file is not None
 
 
@@ -93,15 +93,15 @@ def test_missing_tree_source_defaults_to_file(tmp_path):
     """)
     params = load_params(config)
     assert params.io.tree_source == "file"
-    assert params.io.pymctrees is None
+    assert params.io.foraois is None
 
 
-def test_pymctrees_tree_source_parses_block(tmp_path):
+def test_foraois_tree_source_parses_block(tmp_path):
     config = _write_config(tmp_path, """
         mass_bin: 1e9
         dir_out: "./data/outputs/"
-        tree_source: "pymctrees"
-        pymctrees:
+        tree_source: "foraois"
+        foraois:
           config: "/path/to/planck2018_camb.yml"
           n_halos: 50
           z0: 5.0
@@ -112,13 +112,13 @@ def test_pymctrees_tree_source_parses_block(tmp_path):
           seed: 42
     """)
     params = load_params(config)
-    assert params.io.tree_source == "pymctrees"
-    assert isinstance(params.io.pymctrees, PymctreesSourceParams)
-    assert params.io.pymctrees.config == "/path/to/planck2018_camb.yml"
-    assert params.io.pymctrees.n_halos == 50
-    assert params.io.pymctrees.z_max == 25.0
-    assert params.io.pymctrees.backend == "numba"
-    assert params.io.pymctrees.seed == 42
+    assert params.io.tree_source == "foraois"
+    assert isinstance(params.io.foraois, ForaoisSourceParams)
+    assert params.io.foraois.config == "/path/to/planck2018_camb.yml"
+    assert params.io.foraois.n_halos == 50
+    assert params.io.foraois.z_max == 25.0
+    assert params.io.foraois.backend == "numba"
+    assert params.io.foraois.seed == 42
 
 
 def test_mass_bin_bare_exponent_yaml_coerced_to_float(tmp_path):
@@ -128,7 +128,7 @@ def test_mass_bin_bare_exponent_yaml_coerced_to_float(tmp_path):
     # "1e10" (as run_params.yaml has always written mass_bin) silently
     # comes back as the *string* '1e10', not a float. This never crashed
     # before because utils.read_trees() defensively did float(mass_bin)
-    # itself; pymctrees_adapter.build_forest_live's `1e-3 * mass_bin` was
+    # itself; foraois_adapter.build_forest_live's `1e-3 * mass_bin` was
     # the first caller that didn't, and blew up with a TypeError.
     # IOParams.__post_init__ now coerces mass_bin explicitly so every
     # caller can rely on it being a real float.
@@ -141,36 +141,36 @@ def test_mass_bin_bare_exponent_yaml_coerced_to_float(tmp_path):
     assert params.io.mass_bin == pytest.approx(1e10)
 
 
-def test_pymctrees_numeric_fields_bare_exponent_yaml_coerced(tmp_path):
+def test_foraois_numeric_fields_bare_exponent_yaml_coerced(tmp_path):
     config = _write_config(tmp_path, """
         mass_bin: 1e9
         dir_out: "./data/outputs/"
-        tree_source: "pymctrees"
-        pymctrees:
+        tree_source: "foraois"
+        foraois:
           config: "/path/to/planck2018_camb.yml"
           m_res: 1e2
           z_max: 25
     """)
     params = load_params(config)
-    assert isinstance(params.io.pymctrees.m_res, float)
-    assert params.io.pymctrees.m_res == pytest.approx(1e2)
-    assert isinstance(params.io.pymctrees.z_max, float)
-    assert params.io.pymctrees.z_max == pytest.approx(25.0)
+    assert isinstance(params.io.foraois.m_res, float)
+    assert params.io.foraois.m_res == pytest.approx(1e2)
+    assert isinstance(params.io.foraois.z_max, float)
+    assert params.io.foraois.z_max == pytest.approx(25.0)
 
 
-def test_pymctrees_block_optional_fields_default(tmp_path):
+def test_foraois_block_optional_fields_default(tmp_path):
     # Only 'config' is required; everything else (n_halos, z0, z_max, dz,
-    # m_res, backend, seed) should fall back to PymctreesSourceParams'
+    # m_res, backend, seed) should fall back to ForaoisSourceParams'
     # dataclass defaults if omitted.
     config = _write_config(tmp_path, """
         mass_bin: 1e9
         dir_out: "./data/outputs/"
-        tree_source: "pymctrees"
-        pymctrees:
+        tree_source: "foraois"
+        foraois:
           config: "/path/to/planck2018_camb.yml"
     """)
     params = load_params(config)
-    assert params.io.pymctrees.n_halos == 100
-    assert params.io.pymctrees.backend == "numpy"
-    assert params.io.pymctrees.m_res is None
-    assert params.io.pymctrees.seed is None
+    assert params.io.foraois.n_halos == 100
+    assert params.io.foraois.backend == "numpy"
+    assert params.io.foraois.m_res is None
+    assert params.io.foraois.seed is None

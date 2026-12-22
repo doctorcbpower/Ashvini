@@ -3,6 +3,8 @@ import h5py
 from astropy.cosmology import Planck18 as cosmo
 import astropy.units as u
 
+from .constants import Gyr_s
+
 
 Omega_m = cosmo.Om0
 Omega_b = cosmo.Ob0
@@ -13,8 +15,8 @@ def mass_bin_group_name(mass_bin):
     """
     HDF5 group-naming convention for a mass bin, e.g. 1e10 -> "01e10",
     5e8 -> "05e08". Shared by read_trees() below and by
-    ashvini.pymctrees_adapter (both the offline scripts/
-    build_trees_from_pymctrees.py path and the live tree_source='pymctrees'
+    ashvini.trees.foraois_adapter (both the offline scripts/
+    build_trees_from_foraois.py path and the live tree_source='foraois'
     path) -- kept in one place so they can't drift apart.
     """
     mass_bin = float(mass_bin)
@@ -85,13 +87,18 @@ def Hubble_time(z):
     return np.interp(z, _z_vals, _Hubble_time_vals)
 
 
+def hubble_rate_per_s(z):
+    """H(z) in 1/s, from the same interpolation table as Hubble_time."""
+    return (1.0 / Hubble_time(z)) / Gyr_s
+
+
 _h_of_z_vals = (cosmo.H(_z_vals) / (100 * u.km / u.s / u.Mpc)).to(u.dimensionless_unscaled).value
 
 
 def h_of_z(z):
     """
     Dimensionless Hubble parameter h(z) = H(z) / (100 km/s/Mpc) -- e.g. for
-    black_holes_growth.growth_ceiling's use of Power, Zubovas, Nayakshin &
+    black_hole_pznk11.growth_ceiling's use of Power, Zubovas, Nayakshin &
     King (2011) eq. 21-22, which is expressed in these units (not H(z) in
     1/Gyr, which is what Hubble_time above gives the reciprocal of).
     """

@@ -25,5 +25,5 @@ export SHMR_OUT="${SHMR_OUT:-$PWD/scripts/output/shmr_z0}"
 N_SHARDS="${N_SHARDS:-200}"
 cd scripts
 for sub in cur_ash cur_en sk_ash sk_en cur_ash_rate; do
-  python space_eval.py "$sub" "${SLURM_ARRAY_TASK_ID:?run with --array=0-199}" "$N_SHARDS"
+  python parameter_space/space_eval.py "$sub" "${SLURM_ARRAY_TASK_ID:?run with --array=0-199}" "$N_SHARDS"
 done

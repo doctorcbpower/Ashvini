@@ -2,12 +2,14 @@
 import numpy as np
 import pytest
 
-from ashvini import halo, imf, utils
+from ashvini.processes import halo, imf
+from ashvini import utils
+from ashvini.constants import Msun_g
 from ashvini.components.wind_model import AshviniLoading, EnergyDrivenWind, MomentumDrivenWind, make_wind_model
-from ashvini.components.delay import (LifetimeDistributionDelay, SupernovaDelay, explosion_time_fractions, make_delay)
+from ashvini.components.delay import LifetimeDistributionDelay, SupernovaDelay, explosion_time_fractions, make_delay
 from ashvini.config import DEFAULT, override
 from ashvini.main import run_forest
-from ashvini.stellar_lifetimes import t_ms_myr
+from ashvini.processes.stellar_lifetimes import t_ms_myr
 
 
 @pytest.fixture
@@ -78,7 +80,7 @@ def test_energy_wind_per_supernova_is_two_eps_E_over_vesc_squared():
     cfg = override(DEFAULT, **{"sn.wind_model": "energy", "sn.eps_fb": 0.1})
     M, z = 1e8, 10.0
     v = halo.v_esc_cms(M, z)
-    expected = 2 * 0.1 * 1e51 / v ** 2 / 1.98892e33
+    expected = 2 * 0.1 * 1e51 / v ** 2 / Msun_g
     c = EnergyDrivenWind(cfg)
     assert float(c.mass_per_supernova(z, M)) == pytest.approx(expected, rel=1e-12)
     assert float(c.mass_loading(z, M)) == pytest.approx(c.nu_SN * expected, rel=1e-12)
@@ -125,7 +127,7 @@ def test_kernel_matrix_agrees_with_the_wind_in_a_run(imf_cfg):
 
 
 def test_stochocc_preset_gives_the_same_star_formation_rate_and_a_valid_config():
-    from ashvini.presets import ashvini_efficiency_for_stochocc, stochocc_smooth_control
+    from ashvini.interface.presets import ashvini_efficiency_for_stochocc, stochocc_smooth_control
     assert ashvini_efficiency_for_stochocc(0.02178) == pytest.approx(0.015, rel=1e-3)
     cfg = stochocc_smooth_control()
     assert (cfg.sn.delay_distribution, cfg.sn.wind_model, cfg.sn.m_sn_max) == ("stellar_lifetimes", "momentum", 100.0)

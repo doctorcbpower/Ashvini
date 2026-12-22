@@ -22,7 +22,7 @@ The foraois hashes in this section are those of the foraois history after its me
 
 * Between foraois `4370a4a` (the last commit before this work) and `767398d`, the only source change is `src/foraois/cosmo_utils.py` (the barrier fix). The production run used `4370a4a` plus that change while it was still uncommitted (inferred from file times); it was committed afterwards as `ec1a66f`, which is the recommended reproducibility pin, not the run-time commit. The exact run-time commit is not known (`docs/PRODUCTION_PROVENANCE.md`).
 * Frozen model: `ashvini/reservoir_stock.py`, sha256 `31c701dd8f298d4b7bfc2bfb4d74f90fbe77106c817670a1432563b86d255f63`, recorded in
-  `scripts/paper_figures/output/mvm_production_results.json` (2026-09-20T15:44:29). `c17_diagnostics.py`, `c17_accessibility_reach.py`, `c17_smooth_assembly.py` and the three `c18_*` scripts assert this hash before running; the `c17_pch08_check*.py` scripts and the `mvm_*.py` diagnostics do not (`docs/PRODUCTION_PROVENANCE.md`, section 3).
+  `papers/hzbh/scripts/output/mvm_production_results.json` (2026-09-20T15:44:29). `c17_diagnostics.py`, `c17_accessibility_reach.py`, `c17_smooth_assembly.py` and the three `c18_*` scripts assert this hash before running; the `c17_pch08_check*.py` scripts and the `mvm_*.py` diagnostics do not (`docs/PRODUCTION_PROVENANCE.md`, section 3).
 * The numba tree sampler is not seed-reproducible: the stored JSON and the logs are the record of the ensembles.
 
 ## 1. Headline results

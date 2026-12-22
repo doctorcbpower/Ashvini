@@ -32,7 +32,7 @@ Decisions 1, 3, 4, 7 of the design note: select on the model's M* afterwards and
 
 - I1. Strata evenly spaced in log M_h, with the same number of trees each.
 - I2. The halo-mass range is set from an assumed M*(M_h) plus a generous margin, only to decide how far to extend; the answer should not depend on it (tested, see 7).
-- I3. The halo mass function is Sheth-Tormen for the Planck 2018 cosmology in the foraois config. Unverified: I have not yet checked whether foraois or pymctrees already provides a mass function, or which mass definition its trees use. The weights depend on this.
+- I3. The halo mass function is Sheth-Tormen for the Planck 2018 cosmology in the foraois config. Unverified: I have not yet checked whether foraois already provides a mass function, or which mass definition its trees use. The weights depend on this.
 - I4. Centrals only (P1) is acceptable for v1.
 
 ## 5. Where the existing code is inconsistent with this
@@ -90,7 +90,7 @@ All with a fake galaxy model where M* is an exact known function of M_h with a k
 
 ## 10. Measured: black hole results against tree resolution (3 Nov 2026)
 
-`scripts/resolution_bh_scan.py`: 200 Zhang-Hui trees per case, fiducial Model (the run_params.yaml defaults, not a tuned set), M_res/M0 = 1e-3 and 1e-4 (the finest allowed at dz = 0.005), and a second seed at 1e-4 as the noise estimate. Medians; "occupied" means haloes with a black hole.
+`scripts/resolution/resolution_bh_scan.py`: 200 Zhang-Hui trees per case, fiducial Model (the run_params.yaml defaults, not a tuned set), M_res/M0 = 1e-3 and 1e-4 (the finest allowed at dz = 0.005), and a second seed at 1e-4 as the noise estimate. Medians; "occupied" means haloes with a black hole.
 
 | M0 (Msun) | M_res/M0 | with BH | channel that fired | z seeded | log M_BH(z=0), occupied | log M* |
 |---|---|---|---|---|---|---|
@@ -117,7 +117,7 @@ Consequence for TreeSample
 - M_BH relations are trustworthy for M_h(z=0) of about 1e11 Msun and above (M* of about 3e8 and above in the fiducial model). Below that, the black hole mass and occupation depend on the tree resolution through the priority order of the seeding channels. `TreeSample` should warn when a BH relation is requested below that mass.
 - Making the dwarf regime resolution-independent needs a change to the seeding prescription itself, which is a modelling decision and needs its own audit.
 
-## 11. Implemented (3 Nov 2026): `ashvini/tree_sample.py`
+## 11. Implemented (3 Nov 2026): `ashvini/trees/tree_sample.py`
 
 Decisions applied: continuous halo masses (stratified, even in log10 M), fixed resolution ratio M_res/M0 = 1e-4 built in batches of 0.1 dex (never finer than 1e-4), Sheth-Tormen weights from foraois, z = 0 only, BH relations flagged below 1e11 Msun (`TreeSample.bh_reliable`; the warning itself belongs to the relation step, which knows which haloes were selected).
 

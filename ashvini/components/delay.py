@@ -34,7 +34,7 @@ def delay_lookback_index(cosmic_time, t_d):
     represented an effective delay tens of times longer than t_d by the
     time the integration reached low z (verified directly: 182 steps
     calibrated to 15 Myr near z=25 corresponded to ~530 Myr by z=5 for a
-    z_max=25 pymctrees-adapted tree). That silently washed out the
+    z_max=25 foraois-adapted tree). That silently washed out the
     delayed-feedback oscillations the model is specifically built to
     produce. This recomputes the lookback per-step from actual elapsed
     time instead of a step count.
@@ -125,13 +125,13 @@ class LifetimeDistributionDelay:
     """
 
     def __init__(self, cfg, cosmic_time):
-        from ..imf import quantile_progenitor_masses, progenitor_slope
-        from ..stellar_lifetimes import t_ms_myr
+        from ..processes.imf import quantile_progenitor_masses, progenitor_slope
+        from ..processes.stellar_lifetimes import t_ms_myr
         self.eff_type = cfg.sn.type
         masses = quantile_progenitor_masses(
             cfg.sn.n_progenitor_masses, cfg.sn.m_sn_min, cfg.sn.m_sn_max, progenitor_slope(cfg.sn.imf)
         )
-        self.lifetimes_gyr = t_ms_myr(masses, cfg.sn.lifetime_Z) * 1.0e-3
+        self.lifetimes_gyr = cfg.sn.lifetime_scale * t_ms_myr(masses, cfg.sn.lifetime_Z) * 1.0e-3
         self.cosmic_time = np.asarray(cosmic_time, dtype=float)
         self.fractions = explosion_time_fractions(self.cosmic_time, self.lifetimes_gyr)
 

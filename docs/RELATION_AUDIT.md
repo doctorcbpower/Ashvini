@@ -86,7 +86,7 @@ rel.metadata       # the settings, x_scale, bin edges, thresholds: so a result s
 - I1 to I5: the bin width, the thresholds (20 trees, 2 per cent at the range edge, 10 per cent below 1e11 Msun) and the block bootstrap: accept, or give different values.
 - A3: flagged bins excluded from fits by default?
 
-## 10. Implemented (3 Nov 2026): `ashvini/relation.py`, `Model.relation`
+## 10. Implemented (3 Nov 2026): `ashvini/interface/relation.py`, `Model.relation`
 
 Agreed: `x_scale` default 1.0 with the note in the output and metadata (A1). The other inferred values (I1 to I8) were used as proposed and are arguments (`bins`, `min_ess`, `edge_dex`, `edge_fraction`, `bh_fraction`, `block`, `n_boot`); flagged bins are returned and marked, and `Relation.usable` gives the unflagged ones for a fit (A3).
 

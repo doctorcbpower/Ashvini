@@ -183,4 +183,10 @@ The suite runs against a small downsampled merger-tree fixture (`tests/fixtures/
 For more information about the model, please refer to (and kindly cite!) the following publications:
 
 1. Menon & Power 2024, **On bursty star formation during cosmological reionisation – how does it influence the baryon mass content of dark matter halos?**, _Publications of the Astronomical Society of Australia_, 41, id.e049, 11 pp. [DOI: 10.1017/pasa.2024.39](https://ui.adsabs.harvard.edu/abs/2024PASA...41...49M/abstract)
-1. Menon, Balu & Power 2025, **On bursty star formation during cosmological reionization -- influence on the metal and dust content of low-mass galaxies**, submitted to _Publications of the Astronomical Society of Australia_, [arXiv link](https://arxiv.org/abs/2508.08363)
+1. Menon, Balu & Power 2026, **On bursty star formation during cosmological reionisation – influence on the metal and dust content of low-mass galaxies**, _Publications of the Astronomical Society of Australia_, 43, e050. [DOI: 10.1017/pasa.2026.10182](https://doi.org/10.1017/pasa.2026.10182)
+
+## Papers that use Ashvini
+
+* Menon, Balu & Power 2026, [On bursty star formation during cosmological reionisation – influence on the metal and dust content of low-mass galaxies](https://www.cambridge.org/core/journals/publications-of-the-astronomical-society-of-australia/article/on-bursty-star-formation-during-cosmological-reionisation-influence-on-the-metal-and-dust-content-of-lowmass-galaxies/D34F378B20BC3EC624A5F43F0E2BE016), _PASA_, 43, e050.
+* Power & Balu 2027, [foraois: Fast, flexible extended Press–Schechter merger trees with a general first-crossing solver](https://www.sciencedirect.com/science/article/pii/S2213133726001563), _Astronomy and Computing_, 58, 101214.
+* Power & Balu 2026, [Discrete Supernovae and the Limits of Continuous Models in Low-Mass Dark Matter Halos](https://arxiv.org/abs/2611.15335), arXiv:2611.15335.

@@ -38,6 +38,16 @@ The default, `as_published`, reproduces the paper. `papers/published.py` lists w
 With `present`, final stellar, gas and metal masses are roughly 3 to 25 times higher in the 10⁷ and 10¹⁰ M⊙ haloes, and the
 delayed haloes of 10⁷ M⊙ keep some gas. The paper's conclusions should be rechecked against that run.
 
+## What each correction does
+
+`python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.
+
+- **Accretion rate** sets the masses: stellar masses rise about 25 times at 10⁷ M⊙ and 12 to 13 times at 10¹⁰ to 10¹¹ M⊙.
+- **Delay** sets the burstiness. Correcting it alone, the fraction of delayed 10⁷ M⊙ haloes that lose all their gas between 0.25 Gyr
+  and z = 7 falls from about 0.9 to 0.08. With the rate corrected too it is 0.65, mostly before 0.4 Gyr and never after 0.6 Gyr.
+- **Dust destruction** changes the dust mass at z = 5 by less than a factor of 2.5; it matters more earlier (Fig. 8).
+- Keeping only every 2nd or 4th step of the trees leaves the corrected results unchanged to better than a few per cent.
+
 ## Comparison (by eye against the arXiv v2 figures)
 
 All eight figures agree (Figs. 5 and 7 against the files in the arXiv source; Fig. 5 without its observational points).

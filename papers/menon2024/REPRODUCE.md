@@ -38,6 +38,16 @@ is what the August 2024 code did.
 
 With `present`, final stellar masses are more than ten times higher.
 
+## What each correction does
+
+`python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.
+
+- **Accretion rate** sets the masses: stellar masses rise about 25 times at 10⁷ M⊙ and 12 to 13 times at 10¹⁰ to 10¹¹ M⊙.
+- **Delay** sets the burstiness. Correcting it alone, the fraction of delayed 10⁷ M⊙ haloes that lose all their gas between 0.25 Gyr
+  and z = 7 falls from about 0.9 to 0.08. With the rate corrected too it is 0.65, mostly before 0.4 Gyr and never after 0.6 Gyr.
+- **H(z) units** changes little on its own: up to about a factor of 2 in gas at 10⁷ M⊙.
+- Keeping only every 2nd or 4th step of the trees leaves the corrected results unchanged to better than a few per cent.
+
 ## Comparison (`as_published` against the arXiv v1 figures)
 
 Agrees: Fig. 1; Fig. 3 in shape, the delayed bursts, and the final stellar masses (140 and 230 M⊙ against about 180 and 210).

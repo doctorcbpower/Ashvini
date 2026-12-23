@@ -16,11 +16,11 @@ guaranteed to come out the same from the same seed, so the cached trees in `feed
 
 ## trials.py: on the Kravtsov & Manwadkar set-up
 
-Slope is d log M* / d log M_h at z = 0.1 over 10^10.5 - 10^11.5 Msun; Moster's is 2.67. The fiducial model gives 1.76.
+Slope is d log M* / d log M_h at z = 0.1 over 10^10.5 - 10^11.5 Msun; Moster's is 2.67. The fiducial model gives 1.70 on these trees.
 
 | Study | What it varies | Result |
 |---|---|---|
-| `scaling` | wind exponent, normalisation and offset | exponent 0.6-0.7 gives 2.5, matching at z = 0.1 only; 2-5 times low at z >= 1 and needs more than the supernova energy below 10^10.3 Msun |
+| `scaling` | wind exponent, normalisation and offset | exponent 0.6-0.7 gives 2.4-2.5, matching at z = 0.1 only; 2-5 times low at z >= 1 and needs more than the supernova energy below 10^10.3 Msun |
 | `surface_density` | loading set by disc surface density and metallicity | best only where the energy limit sets it everywhere |
 | `cutoff` | the inflow cut-off above 4e11 Msun | accounts for part of the shortfall of massive haloes, mostly at z = 0.1 |
 | `switching` | momentum driving rolling over to energy driving | 1.3 - 1.6: the two differ by one power of v_esc only |

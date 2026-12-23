@@ -27,7 +27,7 @@ fit = ["emcee", "corner"]
 dev = ["pytest", "matplotlib", "numba", "emcee", "corner"]
 
 [tool.setuptools.packages.find]
-include = ["ashvini*", "paper_drivers*", "papers*"]
+include = ["ashvini*", "paper_drivers*", "papers*", "studies*"]
 
 [tool.setuptools.package-data]
 ashvini = ["data/*.dat"]

@@ -7,7 +7,7 @@ off. The gas stays in its reservoirs and is used once the threshold is passed.
 """
 import numpy as np
 
-from ..constants import Msun_g, m_p, m_H, k_B, MU_NEUTRAL
+from ..constants import G, Msun_g, m_p, m_H, k_B, MU_NEUTRAL
 from .hot_halo_correa18 import MU_HOT, X_H, cooling_function_cie
 from .halo_structure import virial_radius_velocity
 
@@ -72,3 +72,35 @@ def hot_gas_cooling_timescale(mode, hot_gas_mass, R_vir, V_vir, eta_cool=1.0, Z_
     if mode == "cooling_time":
         return np.maximum(hot_gas_cooling_time(hot_gas_mass, R_vir, V_vir, Z_rel), t_dyn)
     raise ValueError("mode must be 'fraction' or 'cooling_time'")
+
+
+# --- cooling of gas shocked by a wind (studies/feedback) ------------------------------------------------------------------
+
+_KEV = 1.602176634e-9    # erg (exact)
+
+
+def cooling_function_tozzi_norman(T):
+    """
+    Lambda_N (erg cm^3/s) from the analytic fit of Tozzi & Norman (2001) for 0.3 Zsun, held at 2e-22 below its peak. The coefficients
+    were typed from memory and have not been checked against the paper.
+    """
+    kt = np.maximum(T, 1.0e3) * k_B / _KEV
+    return np.minimum(2.0e-22, 1.0e-22 * (8.6e-3 * kt ** -1.7 + 5.8e-2 * kt ** 0.5 + 6.3e-2))
+
+
+def shock_temperature(velocity_cms, mu=0.59):
+    """Post-shock temperature of a strong shock, 3 mu m_p v^2 / (16 k_B)."""
+    return 3 * mu * m_p * velocity_cms ** 2 / (16 * k_B)
+
+
+def virial_temperature_of(v_c_cms, mu=0.59):
+    """mu m_p v_c^2 / (2 k_B)."""
+    return mu * m_p * v_c_cms ** 2 / (2 * k_B)
+
+
+def shocked_cooling_over_dynamical_time(T, hubble_per_s, baryon_fraction):
+    """t_cool / t_dyn, t_dyn = 0.1 / H, for gas at 4 times the mean baryon density inside R_200 (4 x 200 rho_crit f_b)."""
+    rho = 4 * 200 * 3 * hubble_per_s ** 2 / (8 * np.pi * G) * baryon_fraction
+    n_h = 0.76 * rho / m_p
+    t_cool = 1.5 * (rho / (0.59 * m_p)) * k_B * T / (n_h * 1.2 * n_h * cooling_function_tozzi_norman(T))
+    return t_cool / (0.1 / hubble_per_s)

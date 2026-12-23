@@ -18,7 +18,7 @@ A second, simpler AGN wind, a constant mass per unit black hole growth with an o
 """
 import numpy as np
 
-from ..constants import Z_SUN, c
+from ..constants import Msun_g, Z_SUN, c
 from .halo import isothermal_velocity_dispersion
 
 
@@ -112,3 +112,46 @@ def take_from_gas(wind_demand, gas_gal, gas_nuc):
     share = np.where(wind_demand > 0, take / np.where(wind_demand > 0, wind_demand, 1.0), 0.0)
     capped = wind_demand > pool
     return take, keep, share, capped
+
+
+# --- trial prescriptions (studies/feedback): not reachable from run_params ----------------------------------------------
+
+E_SN_PER_STELLAR_MASS = 1.0e49 / Msun_g     # (cm/s)^2: one 1e51 erg supernova per 100 Msun of stars formed
+
+
+def surface_density_loading(sigma_gas, z_gas_zsun, v_esc_cms, *, norm, sigma_slope, metal_slope, max_energy_fraction):
+    """
+    eta = norm (Sigma_gas / 10 Msun/pc^2)^-sigma_slope (Z_gas / 0.2 Zsun)^-metal_slope, no more than the loading that spends
+    max_energy_fraction of the supernova energy on lifting the gas to v_esc. With no gas surface density, that limit.
+    """
+    cap = 2.0 * max_energy_fraction * E_SN_PER_STELLAR_MASS / v_esc_cms ** 2
+    ok = sigma_gas > 0
+    eta = norm * (np.where(ok, sigma_gas, 10.0) / 10.0) ** -sigma_slope * (np.maximum(z_gas_zsun, 1.0e-3) / 0.2) ** -metal_slope
+    return np.where(ok, np.minimum(eta, cap), cap)
+
+
+def energy_weight_unbinding(sn_energy, binding_energy, q_half):
+    """Weight of energy driving, q / (q + q_half), with q = supernova energy over the binding energy of the gas."""
+    q = sn_energy / np.where(binding_energy > 0, binding_energy, 1.0)
+    q = np.where(binding_energy > 0, q, 0.0)
+    return q / (q + q_half)
+
+
+def energy_weight_density(sigma_gas, sigma_half):
+    """Weight of energy driving, 1 / (1 + (Sigma_gas / sigma_half)^2): momentum driving in dense gas."""
+    return 1.0 / (1.0 + (sigma_gas / sigma_half) ** 2)
+
+
+def infall_wind_ratio(sfr, inflow_rate, v_c_cms, *, energy_fraction, wind_speed_cms=None):
+    """
+    Rate of energy (wind_speed_cms None) or momentum in a hot wind over that of the infall at v_c:
+        energy    2 eps E_SN SFR / (Mdot_in v_c^2)          momentum  2 eps E_SN SFR / (v_wind Mdot_in v_c)
+    sfr and inflow_rate in the same units; energy_fraction is the share of the supernova energy in the hot wind.
+    """
+    speed = v_c_cms if wind_speed_cms is None else wind_speed_cms
+    return 2.0 * energy_fraction * E_SN_PER_STELLAR_MASS * sfr / (inflow_rate * speed * v_c_cms)
+
+
+def mach_coupling(v_c_cms, *, eps_100, slope, eps_max):
+    """min(eps_max, eps_100 (100 km/s / v_c)^slope): coupling that rises in shallow haloes, where a wind is more supersonic."""
+    return np.minimum(eps_max, eps_100 * (1.0e7 / v_c_cms) ** slope)

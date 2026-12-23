@@ -29,6 +29,7 @@ import numpy as np
 import pytest
 
 from ashvini import utils
+from ashvini.config import override
 from ashvini.main import run1
 from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.run_params import PARAMS
@@ -51,6 +52,9 @@ OUTPUT_KEYS = [
 # other ODEs -- see _bh_growth_step in main.py.
 CROSS_VALIDATION_RTOL = {"bh_mass": 0.03}
 DEFAULT_CROSS_VALIDATION_RTOL = 0.02
+
+# the pinned values were captured without accretion smoothing
+UNSMOOTHED = override(**{"accretion.smoothing_t_dyn": 0.0})
 
 # Reference "final timestep" values for halo 0 in the 1e10 mass bin, captured
 # from the current (vectorised) run1() implementation (see module docstring).
@@ -140,7 +144,7 @@ def test_run1_output_shapes_and_validity(tree_data):
 
 def test_run1_matches_reference_baseline(tree_data):
     halo_masses, halo_mass_rates, redshift = tree_data
-    result = run1(halo_masses[0], halo_mass_rates[0], redshift)
+    result = run1(halo_masses[0], halo_mass_rates[0], redshift, config=UNSMOOTHED)
 
     for key, expected in REFERENCE_FINAL_VALUES.items():
         actual = result[key][-1]

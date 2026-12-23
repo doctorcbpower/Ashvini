@@ -5,7 +5,7 @@ What each correction to the published behaviour (papers/published.py) changes, o
 
 Three corrections each: the accretion rate (dm_h/dt, not dm_h/dz), the delay (t_d in time, not a number of steps), and for 2024 the
 numerics (each step its own length, and instantaneous feedback at the current redshift: menon2024/published.py), for 2025 the dust
-destruction. All eight combinations are run, and for 2024 also the present model. It reruns the present model on every 2nd and 4th step
+destruction. All eight combinations are run, without accretion smoothing as in the papers, and also the present model, which has it. It reruns the present model on every 2nd and 4th step
 of the trees, to see that the numbers do not depend on the step length.
 Writes summary.json, summary.md and a figure under <output root>/corrections/.
 """
@@ -45,6 +45,8 @@ def run(cfg, mass, rate, z, fixed, paper):
         return SimpleNamespace(gas_mass=gas, stars_mass=stars, dust_mass=np.full_like(gas, np.nan)), published_2024.cosmic_time(z)
     if fixed is None:
         fixed = {"rate", "delay", "dust"}
+    else:                                   # the corrections are to the papers, which smoothed nothing
+        cfg = config.override(cfg, **{"accretion.smoothing_t_dyn": 0.0})
     model = GridIntegrator(cfg)
     model.inflow = CosmicInflow(cfg)
     model.delay_factory = (lambda t: make_delay(cfg, t)) if "delay" in fixed else (lambda t: StepCountDelay(cfg, t))
@@ -92,7 +94,7 @@ def main():
         base = specification(paper)
         for mass_bin, feedback in itertools.product(MASSES[paper], FEEDBACK):
             cfg = config.override(**{**base, "sn.type": feedback})
-            for fixed in combinations(paper) + ([None] if paper == "2024" else []):
+            for fixed in combinations(paper) + [None]:
                 mass, rate = trees(mass_bin, "present" if fixed is None or "rate" in fixed else "as_published")
                 state, t = run(cfg, mass, rate, z, fixed, paper)
                 results.append({"paper": paper, "mass": mass_bin, "feedback": feedback, "fixed": label(fixed),

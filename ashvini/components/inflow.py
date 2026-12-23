@@ -1,8 +1,23 @@
 import numpy as np
 
 from . import reionization as reion
+from .. import utils
 from ..config import resolve
+from ..fiducial_parameters import FIDUCIAL
+from ..processes.accretion import smoothed_rate, cold_hot_mode_suppression
 from ..utils import Omega_b, Omega_m
+
+
+def smoothed_growth_rate(redshift, halo_mass_rate, cfg=None):
+    """
+    Halo growth rate after cfg.accretion.smoothing_t_dyn halo dynamical times, R_200 / V_200 = 1 / (sqrt(delta_vir / 2) H(z)).
+    ``halo_mass_rate`` is (..., n) on the redshift grid ``redshift`` (n,). With the setting at 0 it is returned as given.
+    """
+    fraction = resolve(cfg).accretion.smoothing_t_dyn
+    if fraction == 0:
+        return halo_mass_rate
+    hubble = utils.cosmo.H(redshift).to("1/Gyr").value
+    return smoothed_rate(halo_mass_rate, utils.time_at_z(redshift), fraction / (np.sqrt(0.5 * FIDUCIAL.delta_vir) * hubble))
 
 
 def gas_inflow_rate(redshift, halo_mass, halo_mass_dot, UV_background=None, cfg=None):
@@ -35,7 +50,7 @@ def gas_inflow_rate(redshift, halo_mass, halo_mass_dot, UV_background=None, cfg=
 
 class CosmicInflow:
     """
-    Gas accretion rate on to the galaxy: the halo mass growth rate times the baryon fraction, reduced by
+    Gas accretion rate on to the galaxy: the halo mass growth rate, smoothed (smoothed_growth_rate), times the baryon fraction, reduced by
     the photoionisation (UV) suppression after reionisation (Okamoto et al 2008; cfg.reionization).
     See gas_inflow_rate above for the equation. The UV suppression lives inside this function, so
     replacing the inflow replaces it too.
@@ -45,5 +60,13 @@ class CosmicInflow:
         self.config = config  # None = config.DEFAULT
 
     def rate(self, redshift, halo_mass, halo_mass_rate):
-        """Msun/Gyr, same shape as halo_mass."""
-        return gas_inflow_rate(redshift, halo_mass, halo_mass_rate, cfg=self.config)
+        """Msun/Gyr, same shape as halo_mass. The last axis is the time grid; every halo shares the redshifts."""
+        grid = np.asarray(redshift, dtype=float)
+        halo_mass_rate = smoothed_growth_rate(grid if grid.ndim == 1 else grid[0], halo_mass_rate, self.config)
+        rate = gas_inflow_rate(redshift, halo_mass, halo_mass_rate, cfg=self.config)
+        acc = resolve(self.config).accretion
+        if acc.preventive_factor != 1.0:
+            rate = rate * acc.preventive_factor
+        if acc.hot_mass_Msun is not None:
+            rate = rate * cold_hot_mode_suppression(halo_mass, M_hot=acc.hot_mass_Msun, phi=acc.hot_sharpness)
+        return rate

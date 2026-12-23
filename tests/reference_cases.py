@@ -14,6 +14,7 @@ import json
 import numpy as np
 
 from ashvini import main, utils
+from ashvini.config import override
 from ashvini.reference.solve_ivp import run1_scalar
 from ashvini.run_params import PARAMS
 
@@ -41,6 +42,7 @@ CASES["m_sn_max-100"] = dict(m_sn_max=100.0)
 
 def apply_case(mp, case):
     """Set parameters for one case on config.DEFAULT through `mp` (a pytest MonkeyPatch), so everything is restored after."""
+    mp.setattr(PARAMS.accretion, "smoothing_t_dyn", 0.0)      # the outputs were captured before the rate was smoothed
     if "sn_type" in case: mp.setattr(PARAMS.sn, "type", case["sn_type"])
     if "t_d" in case: mp.setattr(PARAMS.sn, "delay_time", case["t_d"])
     if "uv" in case: mp.setattr(PARAMS.reion, "UVB_enabled", case["uv"])
@@ -76,7 +78,7 @@ def run_case(case):
 
 def run_scalar_reference():
     halo_mass, rate, z = read_bin(1e10)
-    res = run1_scalar(halo_mass[0], rate[0], z)
+    res = run1_scalar(halo_mass[0], rate[0], z, config=override(**{"accretion.smoothing_t_dyn": 0.0}))
     return {k: {"final": [float(res[k][-1])], "sum": float(np.sum(res[k]))} for k in KEYS}
 
 

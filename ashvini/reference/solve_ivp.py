@@ -17,7 +17,7 @@ from ..components import black_hole_pznk11 as bh_growth
 from ..components import blackholes, wind_model
 from ..components.chemistry import igm_metallicity, supernovae_per_msun
 from ..components.delay import delay_lookback_index as _delay_lookback_index, effective_sn_type as _effective_sn_type, step_feedback_type as _step_feedback_type
-from ..components.inflow import gas_inflow_rate
+from ..components.inflow import gas_inflow_rate, smoothed_growth_rate
 from ..config import resolve
 from ..processes.black_holes import strict_eddington_step as _bh_growth_step
 from ..processes.star_formation import time_freefall
@@ -220,6 +220,8 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
     build_forest_numpy()/build_forest_numba() backends. Not used by run().
     """
     cfg = resolve(config)
+    if cfg.sf.return_fraction:
+        raise NotImplementedError("the reference solver has no stellar mass return (star_formation.return_fraction)")
     cosmic_time = utils.time_at_z(redshift)  # Gyr
 
     n = len(cosmic_time)
@@ -233,7 +235,7 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
     bh_mass = np.zeros(n)
 
     gas_accretion_rate = gas_inflow_rate(
-        redshift, halo_mass, halo_mass_rate, cfg=config
+        redshift, halo_mass, smoothed_growth_rate(redshift, halo_mass_rate, config), cfg=config
     )
 
     eff_sn_type = _effective_sn_type(cfg)

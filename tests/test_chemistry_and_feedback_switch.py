@@ -15,7 +15,7 @@ from ashvini.processes.imf import nu_SN
 from ashvini.run_params import PARAMS, load_params
 from ashvini.components import wind_model as sn
 from ashvini.components.chemistry import igm_metallicity
-from ashvini.components.inflow import gas_inflow_rate
+from ashvini.components.inflow import gas_inflow_rate, smoothed_growth_rate
 
 warnings.filterwarnings("ignore")
 
@@ -64,7 +64,7 @@ def test_no_feedback_switches_off_dust_destruction_and_wind_removal_too():
 def test_stars_and_gas_conserve_baryons_without_feedback():
     # Without feedback, gas + stars must equal the integrated inflow: no first-order lag in the stars.
     res = _run("no")
-    A = gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
+    A = gas_inflow_rate(res["redshift"], res["halo_mass"], smoothed_growth_rate(res["redshift"], res["halo_mass_rate"]), False)[0]
     inflow = np.sum(A[:-1] * np.diff(res["cosmic_time"]))
     total = res["gas_mass"][0, -1] + res["stars_mass"][0, -1]
     assert total == pytest.approx(inflow, rel=1e-9)
@@ -80,7 +80,7 @@ def test_stellar_mass_step_dependence_is_only_the_inflow_rule():
 
 def test_stellar_metals_conserve_metals_without_feedback():
     res = _run("no")
-    A = gas_inflow_rate(res["redshift"], res["halo_mass"], res["halo_mass_rate"], False)[0]
+    A = gas_inflow_rate(res["redshift"], res["halo_mass"], smoothed_growth_rate(res["redshift"], res["halo_mass_rate"]), False)[0]
     inflow_metals = igm_metallicity() * np.sum(A[:-1] * np.diff(res["cosmic_time"]))
     total = res["gas_metals"][0, -1] + res["stars_metals"][0, -1]
     assert total == pytest.approx(inflow_metals, rel=1e-9)

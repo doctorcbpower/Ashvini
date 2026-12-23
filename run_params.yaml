@@ -25,8 +25,17 @@ basics:
   #   backend: "numpy"   # or "numba"
   #   seed: null
 
+accretion:
+  # The halo growth rate reaches the galaxy through a store that empties on this many halo dynamical times, 1 / (10 H(z)).
+  # It spreads the gas of a merger over time without losing any. 0: no smoothing.
+  smoothing_t_dyn: 0.5
+  # preventive_factor: 1.0  # multiplies the gas inflow
+  # hot_mass_Msun: 4.0e+11  # inflow falls off above this halo mass; off when absent
+  # hot_sharpness: 4.0
+
 star_formation:
   efficiency: 0.015
+  # return_fraction: 0.0    # share of new stellar mass returned to the gas at once (MODELS.md; grid integrator only)
 
 supernova:
   # type: "no" # "instantaneous", "no", "delayed" 
@@ -56,6 +65,7 @@ reionization:
 metallicity:
   Z_IGM_Zsun: 1.0e-3 # metallicity of inflowing gas in units of Z_sun (Z_sun = 0.015 as a mass fraction, constants.Z_SUN)
   Z_yield: 0.06
+  # wind_enhancement: 1.0   # Z_wind / Z_gas of the supernova wind
 
 dust:
   m_swept: 1.0e+3 #Swept-up mass in SNe; epsilon_d x M_ISM
@@ -78,6 +88,10 @@ black_holes:
   # "hobbs_slimdisk" reads the slimdisk: block below instead of
   # efficiency/eddington_multiplier/eta_agn above.
   growth_model: "pznk11_freefall"
+  # The AGN wind of "pznk11_freefall": "mass_loading" (default, eta_agn x the accretion rate) or "msigma_energy" (that below the
+  # M-sigma mass, King's energy-driven wind with coupling epsilon_f above it).
+  # wind_model: "msigma_energy"
+  # epsilon_f: 5.0e-4
   # slimdisk:
   #   eta_acc: 0.005           # nuclear accretion efficiency
   #   R_nuc_pc: 100.0          # fixed nuclear radius, pc
@@ -137,4 +151,5 @@ black_holes:
 #   spin_parameter: 0.035
 #   angular_momentum_ratio: 1.0                    # j_d / m_d
 #   critical_surface_density_Msun_pc2: 5.0         # gas below this surface density forms no stars; 0 = no threshold
-#   star_formation_law: halo_free_fall             # or schmidt_kennicutt (then schmidt_kennicutt_normalisation, schmidt_kennicutt_slope)
+#   star_formation_law: halo_free_fall             # or schmidt_kennicutt (then schmidt_kennicutt_normalisation, schmidt_kennicutt_slope),
+#                                                  # or molecular (then h2_depletion_time_Gyr, self_shielding_Msun_pc2, dust_to_metals)

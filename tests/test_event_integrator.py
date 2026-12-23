@@ -118,7 +118,8 @@ def test_stochastic_ensemble_mean_matches_the_smooth_control_in_a_gas_rich_halo(
 
 
 def test_smooth_events_agree_with_the_grid_integrator_with_the_imf_delays():
-    cfg = cfg_with(**{"sn.wind_model": "momentum", "sn.f_p": 0.7646})
+    # the event integrator takes its supply from the masses, unsmoothed, so the grid is compared without smoothing too
+    cfg = cfg_with(**{"sn.wind_model": "momentum", "sn.f_p": 0.7646, "accretion.smoothing_t_dyn": 0.0})
     z = np.linspace(20, 6, 120)
     Mh = 1e9 * np.exp(-0.5 * (z - 6))[None, :]
     Mdot = np.gradient(Mh, utils.time_at_z(z), axis=1)

@@ -127,12 +127,12 @@ def test_disabled_sigma_feedback_reproduces_pinned_run1_baseline():
     # False in run_params.yaml) -- run1() on the pinned test fixture must
     # therefore reproduce test_run1.py's REFERENCE_FINAL_VALUES exactly,
     # confirming this feature introduces no behaviour change when disabled.
-    from tests.test_run1 import REFERENCE_FINAL_VALUES
+    from tests.test_run1 import REFERENCE_FINAL_VALUES, UNSMOOTHED
 
     halo_masses, halo_mass_rates, redshift = utils.read_trees(
         file_path=FIXTURE_PATH, mass_bin=1e10
     )
-    result = main.run1(halo_masses[0], halo_mass_rates[0], redshift)
+    result = main.run1(halo_masses[0], halo_mass_rates[0], redshift, config=UNSMOOTHED)
 
     for key, expected in REFERENCE_FINAL_VALUES.items():
         assert result[key][-1] == pytest.approx(expected, rel=1e-6)

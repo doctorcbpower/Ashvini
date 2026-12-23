@@ -80,7 +80,7 @@ class GridIntegrator:
             StarFormation(self.star_formation),
             GridBlackHoleStep(black_hole),
             GridFeedback(self.wind_model, delay),
-            GasAndStars(),
+            GasAndStars(return_fraction=self.cfg.sf.return_fraction),
             Metals(self.chemistry),
             Dust(self.chemistry),
             Floors(),
@@ -124,7 +124,10 @@ class GridIntegrator:
             state.gas_metals[:, j], state.stars_metals[:, j] = f.gas_metals_new, f.stars_metals_new
             state.dust_mass[:, j], state.bh_mass[:, j] = f.dust_new, f.bh_mass_new
             state.stellar_metallicity[:, j] = f.stellar_metallicity_new
-            state.sfr[:, j] = self.star_formation.halo_rate_coefficient(redshift[j], halo_mass[:, j], f.gas_new) * f.gas_new
+            if getattr(self.star_formation, "needs_frame", False):
+                state.sfr[:, j] = f.k * f.gas_new          # the coefficient of this step (the law depends on the step's state)
+            else:
+                state.sfr[:, j] = self.star_formation.halo_rate_coefficient(redshift[j], halo_mass[:, j], f.gas_new) * f.gas_new
 
         if fastest > 0.3:
             warnings.warn(f"star formation consumes up to {1 - np.exp(-fastest):.0%} of the gas in one step: the result depends on the "

@@ -32,6 +32,22 @@ Cosmological inflow, suppressed by the UV background if enabled:
 Mdot_gas,inflow(z, M_halo, Mdot_halo) = (Omega_b/Omega_m) * Mdot_halo * S_uv(z, M_halo, Mdot_halo)
 ```
 
+`Mdot_halo` here is the halo growth rate after smoothing. A merger arrives in the tree as a jump within one tree output, so the grid
+integrator first passes the rate through a store that empties on a fraction of the halo dynamical time
+([`processes/accretion.py`](ashvini/processes/accretion.py), `smoothed_rate`):
+
+```
+dS/dt = Mdot_tree - S/tau,   Mdot_halo = S/tau,   tau = smoothing_t_dyn * R_200/V_200 = smoothing_t_dyn / (10 H(z))
+```
+
+Nothing arrives before it is in the tree, and what has not arrived is in the store. The store grows as the dynamical time does, so at
+0.5 about 93% of a 10^8 Msun halo's growth has arrived by z = 5 (the 100 trees of Menon & Power). The event integrator does not use this
+(it has `events.inflow_delay_in_crossing_times`).
+
+| Parameter | Config key | Default | Meaning |
+|---|---|---|---|
+| Accretion smoothing | `accretion.smoothing_t_dyn` | 0.5 | Timescale of the store in halo dynamical times; 0 uses the rate as given |
+
 Gas mass ODE (all baryonic sinks acting on the reservoir):
 
 ```
@@ -184,6 +200,21 @@ A rate `eps_d * M_gas / t_disc`, with `t_disc = R_d / V_c` the disc's dynamical 
 
 What this leaves out: the concentration and disc-gravity corrections (the fuller formula in the DiscModels package gives a disc 0.55-0.70 times as large for the cases tried, which `angular_momentum_ratio` can mimic), a spin that changes with time or differs between haloes, the disc's stability (Toomre) condition, molecular hydrogen, and the disc's effect on the dark matter halo. The disc is a test of what a disc-based star formation does, not a disc galaxy model. `scripts/model_tests/disc_threshold_subset.py` (the threshold; it changes the stellar mass by 3 percent or less for thresholds up to 10 Msun/pc^2) and `scripts/model_tests/disc_star_formation_laws.py` (the rate law; the Schmidt-Kennicutt law gives 1.5 to 11 times the stars of the usual law at the fiducial parameters, 1e8 to 1e11 Msun) compare them with the usual law on a few haloes.
 
+## Molecular star formation, mass return and inflow factors (off by default)
+
+Added for Kravtsov & Manwadkar (2022), `papers/kravtsov2022`. All are for the grid integrator; the event integrator refuses the first two.
+
+| Config key | Default | Meaning |
+|---|---|---|
+| `disc.star_formation_law: "molecular"` | `halo_free_fall` | SFR = M_H2 / `h2_depletion_time_Gyr`, Gnedin & Draine (2014) H2 in the exponential disc (`processes/molecular_hydrogen.py`) |
+| `disc.h2_depletion_time_Gyr`, `self_shielding_Msun_pc2`, `dust_to_metals` | 2.5, 0.2, 0.5 | Depletion time; surface density below which gas is ionised; D_MW = dust_to_metals Z_gas/Z_sun |
+| `star_formation.return_fraction` | 0 | Fraction of new stellar mass returned to the gas at once |
+| `accretion.preventive_factor` | 1 | Multiplies the gas inflow |
+| `accretion.hot_mass_Msun`, `hot_sharpness` | none, 4 | Inflow falls off above this halo mass |
+| `metallicity.wind_enhancement` | 1 | Z_wind / Z_gas of the supernova wind |
+
+`analysis/half_mass_radius.py` gives the stellar half-mass radius of a finished molecular-law run.
+
 ## Black hole growth ([`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 Eddington rate (mass-proportional):
@@ -293,6 +324,27 @@ ceiling(M_halo, z) = M_sigma * (1 + 0.41 * sigma_200 / h(z))
 **The hard cutoff itself is a disclosed modelling choice, not an equation read directly off the paper** -- PZNK11 gives the ceiling value, not the transition's functional form. Checked directly (`tests/test_sigma_feedback.py::test_growth_cap_enabled_actually_holds_bh_mass_near_ceiling`): under the same sustained-accretion, maximal-wind conditions where the wind-only mechanism let `M_BH` grow two orders of magnitude past `M_sigma`, the hard cap holds `M_BH` at >90% of its ceiling throughout.
 
 Out of scope for this mechanism (potential follow-ups): an NFW-profile version of `sigma`/`M_sigma`; a smooth (rather than hard-cutoff) transition at the ceiling; and the competing nuclear-cluster feedback channel (Nayakshin, Wilkinson & King 2009).
+
+### Energy-driven wind above M-sigma (`black_holes.wind_model: "msigma_energy"`, off by default)
+
+```
+Mdot_AGN,wind = [ (1 - s) eta_agn + s * 2 epsilon_f c^2 / sigma^2 ] * Mdot_BH
+s = logistic( log10(M_BH / M_sigma) / transition_width )
+```
+
+Below the M-sigma mass the wind is the usual `eta_agn Mdot_BH`; above it, King's (2003) energy-driven wind. `sigma`, `M_sigma`, `f_g`
+and `transition_width` are those of the M-sigma coupling above, and `sigma_feedback.enabled` stays off. The wind takes metals and dust
+with the gas (the default wind does not).
+
+| Parameter | Config key | Default | Meaning |
+|---|---|---|---|
+| wind_model | `black_holes.wind_model` | `"mass_loading"` | `"msigma_energy"` switches this on |
+| epsilon_f | `black_holes.epsilon_f` | 5e-4 | Coupling, as a fraction of `Mdot_BH c^2` (5e-3 is about 5% of the luminosity at 10% efficiency) |
+
+Cautions. The wind is very strong (mass loadings of 10^4 in haloes of 10^9 to 10^11 Msun), so black holes settle below M_sigma, where
+the switch is only partly on: the switch width matters. Ejected gas does not return. With the default `eddington_multiplier: 1.0`,
+which has no radiative efficiency (e-folding 450 Myr), black holes are smaller than with 9 (10% efficiency, 50 Myr).
+The reference integrator (`reference/solve_ivp.py`) applies this wind to the gas but not to metals or dust.
 
 ## Alternative BH growth model: `growth_model: "hobbs_slimdisk"` ([`black_hole_slimdisk.py`](ashvini/components/black_hole_slimdisk.py), [`spin.py`](ashvini/processes/spin.py))
 

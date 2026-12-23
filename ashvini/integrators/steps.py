@@ -102,7 +102,10 @@ class StarFormation(Process):
 
     def __call__(self, f):
         # a single value shared by every halo, unless the law depends on the halo (disc: one value per halo)
-        f.k = self.star_formation.halo_rate_coefficient(f.z, f.halo_mass, f.gas)
+        if getattr(self.star_formation, "needs_frame", False):
+            f.k = self.star_formation.coefficient(f)
+        else:
+            f.k = self.star_formation.halo_rate_coefficient(f.z, f.halo_mass, f.gas)
 
 
 # -------------------------------------------------------------------------------------------------------------------
@@ -191,12 +194,14 @@ class GasAndStars(Process):
     """Advance the gas in closed form (supply, star formation, wind, black hole, AGN wind) and form the stars."""
     name = "gas_and_stars"
 
-    def __init__(self, signed=False):
+    def __init__(self, signed=False, return_fraction=0.0):
         self.signed = signed        # the linear diagnostic (events.linear_signed): negative gas forms negative stars
+        self.return_fraction = return_fraction
 
     def __call__(self, f):
         f.gas_new, stars_formed, _, _ = gas_and_stars_step(
-            f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion, f.agn_wind, f.dt, signed=self.signed
+            f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion, f.agn_wind, f.dt, signed=self.signed,
+            return_fraction=self.return_fraction,
         )
         f.stars_new = f.stars + stars_formed
         f.stars_formed = stars_formed
@@ -212,7 +217,8 @@ class Metals(Process):
     def __call__(self, f):
         has_gas, gas_safe = _has_gas(f.gas)
         f.gas_metals_new, f.stars_metals_new = self.chemistry.metals_step(
-            f.gas_metals, f.stars_metals, f.supply_rate, f.k, f.ML, f.wind_sfr, f.gas, has_gas, gas_safe, f.dt
+            f.gas_metals, f.stars_metals, f.supply_rate, f.k, f.ML, f.wind_sfr, f.gas, has_gas, gas_safe, f.dt,
+            self.chemistry.agn_loss(f.agn_wind, has_gas, gas_safe),
         )
 
 
@@ -225,7 +231,8 @@ class Dust(Process):
 
     def __call__(self, f):
         has_gas, gas_safe = _has_gas(f.gas)
-        f.dust_new = self.chemistry.dust_step(f.dust, f.ML, f.wind_sfr, f.gas, has_gas, gas_safe, f.dt)
+        f.dust_new = self.chemistry.dust_step(f.dust, f.ML, f.wind_sfr, f.gas, has_gas, gas_safe, f.dt,
+                                             self.chemistry.agn_loss(f.agn_wind, has_gas, gas_safe))
 
 
 class Floors(Process):

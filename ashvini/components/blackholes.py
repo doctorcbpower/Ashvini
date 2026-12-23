@@ -23,8 +23,16 @@ def agn_wind_mass_rate(bh_growth_rate, bh_mass=None, halo_mass=None, redshift=No
     bh_mass, halo_mass and redshift are required: the values frozen at the middle of the step, like every other coefficient, since
     letting eta_agn_eff follow M_BH within the step would make the gas equation non-linear and break the closed-form step. With it
     off (the default) eta_agn_eff = eta_agn and the other arguments are unused.
+
+    With black_holes.wind_model "msigma_energy" the rate is eta_agn Mdot_BH below M_sigma and the King (2003) energy-driven
+    2 epsilon_f c^2 / sigma^2 Mdot_BH above it, joined by the same coupling_switch. It needs the same three arguments.
     """
     bh = resolve(cfg).bh
+    if bh.wind_model == "msigma_energy":
+        m_sigma = bh_growth.m_sigma(bh_growth.velocity_dispersion(halo_mass, redshift), cfg)
+        above = coupling_switch(bh_mass, m_sigma, cfg)
+        energy = bh_slimdisk.king_agn_wind_rate(bh_growth_rate, halo_mass=halo_mass, redshift=redshift, epsilon_f=bh.epsilon_f)
+        return above * energy + (1.0 - above) * bh.eta_agn * bh_growth_rate
     if not bh.sigma_feedback.enabled:
         return bh.eta_agn * bh_growth_rate
     sigma = bh_growth.velocity_dispersion(halo_mass, redshift)

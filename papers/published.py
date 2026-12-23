@@ -18,6 +18,7 @@ import numpy as np
 from ashvini import utils
 from ashvini.components.delay import SupernovaDelay, make_delay
 from ashvini.components.inflow import CosmicInflow
+from ashvini.config import override
 from ashvini.components.ode import linear_ode_step
 from ashvini.integrators.grid import GridIntegrator
 from pathlib import Path
@@ -60,8 +61,10 @@ def integrator(cfg, model):
     """A GridIntegrator that behaves as ``model``."""
     if model not in MODELS:
         raise ValueError(f"model {model!r}: use one of {MODELS}")
-    out = GridIntegrator(cfg)
     published = model == "as_published"
+    if published:
+        cfg = override(cfg, **{"accretion.smoothing_t_dyn": 0.0})
+    out = GridIntegrator(cfg)
     out.inflow = CosmicInflow(cfg)
     out.delay_factory = (lambda t: StepCountDelay(cfg, t)) if published else (lambda t: make_delay(cfg, t))
     return out

@@ -62,7 +62,8 @@ def base_config(**changes):
     c = {"reion.UVB_enabled": False,
          "bh.seeding.pop3.enabled": False, "bh.seeding.direct_collapse.enabled": False,
          "bh.seeding.halo_mass_threshold.enabled": False,
-         "metals.Z_yield": 0.06, "dust.dust_yield": 0.004}
+         "metals.Z_yield": 0.06, "dust.dust_yield": 0.004,
+         "accretion.smoothing_t_dyn": 0.0}      # Stochastic_Occupation does not smooth the growth rate
     c.update(changes)
     return override(config.DEFAULT, **c)
 

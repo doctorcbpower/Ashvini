@@ -66,6 +66,8 @@ class EventIntegrator:
                  supply_table_intervals=40000, **slimdisk_overrides):
         self.config = config
         self.cfg = cfg = resolve(config)
+        if self.cfg.sf.return_fraction or (self.cfg.disc.enabled and self.cfg.disc.star_formation_law == "molecular"):
+            raise NotImplementedError("star_formation.return_fraction and the molecular star formation law: grid integrator only")
         self.sampler_kind, self.seed = sampler, seed
         self.sampler_kwargs = sampler_kwargs or {}
         self.sf_dt_max = sf_dt_max_myr * MYR_GYR

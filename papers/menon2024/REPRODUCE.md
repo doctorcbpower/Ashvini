@@ -37,6 +37,7 @@ Runs are in `<output root>/menon2024/<model>/<run id>/`, figures in `<output roo
 | | `as_published` | `present` |
 |---|---|---|
 | Accretion rate | the trees' dm_h/dz (without part of the merger growth), read as M⊙/Gyr | dm_h/dt from the mass history |
+| Accretion smoothing | none | over 0.5 halo dynamical times (`accretion.smoothing_t_dyn`) |
 | Feedback delay | a fixed number of steps: 15 Myr at z = 25, 385 Myr at z = 5 | 15 Myr throughout |
 | Step length | every step has the run's mean length | each step's own |
 | Instantaneous feedback | free-fall time and mass loading taken at the step numbered by the halo's number (0 to 99), so at z ≈ 25 | at the current redshift |
@@ -62,7 +63,9 @@ typically differ by less than 0.1%, and 99% of points by less than 6% (19% with 
 ## What each correction does
 
 `python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.
-"Numerics" here means each step's own length, and instantaneous feedback at the current redshift.
+"Numerics" here means each step's own length, and instantaneous feedback at the current redshift. The combinations have no accretion
+smoothing, as the paper had none; the numbers below are without it. The `present` model has it, which lowers median stellar masses at
+z = 5 by about 15% (10⁷ and 10¹⁰ M⊙).
 
 - **Accretion rate** sets the masses. Correcting it alone, stellar masses at z = 5 rise 30 to 40 times at 10⁷ M⊙ and about 20 times
   at 10¹¹ M⊙.
@@ -71,7 +74,7 @@ typically differ by less than 0.1%, and 99% of points by less than 6% (19% with 
   rate corrected too it is 0.67, mostly before 0.4 Gyr and never after 0.6 Gyr.
 - **Numerics** alone changes stellar masses by less than 1.5 times, except delayed feedback at 10¹¹ M⊙ (6 times). It raises the gas
   of instantaneous 10⁷ M⊙ haloes at z = 7 about 3 times.
-- With all three, the results match the `present` model: final stellar masses 16 to 70 times the published ones.
+- With all three, the results match the `present` model without smoothing: final stellar masses 16 to 70 times the published ones.
 - Keeping only every 2nd or 4th step of the trees leaves the `present` results unchanged to better than a few per cent.
 
 ## Comparison (`as_published` against the arXiv v1 figures)

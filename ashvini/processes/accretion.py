@@ -65,3 +65,27 @@ def cold_mode_fraction(halo_mass, growth_rate, z, *, hot_halo, M_hot, phi_coldho
 def baryon_inflow_rate(growth_rate, zeta_uv, f_b, zeta_cold):
     """Mdot_in = zeta_UV zeta_cold f_b Mdot_halo (g/s); zeta_UV is the UV suppression (processes.reionization.uv_suppression_equilibrium)."""
     return zeta_uv * zeta_cold * f_b * growth_rate
+
+
+def smoothed_rate(rate, time, tau):
+    """
+    A rate passed through a store that empties on the timescale tau,
+
+        dS/dt = rate - S / tau,     released = S / tau,
+
+    solved exactly over each step. ``rate`` (..., n) is constant from time[j] to time[j + 1] (the last step repeats the one before);
+    ``time`` and ``tau`` are (n,). Entry j of the result is the mean released over step j. Nothing is released before it has arrived,
+    and what has not been released by the end stays in the store, which starts full, at rate[..., 0] * tau[0]. With tau fixed a
+    steady rate passes through unchanged; while tau grows the store grows with it, and less comes out than goes in.
+    """
+    rate = np.asarray(rate, dtype=float)
+    dt = np.diff(time)
+    dt = np.append(dt, dt[-1])
+    out = np.empty_like(rate)
+    store = rate[..., 0] * tau[0]
+    for j in range(rate.shape[-1]):
+        kept = np.exp(-dt[j] / tau[j])
+        new_store = store * kept + rate[..., j] * tau[j] * (1.0 - kept)
+        out[..., j] = (store + rate[..., j] * dt[j] - new_store) / dt[j]
+        store = new_store
+    return out

@@ -59,6 +59,7 @@ class IOParams:
 @dataclass
 class StarFormationParams:
     efficiency: float
+    return_fraction: float = 0.0    # fraction of newly formed stellar mass returned to the gas at once (grid integrator only)
 
 
 @dataclass
@@ -124,6 +125,7 @@ class MetalsParams:
     Z_yield: float     # mass of metals returned per unit mass of stars formed (mass ratio, not Z_sun)
     # Event integrator: the fraction of an explosion's fresh metals and dust that leaves with its wind before mixing into the gas (0 = all mixes in).
     direct_loss_fraction: float = 0.0
+    wind_enhancement: float = 1.0      # Z_wind / Z_gas for the supernova wind
 
 
 @dataclass
@@ -231,6 +233,11 @@ class BlackHoleParams:
     # MODELS.md. Selecting "hobbs_slimdisk" does not change any default
     # behaviour under "pznk11_freefall".
     growth_model: str = "pznk11_freefall"
+    # The AGN wind of the "pznk11_freefall" growth model. "mass_loading" (default): eta_agn Mdot_BH (with sigma_feedback, if enabled).
+    # "msigma_energy": eta_agn Mdot_BH below the M-sigma mass, King (2003) energy-driven, 2 epsilon_f c^2 / sigma^2 Mdot_BH, above it
+    # (the switch of sigma_feedback.transition_width; sigma_feedback.enabled stays off).
+    wind_model: str = "mass_loading"
+    epsilon_f: float = 5.0e-4          # coupling of the energy-driven wind, as a fraction of Mdot_BH c^2
     slimdisk: SlimDiskParams = field(default_factory=SlimDiskParams)
 
 
@@ -292,8 +299,26 @@ class DiscParams:
     # (A rate of efficiency * M_gas / t_disc, with t_disc = R_d / V_c the disc's dynamical time, is not an option: for a disc
     # whose size is a fixed fraction of the virial radius it is exactly the usual rate with a rescaled efficiency, see MODELS.md.)
     star_formation_law: str = "halo_free_fall"
+    #   "molecular"             SFR = M_H2 / h2_depletion_time_Gyr, Gnedin & Draine (2014) H2 (grid integrator only)
+    h2_depletion_time_Gyr: float = 2.5
+    self_shielding_Msun_pc2: float = 0.2    # gas below this surface density is ionised and holds no H2
+    dust_to_metals: float = 0.5             # D_MW = dust_to_metals * Z_gas / Z_sun in the H2 model
     schmidt_kennicutt_normalisation: float = 2.5e-4     # A in Msun/yr/kpc^2 for Sigma_gas in Msun/pc^2
     schmidt_kennicutt_slope: float = 1.4                # N
+
+
+@dataclass
+class AccretionParams:
+    """
+    accretion -- how the halo's growth reaches the galaxy. The growth rate passed to the grid integrator goes through a store that
+    empties on ``smoothing_t_dyn`` times the halo dynamical time, R_200 / V_200 = 1 / (10 H(z)) (processes/accretion.py). 0: no
+    smoothing, the rate is used as given.
+    """
+
+    smoothing_t_dyn: float = 0.5
+    preventive_factor: float = 1.0      # multiplies the gas inflow at every mass and redshift
+    hot_mass_Msun: float = None         # inflow falls off above this halo mass (processes.accretion.cold_hot_mode_suppression); None: off
+    hot_sharpness: float = 4.0
 
 
 @dataclass
@@ -307,6 +332,7 @@ class Params:
     bh: BlackHoleParams
     events: EventParams = field(default_factory=EventParams)
     disc: DiscParams = field(default_factory=DiscParams)
+    accretion: AccretionParams = field(default_factory=AccretionParams)
 
 
 def _reject_legacy_keys(raw):
@@ -354,6 +380,7 @@ def load_params(config_file=None) -> Params:
         dust=DustParams(**raw["dust"]),
         events=EventParams(**raw.get("events", {})),
         disc=DiscParams(**raw.get("disc", {})),
+        accretion=AccretionParams(**raw.get("accretion", {})),
         bh=BlackHoleParams(
             efficiency=raw["black_holes"]["efficiency"],
             eta_agn=raw["black_holes"]["eta_agn"],
@@ -361,6 +388,8 @@ def load_params(config_file=None) -> Params:
             feedback_delay_time=raw["black_holes"].get("feedback_delay_time", 0.0),
             sigma_feedback=SigmaFeedbackParams(**raw["black_holes"].get("sigma_feedback", {})),
             growth_model=raw["black_holes"].get("growth_model", "pznk11_freefall"),
+            wind_model=raw["black_holes"].get("wind_model", "mass_loading"),
+            epsilon_f=raw["black_holes"].get("epsilon_f", 5.0e-4),
             slimdisk=SlimDiskParams(**raw["black_holes"].get("slimdisk", {})),
             seeding=SeedingParams(
                 pop3=Pop3Seeding(**raw["black_holes"]["seeding"]["pop3"]),
@@ -394,6 +423,7 @@ def print_config(params: Params):
     section("Black Holes", asdict(params.bh))
     section("Event integrator", asdict(params.events))
     section("Disc", asdict(params.disc))
+    section("Accretion", asdict(params.accretion))
 
     from .constants import Z_SUN
     from .processes.imf import nu_SN

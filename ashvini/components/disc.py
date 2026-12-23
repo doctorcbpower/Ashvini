@@ -30,8 +30,9 @@ and redshift. It would only differ if the spin differed between haloes or the ci
 import numpy as np
 
 from ..processes import halo
+from ..processes.molecular_hydrogen import h2_mass_within
 from .star_formation import FreeFallStarFormation
-from ..constants import kpc_cm
+from ..constants import kpc_cm, Z_SUN
 
 
 def scale_length_kpc(halo_mass, redshift, cfg):
@@ -103,7 +104,40 @@ class SchmidtKennicuttStarFormation(FreeFallStarFormation):
         return np.where(gas_mass > 0, sfr_per_gyr / np.where(gas_mass > 0, gas_mass, 1.0), 0.0)
 
 
-LAWS = {"halo_free_fall": DiscStarFormation, "schmidt_kennicutt": SchmidtKennicuttStarFormation}
+class MolecularStarFormation(FreeFallStarFormation):
+    """
+    SFR = M_H2 / tau_dep, with M_H2 from the Gnedin & Draine (2014) model of the exponential disc (Kravtsov & Manwadkar 2022, eqs 29-31).
+    The dust abundance is D_MW = f_d Z_gas / Z_sun. The radiation field U_MW is the star formation rate of the previous step over
+    2 pi R_d^2, in units of 2.5e-3 Msun/yr/kpc^2. It needs the state of the run, so only the grid integrator can use it.
+    ``size_factor`` multiplies R_d; set it to one value per halo for a spread in disc sizes.
+    """
+    needs_frame = True
+
+    def __init__(self, cfg):
+        super().__init__(cfg)
+        self.cfg = cfg
+        self.size_factor = 1.0
+
+    def disc_state(self, halo_mass, redshift, gas_mass, gas_metals, sfr):
+        """(R_d in kpc, D_MW, U_MW) for these masses (Msun) and this star formation rate (Msun/Gyr)."""
+        d = self.cfg.disc
+        r_d = scale_length_kpc(halo_mass, redshift, self.cfg) * self.size_factor
+        has_gas = gas_mass > 0
+        dust_mw = d.dust_to_metals * np.where(has_gas, gas_metals / np.where(has_gas, gas_mass, 1.0), 0.0) / Z_SUN
+        area = 2.0 * np.pi * np.where(r_d > 0, r_d, 1.0) ** 2
+        u_mw = np.where(r_d > 0, sfr * 1.0e-9 / area / 2.5e-3, 0.0)
+        return r_d, dust_mw, u_mw
+
+    def coefficient(self, f):
+        r_d, dust_mw, u_mw = self.disc_state(f.halo_mass, f.z, f.gas, f.gas_metals, f.state.sfr[:, f.j - 1])
+        m_h2 = h2_mass_within(np.inf, f.gas, r_d, dust_mw, u_mw, self.cfg.disc.self_shielding_Msun_pc2)
+        return np.where(f.gas > 0, m_h2 / np.where(f.gas > 0, f.gas, 1.0), 0.0) / self.cfg.disc.h2_depletion_time_Gyr
+
+    def halo_rate_coefficient(self, redshift, halo_mass, gas_mass):
+        raise NotImplementedError("disc.star_formation_law 'molecular' needs the gas metals and star formation history: grid integrator only")
+
+
+LAWS = {"halo_free_fall": DiscStarFormation, "schmidt_kennicutt": SchmidtKennicuttStarFormation, "molecular": MolecularStarFormation}
 
 
 def implied_efficiency(cfg, redshift, halo_mass, gas_mass):

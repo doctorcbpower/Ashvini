@@ -39,6 +39,9 @@ The default, `as_published`, reproduces the paper. `papers/published.py` lists w
 With `present`, final stellar, gas and metal masses are roughly 3 to 25 times higher in the 10⁷ and 10¹⁰ M⊙ haloes, and the
 delayed haloes of 10⁷ M⊙ keep some gas. The paper's conclusions should be rechecked against that run.
 
+Those factors were measured before `present` smoothed the accretion rate (over 0.5 halo dynamical times, `accretion.smoothing_t_dyn`;
+the paper had none), so they are somewhat high.
+
 ## What each correction does
 
 `python -m papers.separate_corrections` (about 25 minutes) runs all eight combinations and writes `<output root>/corrections/`.

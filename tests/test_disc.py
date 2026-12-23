@@ -167,14 +167,16 @@ def test_a_rate_set_by_the_disc_dynamical_time_is_the_usual_rate_with_a_rescaled
             V = halo.v_circ_cms(halo_mass, redshift) / 1.0e5
             return self.eps_d * V / R_d / 0.9778
     M, Mdot, z = history()
+    # unsmoothed: the history runs out of gas at one step, where rounding in eps shows up as a per cent difference
+    base = {**NO_SEEDS, "accretion.smoothing_t_dyn": 0.0}
     spin, jd, eps_d = 0.035, 1.0, 0.015
-    cfg = override(DEFAULT, **{**NO_SEEDS, "disc.enabled": True, "disc.spin_parameter": spin, "disc.angular_momentum_ratio": jd})
+    cfg = override(DEFAULT, **{**base, "disc.enabled": True, "disc.spin_parameter": spin, "disc.angular_momentum_ratio": jd})
     integrator = GridIntegrator(cfg)
     integrator.star_formation = DiscTime(cfg, eps_d)
     disc_state, _ = integrator.run(M, Mdot, z)
     eps = eps_d * 0.141 * 10.0 * np.sqrt(2.0) / (jd * spin)                    # = 0.855
     assert eps == pytest.approx(0.855, abs=0.001)
-    usual = run_forest(M, Mdot, z, config=override(DEFAULT, **{**NO_SEEDS, "sf.efficiency": eps}))
+    usual = run_forest(M, Mdot, z, config=override(DEFAULT, **{**base, "sf.efficiency": eps}))
     assert np.allclose(disc_state.stars_mass, usual["stars_mass"], rtol=2e-3)
     assert np.allclose(disc_state.gas_mass, usual["gas_mass"], rtol=2e-3)
 

@@ -23,6 +23,8 @@ papers/<paper>/
 paper_drivers/            the machinery every paper shares: run specification, provenance, manifest. No paper-specific code.
 ```
 
+kravtsov2022 reproduces a published model of others (run.py, figures.py, REPRODUCE.md).
+
 hzbh, stochocc, menon2024 and menon2025 follow this layout; a new paper copies it. published.py is how the last two were originally run. Models and physics are never in a paper's directory: they are in `ashvini/`.
 
 `REPRODUCE.md` template:

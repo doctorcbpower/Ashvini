@@ -215,6 +215,22 @@ Added for Kravtsov & Manwadkar (2022), `papers/kravtsov2022`. All are for the gr
 
 `analysis/half_mass_radius.py` gives the stellar half-mass radius of a finished molecular-law run.
 
+## Trial processes (used only by `studies/`)
+
+Processes put into the grid integrator's chain with `edit_chain`. None has a Config switch and none is part of the default model.
+
+| Process | Does |
+|---|---|
+| `components/disc_winds.py`: `SurfaceDensityWind` | Mass loading set by the disc's surface density and metallicity, capped by the supernova energy |
+| `components/disc_winds.py`: `SwitchingWind` | Momentum-driven loading that rolls over to energy-driven as feedback strengthens or the gas becomes unbound |
+| `components/preventive.py`: `PreventiveInflow` | The hot wind holds back part of the infall: a fixed coupling, one rising in small haloes, or one set by cooling of the shocked gas (`cooled_retention`) |
+| `components/gas_cycle.py`: `HotReservoir` | Infall above the hot-halo mass is stored and cools back |
+| `components/gas_cycle.py`: `OuterDisc` | A third gas zone that drains into the star-forming disc on a chosen number of dynamical times |
+| `components/gas_cycle.py`: `GasReturn` | Stars return mass, and ejected gas is reincorporated |
+
+Their physics is in `processes/feedback.py` and `processes/cooling.py`; the cooling function there is a fit that has not been checked
+against its source. Results are in [studies/feedback](studies/feedback/README.md).
+
 ## Black hole growth ([`black_hole_pznk11.py`](ashvini/components/black_hole_pznk11.py))
 
 Eddington rate (mass-proportional):

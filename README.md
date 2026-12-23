@@ -98,6 +98,11 @@ result = run_forest(halo_mass, rate, z, config=override(DEFAULT, **{"sf.efficien
 | `interface/` | The user-facing interface (see [docs/INTERFACE_DESIGN.md](docs/INTERFACE_DESIGN.md)): `model` (a set-up with some knobs left free), `parameters` (the registry of knobs), `presets` and `configure` (parameter sets and overrides), `relation` (one quantity against another for a tree sample) and `fit` (likelihood against observed relations) |
 | `analysis/` | `critical_seed.py`: general-purpose bisection for the black-hole seed mass at which strict Eddington-limited growth reaches a target overmassiveness (`M_BH(z_anchor) = f_bh*M_star(z_anchor)`), against `main.run_forest()`; vectorised across an ensemble of haloes/trees, one independent bisection per halo. `seed_mass_function.py`: converts a critical-seed-mass boundary curve into predicted boosted-fractions for standard seed-formation channels |
 
+## Studies
+
+[studies/](studies/README.md) holds questions asked of the model (feedback against the stellar-to-halo mass relation, black hole
+winds, delay and reionisation), as opposed to `papers/`, which reproduces published results.
+
 ## Reproducing figures
 
 `scripts/shmr_z0/shmr_dm_model_comparison.py` generates the `foraois` software-release

@@ -52,6 +52,10 @@ at the start of its track (giving them here changes nothing), and unusually late
 
 **Low end of Figure 16:** the trees stop at M_h = 3e7 Msun, so the rise of the no-reionisation curve is below the range.
 
+## Check against the authors' code
+
+On the same trees, this and the authors' code agree closely: see [grumpy_comparison](grumpy_comparison/README.md).
+
 ## Where this differs from the paper
 
 - **Halo histories** are Zhang-Hui main-progenitor trees from foraois for isolated haloes, final masses log-uniform in 10^7.5 to

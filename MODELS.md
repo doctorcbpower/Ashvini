@@ -223,6 +223,7 @@ Processes put into the grid integrator's chain with `edit_chain`. None has a Con
 |---|---|
 | `components/disc_winds.py`: `SurfaceDensityWind` | Mass loading set by the disc's surface density and metallicity, capped by the supernova energy |
 | `components/disc_winds.py`: `SwitchingWind` | Momentum-driven loading that rolls over to energy-driven as feedback strengthens or the gas becomes unbound |
+| `components/escape.py`: `EscapeDiagnostic` | Read-only: the fraction of supernovae whose energy escapes through low-column channels (`processes/escape.py`) |
 | `components/preventive.py`: `PreventiveInflow` | The hot wind holds back part of the infall: a fixed coupling, one rising in small haloes, or one set by cooling of the shocked gas (`cooled_retention`) |
 | `components/gas_cycle.py`: `HotReservoir` | Infall above the hot-halo mass is stored and cools back |
 | `components/gas_cycle.py`: `OuterDisc` | A third gas zone that drains into the star-forming disc on a chosen number of dynamical times |

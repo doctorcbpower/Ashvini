@@ -28,6 +28,58 @@ Slope is d log M* / d log M_h at z = 0.1 over 10^10.5 - 10^11.5 Msun; Moster's i
 | `mach` | coupling rising as v_c^-2 or v_c^-4 | up to 2.07; closest match of all, but the law is chosen, not derived |
 | `cooling` | coupling from the cooling of the shocked gas | 1.5 - 1.6: cooling is fastest in small haloes, the wrong trend |
 
+## escape.py: escape of supernova energy through low-column channels
+
+A read-only diagnostic (`ashvini/components/escape.py`; physics in `processes/escape.py`). A remnant sweeps a column N_crit = n R_cool
+before it radiates. f_esc is the fraction of directions out of the disc with a lower column, for a lognormal of width s set by the Mach
+number. The loading would be (1 - f_esc) eta_momentum + f_esc eta_energy. It is not coupled to the model.
+
+```
+python -m studies.feedback.escape
+```
+
+Predictions for two isolated discs, recorded on 2026-12-23 before any disc was simulated:
+
+| | z = 4, M_h = 10^8.6 | z = 0, M_h = 10^10 |
+|---|---|---|
+| gas mass (Msun), metallicity (Zsun) | 6.4e6, 0.05 | 1.1e8, 0.13 |
+| half-mass radius (kpc), half-height (pc) | 0.19, 98 | 1.9, 610 |
+| mean n_H (cm^-3) | 4.4 | 0.12 |
+| column N, N_crit from the midplane (cm^-2) | 1.3e21, 2.5e20 | 2.3e20, 2.7e19 |
+| f_esc, warm gas (Mach 1.7, b 0.5, s 0.44): **fiducial** | 2e-4 | 2e-6 |
+| f_esc, cold gas (Mach 17, b 0.5, s 1.07) | 0.16 | 0.07 |
+| f_esc, cold gas, b = 1/3 to 1 (s 0.82 to 1.51) | 0.05 to 0.36 | 0.015 to 0.26 |
+| f_esc at s = 0.5, 1.0, 1.5, 2.0 | 0.001, 0.12, 0.36, 0.57 | 3e-5, 0.05, 0.25, 0.47 |
+
+A simulated disc will not have exactly this column, thickness or Mach number. The test is f_esc at the N_crit / N and s measured in it,
+with s not adjusted: f_esc is the normal cumulative distribution of (ln(N_crit / N) + s^2 / 2) / s.
+
+The cooling radius and column variance formulae were written from memory and have not been checked against their papers.
+
+## Bubble, reservoir, low-mass and photoionisation studies
+
+Each script's docstring gives its assumptions and what it needs to have been run first. All are trial physics, not part of the model.
+Run with `python -m studies.feedback.<name>`.
+
+| scripts | what |
+|---|---|
+| `shell`, `blast`, `spread` | radius and velocity of the swept-up shell in an isothermal halo (King 2005 applied to stars) |
+| `histories`, `bursts` | the shell evaluated along halo histories, without changing the run |
+| `coupled`, `accumulate`, `blocking`, `molecular`, `loading` | the bubble coupled to the grid integrator, and variants |
+| `reservoir`, `heating` | a gas reservoir with the bubble, and its heating by outflows |
+| `envelope`, `widen` | the range of model predictions against Moster et al. and Behroozi et al. |
+| `lowmass`, `lowermass` | 10^6 to 10^10 Msun on the grid integrator, with cooling gates and UV suppression |
+| `photo` | photoionisation by young stars, grid integrator |
+| `photo_events` | the same with sampled stars and its smooth control, event integrator |
+| `occupation`, `reion_range`, `metals` | occupation and occupied stellar mass, reionisation redshift, stellar metallicity |
+
+Limits to keep in mind:
+
+- The King energy equation in `shell` is as recalled and has not been checked against the paper.
+- `photo` uses a fitted stellar lifetime, max(3, 1e4 m^-2.5) Myr; `photo_events` uses Ashvini's lifetimes.
+- The photon rate is a blackbody estimate, good to a factor of about 2.
+- The results saved for `photo` and `photo_events` predate the move to `ashvini.constants` (test runs moved by at most 0.04%).
+
 ## ladder.py: a simple model, one process at a time
 
 On trees to 10^14 Msun, at z = 0 and 2. A disc star formation law and the return of ejected gas give a peak in M*/M_h and a hot-halo

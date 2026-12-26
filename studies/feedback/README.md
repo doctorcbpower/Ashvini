@@ -75,6 +75,7 @@ Run with `python -m studies.feedback.<name>`.
 | `patchy` | a spread of reionisation redshifts, mixing the `reion_range` runs |
 | `lw`, `streaming` | a Lyman-Werner background and streaming velocity in place of the fixed H2 gate, and a spread of velocities |
 | `calib` | the runs of `photo_events` on the halo histories of an Arepo-Solas box, compared at z = 7, with metals |
+| `sweep`, `ozstar/` | a Latin hypercube over coupling, efficiency, z_reion, metals and H2 mass, with job files for OzSTAR |
 
 Limits to keep in mind:
 

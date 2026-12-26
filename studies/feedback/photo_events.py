@@ -46,6 +46,7 @@ MASSES = np.append(low.MASSES, 1e9)
 N_EACH, CHUNKS = 100, 20
 SMOOTH = dict(K=20, dt_emit_myr=5.0)
 EDIT = None      # a function of the integrator, applied before each run (set by lw.py)
+OVERRIDE = {}    # config changes on top of settings() (set by sweep.py)
 SAMPLERS, PHOTO, FEEDBACKS, UV = ("stochastic", "smooth"), ("off", "uniform", "hot"), ("none", "sn"), ("nouv", "uv")
 
 
@@ -109,7 +110,10 @@ def run(job):
     hm, m0 = hm[chunk::CHUNKS], m0[chunk::CHUNKS]
     keep = z >= 0.1 - 1e-9
     z, hm = z[keep], hm[:, keep]
-    integ = EventIntegrator(settings(feedback, uv), sampler=sampler, seed=[chunk, SAMPLERS.index(sampler)],
+    cfg = settings(feedback, uv)
+    if OVERRIDE:
+        cfg = config.override(cfg, **OVERRIDE)
+    integ = EventIntegrator(cfg, sampler=sampler, seed=[chunk, SAMPLERS.index(sampler)],
                             sampler_kwargs=SMOOTH if sampler == "smooth" else None)
     if EDIT is not None:
         EDIT(integ)

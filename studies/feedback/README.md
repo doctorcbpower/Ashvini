@@ -72,6 +72,9 @@ Run with `python -m studies.feedback.<name>`.
 | `photo` | photoionisation by young stars, grid integrator |
 | `photo_events` | the same with sampled stars and its smooth control, event integrator |
 | `occupation`, `reion_range`, `metals` | occupation and occupied stellar mass, reionisation redshift, stellar metallicity |
+| `patchy` | a spread of reionisation redshifts, mixing the `reion_range` runs |
+| `lw`, `streaming` | a Lyman-Werner background and streaming velocity in place of the fixed H2 gate, and a spread of velocities |
+| `calib` | the runs of `photo_events` on the halo histories of an Arepo-Solas box, compared at z = 7, with metals |
 
 Limits to keep in mind:
 
@@ -79,6 +82,8 @@ Limits to keep in mind:
 - `photo` uses a fitted stellar lifetime, max(3, 1e4 m^-2.5) Myr; `photo_events` uses Ashvini's lifetimes.
 - The photon rate is a blackbody estimate, good to a factor of about 2.
 - The results saved for `photo` and `photo_events` predate the move to `ashvini.constants` (test runs moved by at most 0.04%).
+- The Lyman-Werner background fit in `lw` was read only in summary form and has not been checked against its paper.
+- The simulation yield and returned fraction in `calib` come from a star feedback table assumed to be the one the run used.
 
 ## ladder.py: a simple model, one process at a time
 

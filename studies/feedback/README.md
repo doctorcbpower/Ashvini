@@ -77,6 +77,7 @@ Run with `python -m studies.feedback.<name>`.
 | `calib` | the runs of `photo_events` on the halo histories of an Arepo-Solas box, compared at z = 7, with metals |
 | `sweep`, `ozstar/` | a Latin hypercube over coupling, efficiency, z_reion, metals and H2 mass, with job files for OzSTAR |
 | `threshold` | the z = 7 haloes with the disc surface density threshold on, at two feedback strengths |
+| `detection` | occupation at detection limits and scatter in stellar mass, from the saved sweep runs |
 
 Limits to keep in mind:
 

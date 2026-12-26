@@ -76,6 +76,7 @@ Run with `python -m studies.feedback.<name>`.
 | `lw`, `streaming` | a Lyman-Werner background and streaming velocity in place of the fixed H2 gate, and a spread of velocities |
 | `calib` | the runs of `photo_events` on the halo histories of an Arepo-Solas box, compared at z = 7, with metals |
 | `sweep`, `ozstar/` | a Latin hypercube over coupling, efficiency, z_reion, metals and H2 mass, with job files for OzSTAR |
+| `threshold` | the z = 7 haloes with the disc surface density threshold on, at two feedback strengths |
 
 Limits to keep in mind:
 

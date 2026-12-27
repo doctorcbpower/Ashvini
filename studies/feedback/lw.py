@@ -7,9 +7,9 @@ the everything-on runs of reion_range.py.
     python -m studies.feedback.lw nolw     run the background-off cases (J21 = 0), which isolate streaming; no figure
 
     threshold   Kulkarni, Visbal & Bryan (2021), arXiv:2010.04169, eqs 2-4; J21 without the 4 pi. Simulated for z = 15-30,
-                J21 <= 30 and used here down to z_reion: an extrapolation
-    J21(z)      mean background of Incatasciato, Khochfar & Onorbe (2023), arXiv:2301.08242, 6 < z < 23 (read only in summary
-                form; check against the paper), extrapolated above z = 23
+                J21 <= 30 and used here down to z_reion: an extrapolation. Coefficients checked against the paper
+    J21(z)      mean background of Incatasciato, Khochfar & Onorbe (2023), arXiv:2301.08242, 6 < z < 23 (eq. 2n, checked
+                against the paper), extrapolated above z = 23
     streaming   0 to 60 km/s (at recombination), one value for every halo; streaming.py averages over its distribution
 
 A halo at or above the atomic cooling threshold (T_vir >= 1e4 K) forms stars whatever J21 is, and below z_reion only such

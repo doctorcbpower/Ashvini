@@ -30,5 +30,15 @@ Differences from the paper: a seed at 0.4 Gyr ends at log M_h = 13.46 here again
 ## The mechanism in model runs
 
 `ashvini/components/buoyancy.py` holds two optional grid-integrator processes, off unless swapped into the chain.
-`python -m studies.feedback.turnover` runs them on the trees. The relation does not turn over as it does in Moster et al. (2018):
-starving the galaxy lowers the stellar mass at 10^12.75 Msun from 6.0 to 3.3 times theirs at z = 0.1.
+`python -m studies.feedback.turnover` runs them on the trees, alone and with the model's AGN winds. The relation does not turn
+over as it does in Moster et al. (2018). Median M* over theirs at 10^12.75 Msun, z = 0.1:
+
+| black hole | ratio |
+|---|---|
+| none | 6.0 |
+| the model's own, `msigma_energy` wind (lowers 10^11.75 to 0.18, too far) | 1.4 |
+| buoyant, `msigma_energy` wind | 5.7 |
+| buoyant, inflow cut off | 3.2 |
+| buoyant, inflow cut off and `msigma_energy` wind | 3.0 |
+
+`growth_model: hobbs_slimdisk` cannot be used on these trees: its black holes outgrow the baryons of their haloes.

@@ -9,13 +9,15 @@ BuoyancyWind replaces the supernova mass loading by eq. 6, which vanishes above 
 own. BuoyantBlackHole replaces the model's black hole: Bondi growth at the density of eq. 9, up to the binding-energy limit. The
 paper describes what happens next only in words (the black hole heats the corona and cuts off the supply); `starve=True` is our
 simplest reading of it, no further inflow while the black hole is at the limit in a halo above the critical mass of eq. 5 (below
-it there is no hot corona to heat, and the limit of a small halo is less than the seed mass). No gas is ejected by the black hole.
+it there is no hot corona to heat, and the limit of a small halo is less than the seed mass). The black hole ejects gas only if `wind_cfg` is given:
+then by the model's own AGN wind (components.blackholes.agn_wind_mass_rate) with the black_holes settings of that configuration.
 """
 import numpy as np
 
 from .. import utils
 from ..integrators.chain import Process
 from ..processes import buoyancy
+from .blackholes import agn_wind_mass_rate
 
 
 def _delta(z):
@@ -39,8 +41,8 @@ class BuoyantBlackHole(Process):
     """Seed at M_h = 1e10, Bondi growth at the density of eq. 9 up to the binding-energy limit; optionally starve the galaxy."""
     name = "black_hole"
 
-    def __init__(self, cosmology, starve=True):
-        self.cosmology, self.starve = cosmology, starve
+    def __init__(self, cosmology, starve=True, wind_cfg=None):
+        self.cosmology, self.starve, self.wind_cfg = cosmology, starve, wind_cfg
 
     def __call__(self, f):
         bh = np.where((f.bh_mass <= 0) & (f.halo_mass >= buoyancy.M_HALO_SEED), buoyancy.M_SEED, f.bh_mass)
@@ -52,4 +54,7 @@ class BuoyantBlackHole(Process):
             f.supply_rate = np.where(hot & (bh > 0) & (grown >= limit), 0.0, f.supply_rate)
         # accretion is taken from the gas, so it cannot exceed what is there (the seed itself is not)
         new = np.minimum(new, bh + np.maximum(f.gas + f.supply_rate * f.dt, 0.0))
-        f.bh_mass_new, f.bh_accretion, f.agn_wind = new, (new - bh) / f.dt, 0.0
+        rate = (new - bh) / f.dt
+        ejected = 0.0 if self.wind_cfg is None else agn_wind_mass_rate(rate, bh_mass=new, halo_mass=f.halo_mass, redshift=f.z,
+                                                                        cfg=self.wind_cfg)
+        f.bh_mass_new, f.bh_accretion, f.agn_wind = new, rate, ejected

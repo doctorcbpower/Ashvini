@@ -26,39 +26,54 @@ from .trials import trees
 
 REDSHIFTS = (0.1, 1, 2, 4)
 BINS = (10.75, 11.25, 11.75, 12.25, 12.75)          # log10 M_h
-# name: (buoyancy wind, black hole: None / "bondi" / "starve", imposed cut-off)
+# The AGN feedback modes of the model (config black_holes), as overrides
+ETA = {}                                                                     # eta_agn Mdot_BH (0.5, the default)
+MSIGMA = {"bh.sigma_feedback.enabled": True, "bh.sigma_feedback.growth_cap_enabled": True}   # eta_agn above M_sigma, growth capped
+ENERGY = {"bh.wind_model": "msigma_energy"}                                  # King (2003) energy-driven above M_sigma
+# growth_model "hobbs_slimdisk" is left out: in the grid integrator its accretion is not limited by the gas present, and on these
+# trees the black holes end up heavier than all the baryons of their haloes.
+SEED = {"bh.seeding.halo_mass_threshold.enabled": True}                      # the set-up of the trials seeds no black holes
+
+# name: (buoyancy supernova wind, black hole, imposed cut-off, overrides); black hole: "own" (the model's) / "buoyant" / "starve"
 CASES = {
-    "none": (False, None, False),
-    "cutoff": (False, None, True),
-    "wind": (True, None, False),
-    "bondi": (False, "bondi", False),
-    "starve": (False, "starve", False),
-    "wind+bondi": (True, "bondi", False),
-    "wind+starve": (True, "starve", False),
+    "none": (False, "own", False, {}),
+    "cutoff": (False, "own", True, {}),
+    "own eta": (False, "own", False, {**SEED, **ETA}),
+    "own msigma": (False, "own", False, {**SEED, **MSIGMA}),
+    "own energy": (False, "own", False, {**SEED, **ENERGY}),
+    "wind+starve": (True, "starve", False, {}),
+    "buoy eta": (True, "buoyant", False, ETA),
+    "buoy energy": (True, "buoyant", False, ENERGY),
+    "buoy en+starve": (True, "starve", False, ENERGY),
 }
+# the buoyant black hole ejects gas only in these
+EJECTS = ("buoy eta", "buoy energy", "buoy en+starve")
 
 
 def run_case(name):
     warnings.filterwarnings("ignore")
-    wind, black_hole, cutoff = CASES[name]
-    over = dict(R.FIDUCIAL)
+    wind, black_hole, cutoff, extra = CASES[name]
+    over = {**R.FIDUCIAL, **extra}
     if not cutoff:
         over["accretion.hot_mass_Msun"] = None
+    cfg = config.override(**over)
 
     def edit(chain):
         if wind:
             chain.replace("feedback", BuoyancyWind(chain["feedback"]))
-        if black_hole is not None:
-            chain.replace("black_hole", BuoyantBlackHole(PLANCK18, starve=black_hole == "starve"))
+        if black_hole != "own":
+            chain.replace("black_hole", BuoyantBlackHole(PLANCK18, starve=black_hole == "starve",
+                                                         wind_cfg=cfg if name in EJECTS else None))
 
     cols = {"mh": [], "ms": [], "mbh": []}
     for z, mass, rate, size in trees():
-        it = GridIntegrator(config.override(**over))
+        it = GridIntegrator(cfg)
         it.star_formation.size_factor = size
         it.edit_chain = edit
         state, _ = it.run(mass, rate, z)
         idx = [int(np.argmin(abs(z - zz))) for zz in REDSHIFTS]
         for key, value in (("mh", mass[:, idx]), ("ms", state.stars_mass[:, idx]), ("mbh", state.bh_mass[:, idx])):
+            assert np.all(np.isfinite(value)), (name, key)
             cols[key].append(value)
     return name, {k: np.vstack(v) for k, v in cols.items()}
 
@@ -78,7 +93,7 @@ def main():
             print(f"{name:14s}" + "".join(f"{v:8.2f}" for v in row))
     print("\nmedian log M_BH at z = 0.1")
     for name, d in results.items():
-        if CASES[name][1]:
+        if d["mbh"].any():
             row = [np.log10(max(median_in_bin(d["mh"][:, 0], d["mbh"][:, 0], x), 1.0)) for x in BINS]
             print(f"{name:14s}" + "".join(f"{v:8.2f}" for v in row))
 
@@ -88,7 +103,8 @@ def main():
         ax.plot(x, [np.log10(moster(10 ** v, REDSHIFTS[j])) for v in x], "k", lw=2.5, label="Moster et al. 2018")
         for name, d in results.items():
             y = [median_in_bin(d["mh"][:, j], d["ms"][:, j], v) for v in x]
-            ax.plot(x, np.log10(np.maximum(y, 1.0)), "--" if name == "cutoff" else "-", label=name)
+            style = "--" if name == "cutoff" else ":" if name.startswith("own") else "-"
+            ax.plot(x, np.log10(np.maximum(y, 1.0)), style, label=name)
         ax.set(title=f"z = {REDSHIFTS[j]}", xlabel=r"log(M$_h$ / M$_\odot$)", ylim=(7, 12.3))
     axes[0].set_ylabel(r"log(M$_*$ / M$_\odot$)")
     axes[0].legend(fontsize=7)

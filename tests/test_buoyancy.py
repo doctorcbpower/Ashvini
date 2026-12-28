@@ -1,6 +1,8 @@
 """The Bower et al. (2017) equations and the optional grid processes built on them."""
 import numpy as np
 
+from ashvini import config
+from ashvini.components.blackholes import agn_wind_mass_rate
 from ashvini.components.buoyancy import BuoyancyWind, BuoyantBlackHole
 from ashvini.constants import G, Msun_g, c
 from ashvini.cosmology import FlatLCDM
@@ -62,6 +64,14 @@ def test_accretion_is_limited_by_the_gas():
     f = _frame([1.0e13], [1.0e8], gas=1.0e5)
     BuoyantBlackHole(COSMOLOGY, starve=False)(f)
     assert np.isclose(f.bh_mass_new[0], 1.0e8 + 1.0e5 + 0.1) and np.allclose(f.supply_rate, 1.0)
+
+
+def test_black_hole_can_use_the_model_agn_wind():
+    cfg = config.override(**{"bh.wind_model": "msigma_energy"})
+    f = _frame([1.0e13], [1.0e8])
+    BuoyantBlackHole(COSMOLOGY, starve=False, wind_cfg=cfg)(f)
+    expected = agn_wind_mass_rate(f.bh_accretion, bh_mass=f.bh_mass_new, halo_mass=f.halo_mass, redshift=0.0, cfg=cfg)
+    assert np.allclose(f.agn_wind, expected) and f.agn_wind[0] > 0
 
 
 def test_wind_replaces_only_the_loading():

@@ -142,6 +142,7 @@ class GridBlackHoleStep(Process):
         gas_metallicity_prev = np.where(has_gas, f.gas_metals / np.where(has_gas, f.gas, 1.0), 0.0)
         f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
             f.j, f.dt, f.redshift_prev, f.z, f.halo_mass, f.gas, f.stars, gas_metallicity_prev, f.bh_mass,
+            supply_rate=f.supply_rate,
         )
 
 
@@ -155,7 +156,7 @@ class EventBlackHoleStep(Process):
     def __call__(self, f):
         z_mid = f.history.z_at_t(0.5 * (f.t_a + f.t_b))
         f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
-            f.res, f.t_a, f.t_b, f.z, z_mid, f.halo_mass, f.gas, f.stars, f.gas_metals)
+            f.res, f.t_a, f.t_b, f.z, z_mid, f.halo_mass, f.gas, f.stars, f.gas_metals, f.supply_rate)
         f.res.ejected += f.agn_wind * f.dt          # the AGN wind carries gas out of the halo, like an explosion's
 
 

@@ -61,27 +61,33 @@ class _BlackHole:
         )
         return np.where(newly_seeded, seed_mass, bh_mass_prev_col)
 
+    def limit_to_gas(self, bh_prev, bh_new, gas_available):
+        """The new mass when at most gas_available (Msun) can be accreted over the interval. The base class applies no limit."""
+        return bh_new
+
     def delayed_growth_rate(self, j):
         if self.agn_delay_idx[j] >= 0:
             return self.growth_rate_history[:, self.agn_delay_idx[j]]
         return np.zeros(self.n_halos)
 
-    def advance(self, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col):
+    def advance(self, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col, supply_rate=0.0):
         """
         Seed, then grow over dt, from the state at the start of the interval. Returns (bh_new, growth_rate, mid): the new mass, the
         accretion rate (Msun/Gyr, this interval's own, whatever delay the wind has) and the mid-interval mass the wind uses.
-        Nothing here depends on how time is divided into intervals, so the grid and the event integrator both use it.
+        The gas available is that in the reservoir at the start plus what arrives at supply_rate (Msun/Gyr) over the interval.
+        Both the grid and the event integrator use this.
         """
         bh_prev = self.seed(hm_prev, z_prev, gas_metallicity_prev, bh_mass_prev_col)
         bh_new, mid = self.grow(dt, z_mid, hm_prev, gm_prev, sm_prev, bh_prev)
-        bh_new = np.maximum(bh_new, 0.0)
+        bh_new = self.limit_to_gas(bh_prev, np.maximum(bh_new, 0.0), np.maximum(gm_prev + supply_rate * dt, 0.0))
         # Instantaneous: this step's own accretion, always -- the mass leaves the gas reservoir when
         # it is actually accreted, regardless of whether the *wind* it powers is delayed.
         return bh_new, (bh_new - bh_prev) / dt, mid
 
-    def step(self, j, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col):
+    def step(self, j, dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col, supply_rate=0.0):
         """Grid step j. Returns (bh_mass_new, bh_accretion_rate, agn_wind_rate), the rates in Msun/Gyr."""
-        bh_new, growth_rate, mid = self.advance(dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col)
+        bh_new, growth_rate, mid = self.advance(dt, z_prev, z_mid, hm_prev, gm_prev, sm_prev, gas_metallicity_prev, bh_mass_prev_col,
+                                                supply_rate)
         self.growth_rate_history[:, j] = growth_rate
         wind = self.wind(self.delayed_growth_rate(j), mid, z_mid, hm_prev)
         return bh_new, growth_rate, wind
@@ -124,6 +130,7 @@ class SlimDiscBlackHole(_BlackHole):
     """
     2026-paper alternative: enclosed-mass free-fall supply, graded r_crit slim-disc cap and King (2003)
     energy-driven feedback (black_hole_slimdisk.py). No PZNK11 growth-ceiling analogue exists.
+    The supply is frozen at the gas present at the start of the interval, so growth is limited to the gas available in it.
     Per-call overrides of a_star/epsilon/r_crit/epsilon_f/eta_acc take priority over cfg.bh.slimdisk.
     """
 
@@ -148,6 +155,9 @@ class SlimDiscBlackHole(_BlackHole):
             R_nuc_pc=self.slim.R_nuc_pc, compaction_boost=self.slim.compaction_boost,
         )
         return bh_slimdisk.bh_growth_step_slimdisk(bh_prev, A_bh, self.kappa_edd, self.r_crit, dt), None
+
+    def limit_to_gas(self, bh_prev, bh_new, gas_available):
+        return np.minimum(bh_new, bh_prev + gas_available)
 
     def wind(self, growth_rate, bh_mass_mid, z_mid, hm_prev):
         return bh_slimdisk.king_agn_wind_rate(
@@ -175,12 +185,12 @@ class EventBlackHole:
     def __init__(self, core, delay_gyr):
         self.core, self.delay = core, delay_gyr
 
-    def step(self, res, t_a, t_b, z_prev, z_mid, hm, gm, sm, gas_metals):
+    def step(self, res, t_a, t_b, z_prev, z_mid, hm, gm, sm, gas_metals, supply_rate=0.0):
         """Returns (bh_mass_new, bh_accretion_rate, agn_wind_rate) for the substep t_a to t_b, the rates in Msun/Gyr."""
         one = lambda x: np.atleast_1d(np.asarray(x, dtype=float))
         gas_metallicity = gas_metals / gm if gm > 0 else 0.0
         bh_new, rate, mid = self.core.advance(t_b - t_a, one(z_prev), one(z_mid), one(hm), one(gm), one(sm),
-                                              one(gas_metallicity), one(res.bh))
+                                              one(gas_metallicity), one(res.bh), supply_rate)
         rate = float(rate[0])
         res.bh_times.append(t_b)
         res.bh_rates.append(rate)

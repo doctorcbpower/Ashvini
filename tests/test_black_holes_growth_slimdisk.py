@@ -12,6 +12,10 @@ from scipy.integrate import solve_ivp
 from ashvini.components import black_hole_slimdisk as bs
 from ashvini.run_params import PARAMS
 from ashvini import main
+from ashvini.components.blackholes import make_black_hole
+from ashvini.config import DEFAULT, override
+from ashvini.integrators.events import EventIntegrator
+from ashvini.integrators.grid import GridIntegrator
 from ashvini.processes.black_holes import strict_eddington_step
 from ashvini.processes.spin import epsilon_from_spin, isco_radius
 
@@ -377,3 +381,41 @@ def test_run_forest_epsilon_f_override_changes_bh_mass():
     bh_weak_wind = _run_slimdisk(halo_mass, halo_mass_rate, z, eta_acc=0.02, epsilon_f=1e-6)["bh_mass"][:, -1]
     bh_strong_wind = _run_slimdisk(halo_mass, halo_mass_rate, z, eta_acc=0.02, epsilon_f=1e-4)["bh_mass"][:, -1]
     assert not np.allclose(bh_strong_wind, bh_weak_wind)
+
+
+# ---------------------------------------------------------------------------
+# the gas available limits accretion
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("integrator", [GridIntegrator, EventIntegrator])
+def test_slimdisk_black_hole_cannot_accrete_more_gas_than_was_supplied(integrator):
+    # a dwarf halo with a supply far above the gas present: the black hole asks for many times the reservoir in a step
+    cfg = override(**{"bh.seeding.halo_mass_threshold.enabled": True, "bh.seeding.halo_mass_threshold.M_halo_min": 1e7,
+                      "bh.seeding.halo_mass_threshold.M_seed": 1e4, "bh.slimdisk.eta_acc": 1e5, "reion.UVB_enabled": False})
+    z = np.arange(20.0, 8.0 - 1e-9, -0.1)
+    halo_mass = (3e7 * (1 + (20.0 - z) * 0.5) ** 1.5)[None, :]
+    rate = np.gradient(halo_mass[0], main.utils.time_at_z(z))[None, :]
+    state, _ = integrator(cfg, growth_model="hobbs_slimdisk").run(halo_mass, rate, z)
+
+    bh = state.bh_mass[0]
+    seeded = bh > 0
+    assert seeded.any()
+    grown = bh[seeded] - 1e4
+    # the baryon fraction of the halo mass bounds all the gas that can ever have arrived
+    assert np.all(grown <= main.utils.Omega_b / main.utils.Omega_m * halo_mass[0][seeded])
+
+
+@pytest.mark.parametrize("gas, supply_rate, binds", [(1e10, 0.0, False), (1e8, 1e12, False), (1e8, 0.0, True)])
+def test_slimdisk_growth_is_limited_to_the_gas_available_only_where_it_must_be(gas, supply_rate, binds):
+    core = make_black_hole("hobbs_slimdisk", DEFAULT, None, np.array([0.0, 1.0]), 1)
+    dt, bh0, stars = 0.05, np.array([1e9]), np.array([1e9])
+    A_bh = bs.nuclear_accretion_rate(np.array([gas]), bh0, stars, eta_acc=core.eta_acc,
+                                     R_nuc_pc=core.slim.R_nuc_pc, compaction_boost=core.slim.compaction_boost)
+    unlimited = bs.bh_growth_step_slimdisk(bh0, A_bh, core.kappa_edd, core.r_crit, dt)
+    available = gas + supply_rate * dt
+
+    bh_new, _, _ = core.advance(dt, np.array([6.0]), np.array([5.9]), np.array([1e12]), np.array([gas]), stars,
+                                np.array([0.0]), bh0, supply_rate=supply_rate)
+
+    assert bool(unlimited[0] - bh0[0] > available) == binds      # the case is the one intended
+    assert bh_new[0] == (bh0[0] + available if binds else unlimited[0])

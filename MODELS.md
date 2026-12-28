@@ -427,6 +427,11 @@ analytically, not approximated), verified against a numerical
 `_bh_growth_step` in the limit `r_crit -> infinity` (see
 `tests/test_black_holes_growth_slimdisk.py`).
 
+**Gas available**: because `Mdot_acc` is frozen at the gas present at the start of a step, it can ask for more than that. The growth over a step
+is therefore limited to the gas in the reservoir at the start plus what arrives during it, in both integrators
+(`SlimDiscBlackHole.limit_to_gas`). The black hole has first claim on that gas, ahead of star formation and the winds. Where the limit binds,
+the result depends on the length of the step.
+
 **AGN feedback**: King (2003) energy-driven wind, a direct, constant-`epsilon_f`
 coupling (not the default model's `M_BH/M_sigma` logistic switch):
 

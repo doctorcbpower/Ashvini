@@ -30,8 +30,8 @@ BINS = (10.75, 11.25, 11.75, 12.25, 12.75)          # log10 M_h
 ETA = {}                                                                     # eta_agn Mdot_BH (0.5, the default)
 MSIGMA = {"bh.sigma_feedback.enabled": True, "bh.sigma_feedback.growth_cap_enabled": True}   # eta_agn above M_sigma, growth capped
 ENERGY = {"bh.wind_model": "msigma_energy"}                                  # King (2003) energy-driven above M_sigma
-# growth_model "hobbs_slimdisk" is left out: in the grid integrator its accretion is not limited by the gas present, and on these
-# trees the black holes end up heavier than all the baryons of their haloes.
+# growth_model "hobbs_slimdisk" is left out: on these trees its black holes take nearly all the gas, ending with most of the baryons
+# of the most massive haloes and leaving the median galaxy without stars.
 SEED = {"bh.seeding.halo_mass_threshold.enabled": True}                      # the set-up of the trials seeds no black holes
 
 # name: (buoyancy supernova wind, black hole, imposed cut-off, overrides); black hole: "own" (the model's) / "buoyant" / "starve"

@@ -41,4 +41,4 @@ over as it does in Moster et al. (2018). Median M* over theirs at 10^12.75 Msun,
 | buoyant, inflow cut off | 3.2 |
 | buoyant, inflow cut off and `msigma_energy` wind | 3.0 |
 
-`growth_model: hobbs_slimdisk` cannot be used on these trees: its black holes outgrow the baryons of their haloes.
+`growth_model: hobbs_slimdisk` cannot be used on these trees: its black holes take nearly all the gas, leaving the median galaxy without stars.

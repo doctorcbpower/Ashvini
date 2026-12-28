@@ -80,6 +80,7 @@ Run with `python -m studies.feedback.<name>`.
 | `detection` | occupation at detection limits and scatter in stellar mass, from the saved sweep runs |
 | `robust` | time step, supply and random seed tests, and the sweep with a Lyman-Werner background |
 | `satellites` | occupation against peak mass with halo growth stopped at infall, beside the Milky Way satellite limit |
+| `slope` | the slope predicted from the mass-loading formula against the `trials` runs, and the bubble runs against energy driving |
 
 Limits to keep in mind:
 

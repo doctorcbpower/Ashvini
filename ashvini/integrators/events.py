@@ -66,8 +66,8 @@ class EventIntegrator:
                  supply_table_intervals=40000, **slimdisk_overrides):
         self.config = config
         self.cfg = cfg = resolve(config)
-        if self.cfg.sf.return_fraction or (self.cfg.disc.enabled and self.cfg.disc.star_formation_law == "molecular"):
-            raise NotImplementedError("star_formation.return_fraction and the molecular star formation law: grid integrator only")
+        if self.cfg.disc.enabled and self.cfg.disc.star_formation_law == "molecular":
+            raise NotImplementedError("the molecular star formation law: grid integrator only")
         self.sampler_kind, self.seed = sampler, seed
         self.sampler_kwargs = sampler_kwargs or {}
         self.sf_dt_max = sf_dt_max_myr * MYR_GYR
@@ -97,8 +97,8 @@ class EventIntegrator:
         """
         chemistry, ev = self.chemistry, self.cfg.events
         substep = Chain([EventSupply(self), StarFormation(self.star_formation), StarFormationThreshold(self), EventBlackHoleStep(self.black_hole), EventFeedback(),
-                         GasAndStars(signed=ev.linear_signed), Metals(chemistry), Dust(chemistry),
-                         Floors(zero_without_gas=False, floor_gas_and_stars=ev.clip_reservoir and not ev.linear_signed), ExplosionSampling(signed=ev.linear_signed)])
+                         GasAndStars(signed=ev.linear_signed, return_fraction=self.cfg.sf.return_fraction), Metals(chemistry), Dust(chemistry),
+                         Floors(zero_without_gas=False, floor_gas_and_stars=ev.clip_reservoir and not ev.linear_signed), ExplosionSampling(signed=ev.linear_signed, return_fraction=self.cfg.sf.return_fraction)])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])
         return substep, explosion

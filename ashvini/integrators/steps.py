@@ -275,15 +275,16 @@ class ExplosionSampling(Process):
     """The stars formed in this substep will explode: sample when, and queue the explosions."""
     name = "explosion_sampling"
 
-    def __init__(self, signed=False):
+    def __init__(self, signed=False, return_fraction=0.0):
         self.signed = signed        # the linear diagnostic: negative star formation queues explosions of weight -1
+        self.return_fraction = return_fraction      # stars_formed is net of it; supernovae come from all the stars formed
 
     def __call__(self, f):
         signed = self.signed
         if f.stars_formed > 0.0 or (signed and f.stars_formed != 0.0):
-            _, _, offset = exact_substep(f.gas, f.supply, float(f.k), f.dt)       # the consumption-weighted time of the star formation
+            _, _, offset = exact_substep(f.gas, f.supply, float(f.k) * (1.0 - self.return_fraction), f.dt)       # the consumption-weighted time of the star formation
             if signed:
                 offset = 0.5 * f.dt         # the rate can change sign inside the substep: use the midpoint
-            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed))          # negative star formation gives negative weights
+            explosions = f.sampler.sample(f.t_a + offset, float(f.stars_formed) / (1.0 - self.return_fraction))          # negative star formation gives negative weights
             for t_sn, m, w in zip(explosions.t_gyr, explosions.mass_msun, explosions.weight):
                 f.res.push(max(float(t_sn), f.t_b), float(m), float(w))

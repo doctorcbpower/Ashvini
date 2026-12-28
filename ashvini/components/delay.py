@@ -128,6 +128,7 @@ class LifetimeDistributionDelay:
         from ..processes.imf import quantile_progenitor_masses, progenitor_slope
         from ..processes.stellar_lifetimes import t_ms_myr
         self.eff_type = cfg.sn.type
+        self.return_fraction = cfg.sf.return_fraction
         masses = quantile_progenitor_masses(
             cfg.sn.n_progenitor_masses, cfg.sn.m_sn_min, cfg.sn.m_sn_max, progenitor_slope(cfg.sn.imf)
         )
@@ -144,7 +145,7 @@ class LifetimeDistributionDelay:
         if feedback_type == "instantaneous":
             return B_sf * gas_prev
         dt = self.cosmic_time[j] - self.cosmic_time[j - 1]
-        formed = np.diff(state.stars_mass[:, :j], axis=1)          # stars formed in steps 1..j-1
+        formed = np.diff(state.stars_mass[:, :j], axis=1) / (1.0 - self.return_fraction)   # all stars formed in steps 1..j-1, not the survivors
         return formed @ self.fractions[j, 1:j] / dt
 
 

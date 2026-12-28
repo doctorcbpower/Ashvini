@@ -59,7 +59,7 @@ class IOParams:
 @dataclass
 class StarFormationParams:
     efficiency: float
-    return_fraction: float = 0.0    # fraction of newly formed stellar mass returned to the gas at once (grid integrator only)
+    return_fraction: float = 0.0    # fraction of newly formed stellar mass returned to the gas at once
 
 
 @dataclass

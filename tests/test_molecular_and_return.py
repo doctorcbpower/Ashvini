@@ -63,9 +63,8 @@ def test_molecular_run_forms_stars_and_wind_metals_leave_with_enhancement():
 
 
 def test_event_integrator_refuses_what_it_does_not_have():
-    for over in (MOLECULAR, {"sf.return_fraction": 0.4}):
-        with pytest.raises(NotImplementedError):
-            EventIntegrator(config.override(**over))
+    with pytest.raises(NotImplementedError):
+        EventIntegrator(config.override(**MOLECULAR))
 
 
 def test_return_fraction_is_checked():

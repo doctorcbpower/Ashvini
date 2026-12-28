@@ -22,8 +22,11 @@ from ashvini.integrators.grid import GridIntegrator
 from papers.kravtsov2022 import run as R
 
 from .common import OUT, median_in_bin, moster
+from .envelope import behroozi13_mstar, behroozi19
 from .trials import trees
 
+TARGETS = (("Moster et al. (2018)", moster, "k", "-"), ("Behroozi et al. (2013)", behroozi13_mstar, "0.45", "-."),
+           ("Behroozi et al. (2019)", behroozi19, "0.45", ":"))
 REDSHIFTS = (0.1, 1, 2, 4)
 BINS = (10.75, 11.25, 11.75, 12.25, 12.75)          # log10 M_h
 # The AGN feedback modes of the model (config black_holes), as overrides
@@ -85,12 +88,13 @@ def main():
         results = dict(pool.map(run_case, CASES))
     np.savez(OUT / "turnover.npz", **{f"{n}|{k}": v for n, d in results.items() for k, v in d.items()})
 
-    print("median M* / Moster et al. (2018) in bins of log M_h")
-    for j, z in enumerate(REDSHIFTS):
-        print(f"\nz = {z}\n{'':14s}" + "".join(f"{x:>8}" for x in BINS))
-        for name, d in results.items():
-            row = [median_in_bin(d["mh"][:, j], d["ms"][:, j], x) / moster(10 ** x, z) for x in BINS]
-            print(f"{name:14s}" + "".join(f"{v:8.2f}" for v in row))
+    for label, target, _, _ in TARGETS:
+        print(f"\nmedian M* / {label} in bins of log M_h")
+        for j, z in enumerate(REDSHIFTS):
+            print(f"\nz = {z}\n{'':14s}" + "".join(f"{x:>8}" for x in BINS))
+            for name, d in results.items():
+                row = [median_in_bin(d["mh"][:, j], d["ms"][:, j], x) / target(10 ** x, z) for x in BINS]
+                print(f"{name:14s}" + "".join(f"{v:8.2f}" for v in row))
     print("\nmedian log M_BH at z = 0.1")
     for name, d in results.items():
         if d["mbh"].any():
@@ -100,7 +104,8 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True)
     x = np.arange(10.5, 13.01, 0.25)
     for ax, j in zip(axes, (0, 2)):
-        ax.plot(x, [np.log10(moster(10 ** v, REDSHIFTS[j])) for v in x], "k", lw=2.5, label="Moster et al. 2018")
+        for label, target, colour, style in TARGETS:
+            ax.plot(x, [np.log10(target(10 ** v, REDSHIFTS[j])) for v in x], color=colour, ls=style, lw=2.5, label=label)
         for name, d in results.items():
             y = [median_in_bin(d["mh"][:, j], d["ms"][:, j], v) for v in x]
             style = "--" if name == "cutoff" else ":" if name.startswith("own") else "-"

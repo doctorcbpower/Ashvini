@@ -81,6 +81,7 @@ Run with `python -m studies.feedback.<name>`.
 | `robust` | time step, supply and random seed tests, and the sweep with a Lyman-Werner background |
 | `satellites` | occupation against peak mass with halo growth stopped at infall, beside the Milky Way satellite limit |
 | `slope` | the slope predicted from the mass-loading formula against the `trials` runs, and the bubble runs against energy driving |
+| `turnover` | whether the Bower et al. (2017) buoyancy and black hole components turn the relation over without the imposed cut-off |
 
 Limits to keep in mind:
 

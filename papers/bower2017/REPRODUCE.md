@@ -1,0 +1,34 @@
+# Bower et al. (2017, MNRAS 465, 32), "The dark nemesis of galaxy formation"
+
+```
+python -m papers.bower2017.figures
+```
+
+Writes to `$ASHVINI_OUTPUT_DIR/bower2017`. The curves are the paper's analytic model (eqs 2-4, 9, 11 and Section 2.3); no Ashvini
+model run is involved. The model's equations are in `ashvini/processes/buoyancy.py`; Ashvini also supplies the cosmology class,
+virial quantities and the Moster et al. (2013) relation.
+
+| Figure | Reproduced | Not reproduced |
+|---|---|---|
+| 2 | black hole against halo mass, and the inset | |
+| 3 | corona crosses and outflow arrows | EAGLE density-temperature distribution |
+| 4 | analytic line | observed black hole masses, EAGLE galaxies |
+| 5 | dashed analytic lines | EAGLE densities |
+| 1, 6, 7, A1 | | EAGLE results |
+
+Not stated in the paper, and chosen here:
+
+- **Binding-energy radius.** Only its scaling is given. Its normalisation, x0 = 0.94 of R200 at 1e12 Msun and z = 0, is fitted to
+  one point, the end of the dashed line in Figure 2.
+- **Feedback efficiency** 0.015 per rest mass accreted (the EAGLE value) and the Duffy et al. (2008) coefficients (from memory,
+  not checked).
+- **Seed times** of the coloured tracks in Figure 2.
+
+Differences from the paper: a seed at 0.4 Gyr ends at log M_h = 13.46 here against 13.33 read off Figure 2, and one at 2 Gyr at
+10.90 against 11.43 for the latest coloured track. The line in Figure 4 stops at lower mass than the paper's.
+
+## The mechanism in model runs
+
+`ashvini/components/buoyancy.py` holds two optional grid-integrator processes, off unless swapped into the chain.
+`python -m studies.feedback.turnover` runs them on the trees. The relation does not turn over as it does in Moster et al. (2018):
+starving the galaxy lowers the stellar mass at 10^12.75 Msun from 6.0 to 3.3 times theirs at z = 0.1.

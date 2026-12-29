@@ -3,6 +3,7 @@ Occupation against peak mass for the satellites of a DORCHA host, each with its 
 Way satellite constraint of Nadler et al. (2020).
 
     python -m studies.feedback.dorcha [CPUS]
+    python -m studies.feedback.dorcha show [VARIANT]     example histories, after the run above
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
@@ -70,7 +71,7 @@ def histories():
 _DATA = None
 
 
-def run_one(args):
+def evolve(args):
     global _DATA
     warnings.filterwarnings("ignore")
     variant, i = args
@@ -84,10 +85,65 @@ def run_one(args):
         can_form = lw.gate(z_reion, 0.0)
         it.can_form_stars = can_form
     state, _ = it.run(hm[i:i + 1], np.zeros((1, len(z))), z)
-    return state.stars_mass[0, -1]
+    return state
+
+
+def run_one(args):
+    return evolve(args).stars_mass[0, -1]
+
+
+PEAKS = (5e7, 3e8, 1e9, 5e9)            # peak masses shown by "show"
+INFALL = (("early infall (z > 1.5)", "C0", lambda z: z > 1.5), ("late infall (z < 0.3)", "C3", lambda z: z < 0.3))
+
+
+def show(variant="z7"):
+    """Histories of an early- and a late-infall satellite at each of PEAKS: in each group (peak within 0.15 dex) the one
+    with the median final stellar mass."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from ashvini import utils
+
+    z, hm, peak, z_inf, _ = histories()
+    mstar = np.load(ROOT / f"{variant}.npz")["mstar"]
+    t = utils.time_at_z(z)                                                   # Gyr
+    fig, axes = plt.subplots(4, len(PEAKS), figsize=(16, 11), sharex=True, sharey="row")
+    for col, target in enumerate(PEAKS):
+        for label, colour, chosen in INFALL:
+            group = np.flatnonzero((abs(np.log10(peak / target)) < 0.15) & chosen(z_inf))
+            if not len(group):
+                continue
+            i = int(group[np.argsort(mstar[group])[len(group) // 2]])
+            state = evolve((variant, i))
+            assert np.isclose(state.stars_mass[0, -1], mstar[i])
+            formed = state.sfr[0] / (1.0 - SETTINGS["sf.return_fraction"]) / 1.0e9      # Msun / yr
+            alive = hm[i] > 0
+            series = (hm[i], formed, state.stars_mass[0], state.gas_mass[0])
+            for row, y in enumerate(series):
+                y = np.where(alive & (y > 0), y, np.nan if row != 1 else 1e-12)
+                axes[row, col].plot(t[alive], y[alive], color=colour, label=label, lw=1.3,
+                                    drawstyle="steps-pre" if row == 1 else "default")
+            for ax in axes[:, col]:
+                ax.axvline(utils.time_at_z(z_inf[i]), color=colour, ls=":", lw=1)
+        axes[0, col].set_title(rf"peak mass {target:.0e} M$_\odot$")
+        for ax in axes[:, col]:
+            ax.set_yscale("log")
+            ax.axvline(utils.time_at_z(VARIANTS[variant][0]), color="0.6", ls="--", lw=1)
+        axes[-1, col].set_xlabel("cosmic time [Gyr]")
+    for row, (label, low) in enumerate([("halo mass", 5e6), ("star formation rate [M$_\\odot$/yr]", 3e-7),
+                                        ("stellar mass", 1e2), ("gas mass", 1e2)]):
+        axes[row, 0].set_ylabel(label if row == 1 else label + " [M$_\\odot$]")
+        axes[row, 0].set_ylim(bottom=low)
+    axes[0, 0].legend(fontsize=8, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(ROOT / f"histories_{variant}.png", dpi=130)
+    print(ROOT / f"histories_{variant}.png")
 
 
 def main():
+    if sys.argv[1:2] == ["show"]:
+        show(*sys.argv[2:3])
+        return
     cpus = int(sys.argv[1]) if len(sys.argv) > 1 else 8
     ROOT.mkdir(parents=True, exist_ok=True)
     z, hm, peak, z_inf, survives = histories()

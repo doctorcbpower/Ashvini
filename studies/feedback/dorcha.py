@@ -4,6 +4,7 @@ Way satellite constraint of Nadler et al. (2020).
 
     python -m studies.feedback.dorcha [CPUS]
     python -m studies.feedback.dorcha show [VARIANT]     example histories, after the run above
+    python -m studies.feedback.dorcha smf                 their stellar mass function, likewise
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
@@ -36,6 +37,7 @@ from .satellites import NADLER, occupation
 DATA = Path(os.environ.get("DORCHA_DIR", "~/Currentwork/Dorcha")).expanduser()
 ROOT = OUT / "dorcha"
 HOST_M200 = 2.3e12                      # Msun at z = 0 (Group_M_Crit200 of host 0), about twice the Milky Way
+MW_M200 = 1.15e12                       # Msun, for scaling counts to the Milky Way: half of HOST_M200
 M_MAX = 1.0e10
 # name: (z_reion, gate)
 VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z7_lw": (7.0, "lw")}
@@ -140,7 +142,64 @@ def show(variant="z7"):
     print(ROOT / f"histories_{variant}.png")
 
 
+def observed():
+    """Stellar masses (M*/L_V = 2) of the Milky Way's confirmed galaxies within 300 kpc, from the Local Volume Database
+    (github.com/apace7/local_volume_database, data/dwarf_mw.csv), saved as OUT/dorcha/lvdb/dwarf_mw.csv. None if absent."""
+    path = ROOT / "lvdb" / "dwarf_mw.csv"
+    if not path.is_file():
+        return None
+    with open(path) as f:
+        return np.array([10 ** float(r["mass_stellar"]) for r in csv.DictReader(f)
+                         if r["confirmed_galaxy"] == "1" and float(r["distance_gc"]) < 300 and r["mass_stellar"]])
+
+
+def smf():
+    """Stellar mass function of the satellites still inside the host, and of all with a recorded infall, per variant."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    edges = 10 ** np.arange(2.0, 8.01, 0.25)
+    centre = np.sqrt(edges[:-1] * edges[1:])
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4.6))
+    for k, variant in enumerate(VARIANTS):
+        d = np.load(ROOT / f"{variant}.npz")
+        m, inside = d["mstar"], d["survives"]
+        label = f"z_reion = {VARIANTS[variant][0]:g}" + (", Lyman-Werner" if VARIANTS[variant][1] == "lw" else "")
+        for keep, ls in ((inside, "-"), (np.ones(len(m), bool), ":")):
+            a.stairs(np.histogram(m[keep], edges)[0] / 0.25, edges, color=f"C{k}", ls=ls,
+                     label=label if ls == "-" else None)
+            x = np.sort(m[keep & (m > 0)])[::-1]
+            b.step(x, np.arange(1, len(x) + 1), color=f"C{k}", ls=ls, where="post")
+        print(f"{variant}: inside host {inside.sum()}, without stars {np.sum(inside & (m == 0))}; N(>M*) for M* = "
+              + ", ".join(f"1e{e}: {np.sum(m[inside] > 10 ** e)}" for e in range(2, 8))
+              + f"; largest {m.max():.1e}; median with stars {np.median(m[inside & (m > 0)]):.1e}")
+    mw = observed()
+    if mw is not None:
+        a.stairs(np.histogram(mw, edges)[0] / 0.25, edges, color="k", lw=1.8, label="Milky Way, observed")
+        x = np.sort(mw)[::-1]
+        b.step(x, np.arange(1, len(x) + 1), color="k", lw=1.8, where="post", label="Milky Way, observed")
+        d = np.load(ROOT / "z7.npz")
+        m = np.sort(d["mstar"][d["survives"] & (d["mstar"] > 0)])[::-1]
+        b.step(m, np.arange(1, len(m) + 1) * MW_M200 / HOST_M200, color="C1", ls="--", where="post",
+               label="z_reion = 7, scaled by host mass")
+        b.legend(fontsize=8)
+        print(f"observed: {len(mw)}; N(>M*) = " + ", ".join(f"1e{e}: {np.sum(mw > 10 ** e)}" for e in range(2, 8))
+              + "; scaled model (z7): " + ", ".join(f"1e{e}: {np.sum(m > 10 ** e) * MW_M200 / HOST_M200:.0f}"
+                                                    for e in range(2, 8)))
+    for ax, ylabel in ((a, r"d$N$/d$\log_{10}M_*$"), (b, r"$N(>M_*)$")):
+        ax.set(xscale="log", yscale="log", xlabel=r"stellar mass [M$_\odot$]", ylabel=ylabel, xlim=(1e2, 1e8))
+        ax.set_ylim(bottom=1)
+    a.legend(fontsize=8, title="solid: inside host; dotted: all", title_fontsize=8)
+    fig.tight_layout()
+    fig.savefig(ROOT / "smf.png", dpi=140)
+    print(ROOT / "smf.png")
+
+
 def main():
+    if sys.argv[1:] == ["smf"]:
+        smf()
+        return
     if sys.argv[1:2] == ["show"]:
         show(*sys.argv[2:3])
         return

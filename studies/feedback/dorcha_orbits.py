@@ -25,8 +25,8 @@ POINTERS = ("TreeMainProgenitor", "TreeFirstHaloInFOFgroup", "TreeNextHaloInFOFg
 
 
 def globalise(data, offset):
-    """The tree file's pointers count from the start of each tree; analysistools' SubFind reader uses them as positions in
-    the whole file, which is right for the first tree only. Add each halo's tree offset (-1, no halo, is left)."""
+    """The tree file's pointers count from the start of each tree; older versions of analysistools' SubFind reader used them
+    as positions in the whole file, which is right for the first tree only. Add each halo's tree offset (-1 is left)."""
     for name in POINTERS:
         local = getattr(data, name, None)
         if local is not None:
@@ -45,7 +45,8 @@ def main():
     d = mt.data
     with h5py.File(tree) as f:
         h = float(f["Parameters"].attrs["HubbleParam"])
-        globalise(d, f["TreeTable/StartOffset"][:][f["TreeHalos/TreeID"][:]])
+        if not getattr(d, "global_pointers", False):          # an analysistools without that correction
+            globalise(d, f["TreeTable/StartOffset"][:][f["TreeHalos/TreeID"][:]])
     snap, first = np.asarray(d.SnapNum), np.asarray(d.TreeFirstHaloInFOFgroup)
     last = int(snap.max())
     centrals = np.flatnonzero((snap == last) & (first == np.arange(snap.size)))

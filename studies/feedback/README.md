@@ -78,6 +78,9 @@ Run with `python -m studies.feedback.<name>`.
 | `sweep`, `ozstar/` | a Latin hypercube over coupling, efficiency, z_reion, metals and H2 mass, with job files for OzSTAR |
 | `threshold` | the z = 7 haloes with the disc surface density threshold on, at two feedback strengths |
 | `detection` | occupation at detection limits and scatter in stellar mass, from the saved sweep runs |
+| `dorcha_orbits` | orbit file with infall times for any z = 0 host of a SubFind tree, made with AnalysisTools |
+| `dorcha`, `dorcha_sweep` | the DORCHA satellites with their own histories and infall times, and a sweep of them with central galaxies |
+| `cooling_test` | whether supernova-heated gas cools inside the disc, along baseline histories; a record only |
 | `robust` | time step, supply and random seed tests, and the sweep with a Lyman-Werner background |
 | `satellites` | occupation against peak mass with halo growth stopped at infall, beside the Milky Way satellite limit |
 | `slope` | the slope predicted from the mass-loading formula against the `trials` runs, and the bubble runs against energy driving |

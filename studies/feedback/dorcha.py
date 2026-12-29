@@ -35,20 +35,21 @@ from .satellites import NADLER, occupation
 
 DATA = Path(os.environ.get("DORCHA_DIR", "~/Currentwork/Dorcha")).expanduser()
 ROOT = OUT / "dorcha"
-HOST_M200 = 2.3e12                      # Msun at z = 0 (Group_M_Crit200 of host 0), about twice the Milky Way
-MW_M200 = 1.15e12                       # Msun, for scaling counts to the Milky Way: half of HOST_M200
+HOST_M200 = 2.17e12                     # Msun at z = 0 (Group_M_Crit200 of host 0), about twice the Milky Way
+MW_M200 = 1.15e12                       # Msun, for scaling counts to the Milky Way
 M_MAX = 1.0e10
 # name: (z_reion, gate)
 VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z7_lw": (7.0, "lw")}
 
 
-def histories():
-    """(z, hm[n_sat, n_snap], peak, z_infall, survives) from the orbit file and the snapshot redshifts."""
+def histories(orbits=None, trees=None):
+    """(z, hm[n_sat, n_snap], peak, z_infall, survives) from an orbit file and the snapshot redshifts of its tree file
+    (defaults: host 0 of DATA; other hosts: dorcha_orbits.py)."""
     import h5py
 
-    with h5py.File(DATA / "trees.hdf5") as f:
+    with h5py.File(trees or DATA / "trees.hdf5") as f:
         z = f["TreeTimes/Redshift"][:]
-    with h5py.File(DATA / "orbits_host0_test.h5") as f:
+    with h5py.File(orbits or DATA / "orbits_host0_test.h5") as f:
         g, offset = f["Satellites"], f["Series/offset"][:]
         snap, mass = f["Series/snapnum"][:], f["Series/mass"][:]
         t = f["Series/t"][:]

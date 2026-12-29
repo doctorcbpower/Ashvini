@@ -162,18 +162,26 @@ class EventIntegrator:
             tm = 0.5 * (t[1:] + t[:-1])
             f_ret = np.array([float(uv_shape(mu_c(history.z_at_t(x), history.mass_at_t(x), rei.z_reion, rei.gamma), rei.omega)) if history.mass_at_t(x) > 0 else 1.0
                               for x in tm])
-            cache = (key, t, np.concatenate(([0.0], np.cumsum(self.f_b * f_ret * np.maximum(np.diff(M), 0.0)))))
+            cache = (key, t, np.concatenate(([0.0], np.cumsum(self.f_b * f_ret * np.maximum(np.diff(M), 0.0)))), M, f_ret)
             if len(_SUPPLY_TABLES) >= 8:
                 _SUPPLY_TABLES.pop(next(iter(_SUPPLY_TABLES)))
             _SUPPLY_TABLES[key] = cache
         return cache
 
+    def _supplied(self, table, history, t):
+        """Gas supplied up to time t. The growth since the last table time is taken from the halo mass at t itself: interpolating
+        the cumulative supply would spread a merger's step over a table interval, so that an evolution starting on the step, with
+        its gas already in the reservoir, would receive part of it again."""
+        _, times, cum, M, f_ret = table
+        j = min(max(int(np.searchsorted(times, t, side="right")) - 1, 0), len(f_ret) - 1)
+        return float(cum[j] + self.f_b * f_ret[j] * max(history.mass_at_t(t) - M[j], 0.0))
+
     def supply(self, history, t_a, t_b):
         """Gas mass entering the reservoir during [t_a, t_b]."""
         cfg = self.cfg
         if cfg.reion.UVB_enabled and self.integrated_supply:
-            _, t, cum = self._cumulative_supply(history)
-            return float(np.interp(t_b, t, cum) - np.interp(t_a, t, cum))
+            table = self._cumulative_supply(history)
+            return self._supplied(table, history, t_b) - self._supplied(table, history, t_a)
         M_a, M_b = history.mass_at_t(t_a), history.mass_at_t(t_b)
         f_ret = 1.0
         if cfg.reion.UVB_enabled and M_a > 0:

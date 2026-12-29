@@ -20,3 +20,19 @@
 Not tested on OzSTAR: the scripts follow the user guide at https://supercomputing.swin.edu.au/docs/. The time and memory
 requests are generous against a laptop run: set 0 took 10.5 minutes on 9 processes, about 83 CPU-minutes, with at most
 0.7 GB in one process. A venv has to be made again on each cluster.
+
+# The DORCHA satellite sweep
+
+`../dorcha_sweep.py` says what is sampled and scored. It needs one input file, made where the DORCHA data and the trees are:
+
+    python -m studies.feedback.dorcha_sweep export
+    cd ~/Currentwork/Ashvini
+    rsync -avR feedback_testing/dorcha_sweep/inputs.npz <user>@nt.swin.edu.au:/fred/<project>/<user>/ashvini/
+
+On the login node, with the venv active and `ASHVINI_OUTPUT_DIR` set as above:
+
+    python -m studies.feedback.dorcha_sweep design
+
+Submit block 0 (`dorcha.sbatch` header), check time and memory with `sacct`, then blocks 1-64. Copy
+`feedback_testing/dorcha_sweep/` back and run `python -m studies.feedback.dorcha_sweep collect` where the Milky Way table is
+(see `observed()` in `../dorcha.py`).

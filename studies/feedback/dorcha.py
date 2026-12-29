@@ -22,7 +22,6 @@ import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-import h5py
 import numpy as np
 
 from ashvini import config
@@ -45,6 +44,8 @@ VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z
 
 def histories():
     """(z, hm[n_sat, n_snap], peak, z_infall, survives) from the orbit file and the snapshot redshifts."""
+    import h5py
+
     with h5py.File(DATA / "trees.hdf5") as f:
         z = f["TreeTimes/Redshift"][:]
     with h5py.File(DATA / "orbits_host0_test.h5") as f:
@@ -80,12 +81,15 @@ def evolve(args):
     if _DATA is None:
         _DATA = histories()
     z, hm = _DATA[0], _DATA[1]
-    z_reion, gate = VARIANTS[variant]
-    cfg = config.override(**{**SETTINGS, "reion.z_reion": z_reion, "events.reionised_below_z": z_reion})
+    return integrate(z, hm, i, *VARIANTS[variant])
+
+
+def integrate(z, hm, i, z_reion, gate, overrides=()):
+    """One satellite's history with the baseline settings, plus overrides; seeded by i alone, so runs can be compared."""
+    cfg = config.override(**{**SETTINGS, "reion.z_reion": z_reion, "events.reionised_below_z": z_reion, **dict(overrides)})
     it = EventIntegrator(cfg, sampler="stochastic", seed=[11, i])
     if gate == "lw":
-        can_form = lw.gate(z_reion, 0.0)
-        it.can_form_stars = can_form
+        it.can_form_stars = lw.gate(z_reion, 0.0)
     state, _ = it.run(hm[i:i + 1], np.zeros((1, len(z))), z)
     return state
 

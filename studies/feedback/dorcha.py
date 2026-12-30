@@ -7,15 +7,18 @@ Way satellite constraint of Nadler et al. (2020).
     python -m studies.feedback.dorcha smf                 their stellar mass function, likewise
     python -m studies.feedback.dorcha hosts ORBIT...      z7 for other hosts' orbit files, and their mass functions
     python -m studies.feedback.dorcha grumpy ORBIT...     GRUMPY's settings on the same histories, after hosts
+    python -m studies.feedback.dorcha tides ORBIT...      stellar stripping and disc disruption on both, after those
+    python -m studies.feedback.dorcha light ORBIT...      V magnitudes (FSPS, $SPS_HOME) with and without tides, likewise
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
-accreted. There is no stripping of gas or stars and no host radiation. "lw" replaces the fixed H2 gate by the mean
+accreted. There is no stripping of gas and no host radiation; stars are stripped and satellites destroyed only by "tides",
+afterwards. "lw" replaces the fixed H2 gate by the mean
 Lyman-Werner background of lw.py. Data: $DORCHA_DIR (default ~/Currentwork/Dorcha). Writes OUT/dorcha/*.npz and scores.csv.
 
 Limits: the histories start at the tree's resolution (about 8e6 Msun), so smaller progenitors are not followed; satellites
 with peak mass above 1e10 Msun, and those with no recorded infall, are left out. Counts (n_bright: M_V < 0; n_MVm8:
-M_V < -8) are for this host, of mass HOST_M200, with no disruption by a central disc.
+M_V < -8) are for this host, of mass HOST_M200, with no disruption by a central disc except in "tides".
 """
 import csv
 import os
@@ -28,6 +31,7 @@ import numpy as np
 
 from ashvini import config, utils
 from ashvini.integrators.events import EventIntegrator
+from ashvini.processes.satellite_stripping import disc_disrupted, stellar_bound_fraction
 from papers.kravtsov2022.figures import magnitude
 
 from . import lw
@@ -44,10 +48,10 @@ M_MAX = 1.0e10
 VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z7_lw": (7.0, "lw")}
 
 
-def histories(orbits=None, trees=None):
+def histories(orbits=None, trees=None, return_index=False):
     """(z, hm[n_sat, n_snap], peak, z_infall, survives) from an orbit file and the snapshot redshifts of its tree file
     (defaults: host 0 of DATA; other hosts: dorcha_orbits.py). An orbit file given without a tree file supplies the redshifts
-    itself, from the scale factors of its resolved points."""
+    itself, from the scale factors of its resolved points. return_index adds each row's place in the file's Satellites."""
     import h5py
 
     if trees or not orbits:
@@ -68,7 +72,7 @@ def histories(orbits=None, trees=None):
         t = f["Series/t"][:]
         t_inf, z_inf, last = g["t_infall"][:], g["z_infall"][:], g["last_resolved_snap"][:]
         inside = g["inside_now"][:]
-    hm, z_in, survives = [], [], []
+    hm, z_in, survives, index = [], [], [], []
     for i in np.flatnonzero(np.isfinite(t_inf)):
         s = slice(offset[i], offset[i + 1])
         before = (t[s] <= t_inf[i]) & np.isfinite(mass[s])
@@ -80,9 +84,11 @@ def histories(orbits=None, trees=None):
         if h[-1] <= M_MAX:
             hm.append(h)
             z_in.append(z_inf[i])
+            index.append(i)
             survives.append(bool(inside[i]) and last[i] == len(z) - 1)
     hm = np.array(hm)
-    return z, hm, hm[:, -1], np.array(z_in), np.array(survives)
+    out = z, hm, hm[:, -1], np.array(z_in), np.array(survives)
+    return (*out, np.array(index)) if return_index else out
 
 
 _DATA = None
@@ -288,7 +294,7 @@ def hosts(paths, cpus=8):
     print(out / "smf.png")
 
 
-def grumpy_tracks(z, hm, z_reion, chunk=500):
+def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False):
     """Final stellar mass and stellar metal mass with papers.kravtsov2022 (GRUMPY) on the histories hm: its growth rate,
     inflow and grid integrator. As in grumpy_comparison.satellite_histories, nothing is accreted once a halo stops growing."""
     from papers.kravtsov2022 import run as R
@@ -296,6 +302,7 @@ def grumpy_tracks(z, hm, z_reion, chunk=500):
     size = 10.0 ** np.random.default_rng(2).normal(0.0, R.SCATTER_DEX, len(hm))
     name = {6.0: "fiducial", 7.0: "zrei7"}[z_reion]
     stars, metals, supplied = [], [], []
+    t_out, past = utils.time_at_z(z), [[], []]
     for a in range(0, len(hm), chunk):
         h = hm[a:a + chunk]
         grid, mass, rate = R.model_grid({"mass": h, "z": z}, 1500)
@@ -307,7 +314,12 @@ def grumpy_tracks(z, hm, z_reion, chunk=500):
         stars.append(state.stars_mass[:, -1])
         metals.append(state.stars_metals[:, -1])
         t = utils.time_at_z(grid)
+        if histories_at_z:                                              # on the outputs of the orbit file
+            for store, y in zip(past, (state.stars_mass, state.stars_metals)):
+                store.append(np.array([np.interp(t_out, t, row) for row in y]))
         supplied.append(np.sum(0.5 * (rate[:, 1:] + rate[:, :-1]) * np.diff(t), axis=1) / h[:, -1])
+    if histories_at_z:
+        return tuple(np.concatenate(x) for x in past)
     return np.concatenate(stars), np.concatenate(metals), np.concatenate(supplied)
 
 
@@ -366,7 +378,172 @@ def grumpy(paths):
     print(out / "grumpy.png")
 
 
+# name: (stellar size for stripping or None, disc pericentre cut in kpc or None)
+TIDES = {"none": (None, None), "stripping": ("concentrated", None), "disc": (None, 20.0),
+         "both": ("concentrated", 20.0), "weak": ("concentrated", 10.0), "strong": ("extended", 30.0)}
+DISC_SINCE_A = 0.5                          # pericentres count once the host can have a disc, z < 1
+
+
+def orbit_record(path):
+    """For the rows of histories(path): halo mass now over peak, and the smallest pericentre (physical kpc) since z = 1."""
+    import h5py
+
+    index = histories(path, return_index=True)[5]
+    with h5py.File(path) as f:
+        g, e = f["Satellites"], f["Events"]
+        bound = (g["mass_final"][:] / g["mass_peak"][:])[index]
+        kinds = dict(k.split("=") for k in e["kind"].attrs.get("kind_names", e.attrs.get("kind_names")).split(", "))
+        code = next(int(k) for k, v in kinds.items() if "peri" in v.lower())
+        late = (e["kind"][:] == code) & (e["a"][:] >= DISC_SINCE_A)
+        peri = np.full(len(g["HaloID"]), np.inf)
+        np.minimum.at(peri, e["sat_index"][:][late], e["r"][:][late])
+    return bound, peri[index]
+
+
+def tides(paths):
+    """N(>M*) of the satellites inside each host after stellar stripping and disc disruption (TIDES), for the baseline and
+    GRUMPY. Writes OUT/dorcha/hosts/tides.csv and tides.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = ROOT / "hosts"
+    levels = [10.0 ** e for e in range(4, 8)]
+    rows, curves = [], {}
+    for path in map(str, paths):
+        name = Path(path).stem
+        base, g = np.load(out / f"{name}.npz"), np.load(out / f"{name}_grumpy.npz")
+        bound, peri = orbit_record(path)
+        keep = base["survives"]
+        for model, mstar in (("baseline", base["mstar"]), ("GRUMPY", g["mstar_z6"])):
+            for case, (size, r_cut) in TIDES.items():
+                m = mstar[keep] * (stellar_bound_fraction(bound[keep], size) if size else 1.0)
+                if r_cut:
+                    m = m[~disc_disrupted(peri[keep], r_cut)]
+                rows.append({"sample": name, "model": model, "case": case, "inside": len(m),
+                             **{f"N_gt_1e{e}": int(np.sum(m > x)) for e, x in zip(range(4, 8), levels)}})
+                curves.setdefault((model, case), []).append(np.sort(m[m > 1.0])[::-1])
+    with open(out / "tides.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+    for model in ("baseline", "GRUMPY"):
+        for case in TIDES:
+            sel = [r for r in rows if r["model"] == model and r["case"] == case]
+            print(f"{model:8s} {case:9s} " + "  ".join(
+                f"{k.replace('N_gt_', 'N>')}: {min(r[k] for r in sel)}-{max(r[k] for r in sel)}" for k in list(sel[0])[3:]))
+
+    mw = observed()
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
+    for ax, model in zip(axes, ("baseline", "GRUMPY")):
+        for k, case in enumerate(("none", "stripping", "disc", "both")):
+            for j, x in enumerate(curves[model, case]):
+                ax.step(x, np.arange(1, len(x) + 1), where="post", color=f"C{k}", lw=0.8, label=case if j == 0 else None)
+        if mw is not None:
+            x = np.sort(mw)[::-1]
+            ax.step(x, np.arange(1, len(x) + 1), where="post", color="k", lw=1.8, label="Milky Way, < 300 kpc")
+        ax.set(xscale="log", yscale="log", xlabel=r"stellar mass [M$_\odot$]", xlim=(1e2, 1e9), title=model)
+        ax.set_ylim(bottom=1)
+    axes[0].set_ylabel(r"$N(>M_*)$")
+    axes[0].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "tides.png", dpi=140)
+    print(out / "tides.png")
+
+
+def run_host_history(args):
+    """As run_host, returning the stellar mass and stellar metal mass at every output."""
+    warnings.filterwarnings("ignore")
+    path, i = args
+    if path not in _HOST:
+        _HOST[path] = histories(path)
+    z, hm = _HOST[path][:2]
+    state = integrate(z, hm, i, *VARIANTS["z7"])
+    return state.stars_mass[0], state.stars_metals[0]
+
+
+def light(paths, cpus=8):
+    """V-band luminosity functions of the satellites inside each host (baseline z_reion 7, GRUMPY z_reion 6), with and
+    without TIDES["both"], beside the Milky Way's measured M_V. Writes OUT/dorcha/hosts/NAME_light.npz, light.csv, light.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from ashvini.analysis.photometry import ssp_table, v_magnitude
+    from papers.kravtsov2022 import run as R
+
+    out = ROOT / "hosts"
+    size, r_cut = TIDES["both"]
+    table, runs = None, {}
+    with ProcessPoolExecutor(cpus) as pool:
+        for path in map(str, paths):
+            name = Path(path).stem
+            saved = out / f"{name}_light.npz"
+            base = np.load(out / f"{name}.npz")
+            keep = base["survives"]
+            if not saved.is_file():
+                table = table or ssp_table()
+                z, hm = histories(path)[:2]
+                t = utils.time_at_z(z)
+                past = list(pool.map(run_host_history, [(path, int(i)) for i in np.flatnonzero(keep)], chunksize=4))
+                stars, metals = (np.array(x) for x in zip(*past))
+                assert np.allclose(stars[:, -1], base["mstar"][keep])
+                data = {"baseline": v_magnitude(table, t, stars, metals, SETTINGS["sf.return_fraction"])}
+                stars, metals = grumpy_tracks(z, hm[keep], 6.0, histories_at_z=True)
+                data["GRUMPY"] = v_magnitude(table, t, stars, metals, R.FIDUCIAL["sf.return_fraction"])
+                np.savez(saved, **data)
+            d = np.load(saved)
+            bound, peri = orbit_record(path)
+            f_star = stellar_bound_fraction(bound[keep], size)
+            there = ~disc_disrupted(peri[keep], r_cut)
+            for model in ("baseline", "GRUMPY"):
+                runs.setdefault((model, "no tides"), []).append((name, d[model]))
+                runs.setdefault((model, "with tides"), []).append((name, (d[model] - 2.5 * np.log10(f_star))[there]))
+            print(f"done {name}", flush=True)
+
+    with open(ROOT / "lvdb" / "dwarf_mw.csv") as f:
+        mw = np.array([float(r["M_V"]) for r in csv.DictReader(f)
+                       if r["confirmed_galaxy"] == "1" and float(r["distance_gc"]) < 300 and r["M_V"]])
+    limits = (0, -4, -8, -12)
+    rows = [{"sample": "Milky Way", "model": "observed", "case": "", **{f"N_MV_lt_{x}": int(np.sum(mw < x)) for x in limits}}]
+    for (model, case), sets in runs.items():
+        for name, m in sets:
+            rows.append({"sample": name, "model": model, "case": case,
+                         **{f"N_MV_lt_{x}": int(np.sum(m < x)) for x in limits}})
+    with open(out / "light.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+    print(rows[0])
+    for key in runs:
+        sel = [r for r in rows if (r["model"], r["case"]) == key]
+        print(f"{key[0]:8s} {key[1]:10s} " + "  ".join(
+            f"M_V<{x}: {min(r[f'N_MV_lt_{x}'] for r in sel)}-{max(r[f'N_MV_lt_{x}'] for r in sel)}" for x in limits))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
+    for ax, model in zip(axes, ("baseline", "GRUMPY")):
+        for k, case in enumerate(("no tides", "with tides")):
+            for j, (_, m) in enumerate(runs[model, case]):
+                x = np.sort(m[np.isfinite(m)])
+                ax.step(x, np.arange(1, len(x) + 1), where="post", color=f"C{k}", lw=0.8, label=case if j == 0 else None)
+        x = np.sort(mw)
+        ax.step(x, np.arange(1, len(x) + 1), where="post", color="k", lw=1.8, label="Milky Way, < 300 kpc")
+        ax.set(yscale="log", xlabel=r"$M_V$", xlim=(2, -19), title=model)
+        ax.set_ylim(bottom=1)
+    axes[0].set_ylabel(r"$N(<M_V)$")
+    axes[0].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "light.png", dpi=140)
+    print(out / "light.png")
+
+
 def main():
+    if sys.argv[1:2] == ["light"]:
+        light(sys.argv[2:])
+        return
+    if sys.argv[1:2] == ["tides"]:
+        tides(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["grumpy"]:
         grumpy(sys.argv[2:])
         return

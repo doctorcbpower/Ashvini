@@ -5,6 +5,7 @@ Way satellite constraint of Nadler et al. (2020).
     python -m studies.feedback.dorcha [CPUS]
     python -m studies.feedback.dorcha show [VARIANT]     example histories, after the run above
     python -m studies.feedback.dorcha smf                 their stellar mass function, likewise
+    python -m studies.feedback.dorcha hosts ORBIT...      z7 for other hosts' orbit files, and their mass functions
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
@@ -44,11 +45,22 @@ VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z
 
 def histories(orbits=None, trees=None):
     """(z, hm[n_sat, n_snap], peak, z_infall, survives) from an orbit file and the snapshot redshifts of its tree file
-    (defaults: host 0 of DATA; other hosts: dorcha_orbits.py)."""
+    (defaults: host 0 of DATA; other hosts: dorcha_orbits.py). An orbit file given without a tree file supplies the redshifts
+    itself, from the scale factors of its resolved points."""
     import h5py
 
-    with h5py.File(trees or DATA / "trees.hdf5") as f:
-        z = f["TreeTimes/Redshift"][:]
+    if trees or not orbits:
+        with h5py.File(trees or DATA / "trees.hdf5") as f:
+            z = f["TreeTimes/Redshift"][:]
+    else:
+        with h5py.File(orbits) as f:
+            resolved = ~f["Series/extrapolated"][:]          # orphan sub-steps carry times between snapshots
+            n, a = f["Series/snapnum"][:][resolved], f["Series/a"][:][resolved]
+        n, first = np.unique(n, return_index=True)
+        ln_a = np.interp(np.arange(n[-1] + 1), n, np.log(a[first]))
+        # no satellite exists before n[0]; step those early outputs back at the usual spacing
+        ln_a[:n[0]] = ln_a[n[0]] - np.median(np.diff(ln_a[n[0]:])) * np.arange(n[0], 0, -1)
+        z = np.expm1(-ln_a)
     with h5py.File(orbits or DATA / "orbits_host0_test.h5") as f:
         g, offset = f["Satellites"], f["Series/offset"][:]
         snap, mass = f["Series/snapnum"][:], f["Series/mass"][:]
@@ -147,15 +159,15 @@ def show(variant="z7"):
     print(ROOT / f"histories_{variant}.png")
 
 
-def observed():
-    """Stellar masses (M*/L_V = 2) of the Milky Way's confirmed galaxies within 300 kpc, from the Local Volume Database
+def observed(within=300.0):
+    """Stellar masses (M*/L_V = 2) of the Milky Way's confirmed galaxies within a distance (kpc), from the Local Volume Database
     (github.com/apace7/local_volume_database, data/dwarf_mw.csv), saved as OUT/dorcha/lvdb/dwarf_mw.csv. None if absent."""
     path = ROOT / "lvdb" / "dwarf_mw.csv"
     if not path.is_file():
         return None
     with open(path) as f:
         return np.array([10 ** float(r["mass_stellar"]) for r in csv.DictReader(f)
-                         if r["confirmed_galaxy"] == "1" and float(r["distance_gc"]) < 300 and r["mass_stellar"]])
+                         if r["confirmed_galaxy"] == "1" and float(r["distance_gc"]) < within and r["mass_stellar"]])
 
 
 def smf():
@@ -201,7 +213,85 @@ def smf():
     print(ROOT / "smf.png")
 
 
+_HOST = {}
+
+
+def run_host(args):
+    """Final stellar mass of satellite i of the host in an orbit file, as run_one for VARIANTS["z7"]."""
+    warnings.filterwarnings("ignore")
+    path, i = args
+    if path not in _HOST:
+        _HOST[path] = histories(path)
+    z, hm = _HOST[path][:2]
+    return integrate(z, hm, i, *VARIANTS["z7"]).stars_mass[0, -1]
+
+
+def hosts(paths, cpus=8):
+    """Mass functions of the satellites inside each host, beside the Milky Way galaxies within 300 kpc and within the
+    R200c of a halo of MW_M200. Writes OUT/dorcha/hosts/NAME.npz, scores.csv and smf.png."""
+    import h5py
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = ROOT / "hosts"
+    out.mkdir(parents=True, exist_ok=True)
+    runs = []
+    with ProcessPoolExecutor(cpus) as pool:
+        for path in map(str, paths):
+            name = Path(path).stem
+            saved = out / f"{name}.npz"
+            if not saved.is_file():
+                _, hm, peak, z_inf, survives = histories(path)
+                mstar = np.array(list(pool.map(run_host, [(path, i) for i in range(len(peak))], chunksize=4)))
+                with h5py.File(path) as f:
+                    m200 = float(f.attrs["host_M200_msun"])
+                np.savez(saved, mstar=mstar, peak=peak, z_infall=z_inf, survives=survives, host_M200=m200)
+            runs.append((name, np.load(saved)))
+            print(f"done {name}", flush=True)
+
+    levels = [10.0 ** e for e in range(2, 8)]
+    rows = []
+    for name, d in runs:
+        m = d["mstar"][d["survives"]]
+        rows.append({"sample": name, "host_M200": float(d["host_M200"]), "inside": len(m), "no_stars": int(np.sum(m == 0)),
+                     **{f"N_gt_1e{e}": int(np.sum(m > x)) for e, x in zip(range(2, 8), levels)}})
+    r200 = (3.0 * MW_M200 / (800.0 * np.pi * 127.6)) ** (1.0 / 3.0)      # kpc; critical density for h = 0.678
+    for limit in (300.0, r200):
+        mw = observed(limit)
+        if mw is not None:
+            rows.append({"sample": f"Milky Way < {limit:.0f} kpc", "host_M200": MW_M200, "inside": len(mw), "no_stars": 0,
+                         **{f"N_gt_1e{e}": int(np.sum(mw > x)) for e, x in zip(range(2, 8), levels)}})
+    for row in rows:
+        print(row)
+    with open(out / "scores.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+
+    fig, ax = plt.subplots(figsize=(6.4, 5.0))
+    for k, (name, d) in enumerate(runs):
+        x = np.sort(d["mstar"][d["survives"] & (d["mstar"] > 0)])[::-1]
+        ax.step(x, np.arange(1, len(x) + 1), where="post", color=f"C{k}", lw=1,
+                label=rf"{name.split('_host')[0]} ({float(d['host_M200']) / 1e12:.2f}$\times10^{{12}}$)")
+    for limit, ls in ((300.0, "-"), (r200, "--")):
+        mw = observed(limit)
+        if mw is not None:
+            x = np.sort(mw)[::-1]
+            ax.step(x, np.arange(1, len(x) + 1), where="post", color="k", ls=ls, lw=1.8,
+                    label=f"Milky Way, < {limit:.0f} kpc")
+    ax.set(xscale="log", yscale="log", xlabel=r"stellar mass [M$_\odot$]", ylabel=r"$N(>M_*)$", xlim=(1e2, 1e9))
+    ax.set_ylim(bottom=1)
+    ax.legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "smf.png", dpi=140)
+    print(out / "smf.png")
+
+
 def main():
+    if sys.argv[1:2] == ["hosts"]:
+        hosts(sys.argv[2:])
+        return
     if sys.argv[1:] == ["smf"]:
         smf()
         return

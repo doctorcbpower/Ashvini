@@ -6,6 +6,7 @@ Way satellite constraint of Nadler et al. (2020).
     python -m studies.feedback.dorcha show [VARIANT]     example histories, after the run above
     python -m studies.feedback.dorcha smf                 their stellar mass function, likewise
     python -m studies.feedback.dorcha hosts ORBIT...      z7 for other hosts' orbit files, and their mass functions
+    python -m studies.feedback.dorcha grumpy ORBIT...     GRUMPY's settings on the same histories, after hosts
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ashvini import config
+from ashvini import config, utils
 from ashvini.integrators.events import EventIntegrator
 from papers.kravtsov2022.figures import magnitude
 
@@ -121,7 +122,6 @@ def show(variant="z7"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from ashvini import utils
 
     z, hm, peak, z_inf, _ = histories()
     mstar = np.load(ROOT / f"{variant}.npz")["mstar"]
@@ -288,7 +288,88 @@ def hosts(paths, cpus=8):
     print(out / "smf.png")
 
 
+def grumpy_tracks(z, hm, z_reion, chunk=500):
+    """Final stellar mass and stellar metal mass with papers.kravtsov2022 (GRUMPY) on the histories hm: its growth rate,
+    inflow and grid integrator. As in grumpy_comparison.satellite_histories, nothing is accreted once a halo stops growing."""
+    from papers.kravtsov2022 import run as R
+
+    size = 10.0 ** np.random.default_rng(2).normal(0.0, R.SCATTER_DEX, len(hm))
+    name = {6.0: "fiducial", 7.0: "zrei7"}[z_reion]
+    stars, metals, supplied = [], [], []
+    for a in range(0, len(hm), chunk):
+        h = hm[a:a + chunk]
+        grid, mass, rate = R.model_grid({"mass": h, "z": z}, 1500)
+        stop = z[np.argmax(h >= h[:, -1:], axis=1)]                    # the output at which each halo reaches its peak
+        done = grid[None, :] <= stop[:, None]
+        mass = np.where(done, h[:, -1:], np.minimum(mass, h[:, -1:]))  # the spline can overshoot the peak
+        rate = np.where(done, 0.0, rate)
+        state, _ = R.run(name, grid, mass, rate, size[a:a + chunk])
+        stars.append(state.stars_mass[:, -1])
+        metals.append(state.stars_metals[:, -1])
+        t = utils.time_at_z(grid)
+        supplied.append(np.sum(0.5 * (rate[:, 1:] + rate[:, :-1]) * np.diff(t), axis=1) / h[:, -1])
+    return np.concatenate(stars), np.concatenate(metals), np.concatenate(supplied)
+
+
+def grumpy(paths):
+    """N(>M*) of the satellites inside each host with GRUMPY's settings (z_reion 6, its own, and 7), beside the baseline
+    (from hosts) and the Milky Way. Writes OUT/dorcha/hosts/NAME_grumpy.npz, grumpy.csv and grumpy.png."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = ROOT / "hosts"
+    levels = [10.0 ** e for e in range(2, 8)]
+    runs = {}
+    for path in map(str, paths):
+        name = Path(path).stem
+        saved = out / f"{name}_grumpy.npz"
+        base = np.load(out / f"{name}.npz")
+        if not saved.is_file():
+            z, hm = histories(path)[:2]
+            data = {}
+            for zr in (6.0, 7.0):
+                data[f"mstar_z{zr:g}"], data[f"zstar_z{zr:g}"], data["growth"] = grumpy_tracks(z, hm, zr)
+            np.savez(saved, peak=base["peak"], survives=base["survives"], **data)
+        g = np.load(saved)
+        assert np.allclose(g["peak"], base["peak"])
+        runs[name] = {"baseline, z_reion 7": base["mstar"][base["survives"]],
+                      "GRUMPY, z_reion 6": g["mstar_z6"][g["survives"]], "GRUMPY, z_reion 7": g["mstar_z7"][g["survives"]]}
+        print(f"done {name}; integral of the growth rate / peak mass, 16/50/84 per cent: "
+              + str(np.round(np.percentile(g["growth"], [16, 50, 84]), 2)), flush=True)
+
+    rows = []
+    for name, models in runs.items():
+        for model, m in models.items():
+            rows.append({"sample": name, "model": model, "inside": len(m), "no_stars": int(np.sum(~(m > 1.0))),
+                         **{f"N_gt_1e{e}": int(np.sum(m > x)) for e, x in zip(range(2, 8), levels)}})
+            print(rows[-1])
+    with open(out / "grumpy.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+
+    fig, ax = plt.subplots(figsize=(6.4, 5.0))
+    for k, model in enumerate(next(iter(runs.values()))):
+        for j, models in enumerate(runs.values()):
+            x = np.sort(models[model][models[model] > 1.0])[::-1]
+            ax.step(x, np.arange(1, len(x) + 1), where="post", color=f"C{k}", lw=0.9, label=model if j == 0 else None)
+    mw = observed()
+    if mw is not None:
+        x = np.sort(mw)[::-1]
+        ax.step(x, np.arange(1, len(x) + 1), where="post", color="k", lw=1.8, label="Milky Way, < 300 kpc")
+    ax.set(xscale="log", yscale="log", xlabel=r"stellar mass [M$_\odot$]", ylabel=r"$N(>M_*)$", xlim=(1e2, 1e9))
+    ax.set_ylim(bottom=1)
+    ax.legend(fontsize=8, title=f"{len(runs)} hosts, one line each", title_fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "grumpy.png", dpi=140)
+    print(out / "grumpy.png")
+
+
 def main():
+    if sys.argv[1:2] == ["grumpy"]:
+        grumpy(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["hosts"]:
         hosts(sys.argv[2:])
         return

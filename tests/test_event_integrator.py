@@ -53,7 +53,7 @@ def test_stochastic_sampler_counts_are_poisson_with_the_expected_mean():
 def test_baryons_are_conserved_with_and_without_the_gas_limit():
     for wind_changes in ({"sn.wind_model": "momentum", "sn.f_p": 0.76},
                             {"sn.wind_model": "energy", "sn.eps_fb": 1.0}):             # strong: the limit bites
-        cfg = cfg_with(**wind_changes)
+        cfg = cfg_with(**wind_changes, **{"accretion.smoothing_t_dyn": 0.0})     # no smoothing store to hold gas back
         Mh, Mdot, z = history(2e7, 1e8)
         for sampler in ("smooth", "stochastic"):
             r = run_events(Mh, Mdot, z, config=cfg, sampler=sampler, seed=1, gas_mass0=1e4)
@@ -64,7 +64,7 @@ def test_baryons_are_conserved_with_and_without_the_gas_limit():
 
 
 def test_without_feedback_everything_is_gas_or_stars():
-    cfg = cfg_with(**{"sn.wind_model": "energy", "sn.eps_fb": 0.0})
+    cfg = cfg_with(**{"sn.wind_model": "energy", "sn.eps_fb": 0.0, "accretion.smoothing_t_dyn": 0.0})
     Mh, Mdot, z = history(1e8, 1e9)
     r = run_events(Mh, Mdot, z, config=cfg)
     assert r["ejected_mass"][0, -1] == 0.0

@@ -26,6 +26,9 @@ from ashvini.processes.halo_growth import grumpy_halo_growth_rate
 from ashvini.models import nuclear_reservoir
 from ashvini import main
 from ashvini.trees import foraois_adapter as pa
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 CONFIG = foraois_config("planck2018_camb.yml")
 MASS_BINS = np.logspace(8, 14, 13)

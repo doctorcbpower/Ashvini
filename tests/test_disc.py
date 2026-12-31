@@ -109,7 +109,7 @@ def test_the_star_forming_fraction_changes_smoothly_in_time():
 
 def test_events_conserve_baryons_with_a_disc_threshold_and_form_stars_only_once_the_gas_is_dense_enough():
     M, Mdot, z = history()
-    cfg = override(DEFAULT, **{**NO_SEEDS, "disc.enabled": True, "sn.m_sn_max": 100.0,
+    cfg = override(DEFAULT, **{**NO_SEEDS, "accretion.smoothing_t_dyn": 0.0, "disc.enabled": True, "sn.m_sn_max": 100.0,
                                "sn.delay_distribution": "stellar_lifetimes", "sn.wind_model": "momentum", "sn.f_p": 0.76})
     Ms = M[:, ::2]
     r = run_events(Ms, Mdot[:, ::2], z[::2], config=cfg, gas_mass0=1e3)
@@ -178,7 +178,8 @@ def test_a_rate_set_by_the_disc_dynamical_time_is_the_usual_rate_with_a_rescaled
     assert eps == pytest.approx(0.855, abs=0.001)
     usual = run_forest(M, Mdot, z, config=override(DEFAULT, **{**base, "sf.efficiency": eps}))
     assert np.allclose(disc_state.stars_mass, usual["stars_mass"], rtol=2e-3)
-    assert np.allclose(disc_state.gas_mass, usual["gas_mass"], rtol=2e-3)
+    # where the wind empties the reservoir the little gas left is a difference of large numbers: allow 50 Msun there
+    assert np.allclose(disc_state.gas_mass, usual["gas_mass"], rtol=2e-3, atol=50.0)
 
 
 def test_implied_efficiency():
@@ -209,7 +210,7 @@ def test_the_grid_integrator_warns_when_star_formation_outruns_the_step():
 
 def test_events_conserve_baryons_with_the_schmidt_kennicutt_law():
     M, Mdot, z = history()
-    cfg = override(DEFAULT, **{**NO_SEEDS, **SK, "sn.m_sn_max": 100.0, "sn.delay_distribution": "stellar_lifetimes",
+    cfg = override(DEFAULT, **{**NO_SEEDS, **SK, "accretion.smoothing_t_dyn": 0.0, "sn.m_sn_max": 100.0, "sn.delay_distribution": "stellar_lifetimes",
                                "sn.wind_model": "momentum", "sn.f_p": 0.76})
     Ms = M[:, ::2]
     r = run_events(Ms, Mdot[:, ::2], z[::2], config=cfg, gas_mass0=1e3)

@@ -115,6 +115,7 @@ def evolve_gas_metals(
     past_sfr,
     kind="delayed",
     cfg=None,
+    agn_wind=0.0,
 ):
     """
     Gas-phase metal mass. gas_mass is the (frozen) gas mass used for the metal fraction in the
@@ -142,6 +143,7 @@ def evolve_gas_metals(
             * (gas_metal_mass / gas_mass)
             * wind_sfr
         )  # Delayed removal from ISM by SN feedback
+        gas_metals_rate -= agn_wind * gas_metal_mass / gas_mass  # removal by the AGN wind
 
     return gas_metals_rate
 
@@ -164,6 +166,7 @@ def update_dust_reservoir(
     wind_sfr,
     stellar_metallicity,
     cfg=None,
+    agn_wind=0.0,
 ):
     """
     Dust mass evolution, driven by wind_sfr: the star formation rate that drives supernova feedback
@@ -188,7 +191,7 @@ def update_dust_reservoir(
     dust_loading = 1 - np.exp(-((gas_mass / d.m_crit) ** d.dust_alpha))
     redshift = utils.z_at_time(t)
     ml = wind_model.mass_loading_factor(redshift, halo_mass, stellar_metallicity, cfg)
-    loss_per_dust = (supernovae_per_msun(cfg) * d.m_swept * dust_loading + ml) * wind_sfr / gas_mass
+    loss_per_dust = (supernovae_per_msun(cfg) * d.m_swept * dust_loading + ml) * wind_sfr / gas_mass + agn_wind / gas_mass
 
     return np.asarray(growth_rate - loss_per_dust * dust_mass)
 
@@ -337,6 +340,10 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
         )
         gas_mass[j], stars_mass[j] = sol.y[0, -1], sol.y[1, -1]
 
+        # the AGN wind carries metals and dust out in proportion to the gas it removes
+        agn_wind = float(blackholes.agn_wind_mass_rate(agn_wind_growth_rate, bh_mass=bh_mass_mid, halo_mass=halo_mass[j - 1],
+                                                       redshift=z_mid, **({} if cfg is None else {"cfg": cfg})))
+
         # Update gas metals and stellar metals together (metals are locked into stars at e_ff/t_ff * M_Z)
         metal_args = (
             gas_mass[j - 1],
@@ -346,6 +353,7 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
             sfr_feedback,
             feedback_type,
             cfg,
+            agn_wind,
         )
         sol = solve_ivp(
             lambda t, y: [
@@ -370,6 +378,7 @@ def run1_scalar(halo_mass, halo_mass_rate, redshift, config=None):
                 sfr_feedback,
                 stellar_metallicity[j - 1],
                 cfg,
+                agn_wind,
             ),
         )
         dust_mass[j] = sol.y[0, -1]

@@ -57,6 +57,9 @@ fig.tight_layout(); fig.savefig(os.path.join(D, "wind_scan_z0_relation.png"), dp
 # 2. the loading itself
 from ashvini.components import wind_model as sn_fb
 from ashvini.config import DEFAULT, override
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 for n, c in zip(ash, plt.cm.viridis(np.linspace(0, 0.9, len(ash)))):
     r = runs[n]; cfg = override(DEFAULT, **{"sn.mass_slope": float(n.split("_")[1][1:]), "sn.redshift_slope": float(n.split("_")[2][1:]), "sn.epsilon_p": r["amplitude"]})

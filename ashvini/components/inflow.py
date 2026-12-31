@@ -16,8 +16,13 @@ def smoothed_growth_rate(redshift, halo_mass_rate, cfg=None):
     fraction = resolve(cfg).accretion.smoothing_t_dyn
     if fraction == 0:
         return halo_mass_rate
+    return smoothed_rate(halo_mass_rate, utils.time_at_z(redshift), smoothing_time(redshift, cfg))
+
+
+def smoothing_time(redshift, cfg=None):
+    """Time (Gyr) on which the store of smoothed_growth_rate empties: cfg.accretion.smoothing_t_dyn halo dynamical times."""
     hubble = utils.cosmo.H(redshift).to("1/Gyr").value
-    return smoothed_rate(halo_mass_rate, utils.time_at_z(redshift), fraction / (np.sqrt(0.5 * FIDUCIAL.delta_vir) * hubble))
+    return resolve(cfg).accretion.smoothing_t_dyn / (np.sqrt(0.5 * FIDUCIAL.delta_vir) * hubble)
 
 
 def gas_inflow_rate(redshift, halo_mass, halo_mass_dot, UV_background=None, cfg=None):
@@ -63,6 +68,13 @@ class CosmicInflow:
         """Msun/Gyr, same shape as halo_mass. The last axis is the time grid; every halo shares the redshifts."""
         grid = np.asarray(redshift, dtype=float)
         halo_mass_rate = smoothed_growth_rate(grid if grid.ndim == 1 else grid[0], halo_mass_rate, self.config)
+        return self.suppressed_rate(redshift, halo_mass, halo_mass_rate)
+
+    def suppressed_rate(self, redshift, halo_mass, halo_mass_rate):
+        """
+        Gas accretion rate for a growth rate that has already been smoothed: the baryon fraction, the UV suppression (either form),
+        the preventive factor and the high-mass cut-off. Both integrators take their inflow from here.
+        """
         rate = gas_inflow_rate(redshift, halo_mass, halo_mass_rate, cfg=self.config)
         acc = resolve(self.config).accretion
         if acc.preventive_factor != 1.0:

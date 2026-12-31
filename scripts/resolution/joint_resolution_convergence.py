@@ -24,6 +24,9 @@ from ashvini.trees import foraois_adapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the shared modules
 from stellar_to_halo_mass_relation import moster2013_mstar, behroozi2013_mstar
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 
 def _figure_path(name):

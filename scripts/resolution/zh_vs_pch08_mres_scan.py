@@ -27,6 +27,9 @@ import numpy as np
 from ashvini import main
 from ashvini.trees import foraois_adapter as pa
 from ashvini.utils import time_at_z  # noqa: F401  (imported to fail early if cosmology is broken)
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 CONFIG = foraois_config("planck2018_camb.yml")
 MASSES = [1e9, 1e10, 1e11, 1e12]

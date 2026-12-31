@@ -18,6 +18,9 @@ from ashvini.components import reionization as R
 from ashvini.trees import foraois_adapter as pa  # noqa: E402
 from ashvini.run_params import PARAMS  # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar  # noqa: E402
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 N, DZ = 100, 0.005
 MASSES = [1e10, 3.16e10, 1e11, 3.16e11, 1e12, 3.16e12, 1e13, 3.16e13, 1e14]

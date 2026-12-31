@@ -28,6 +28,9 @@ from ashvini import utils  # noqa: E402
 from ashvini.config import DEFAULT, override  # noqa: E402
 from ashvini.processes.star_formation import time_freefall  # noqa: E402
 from ashvini.integrators.grid import GridIntegrator  # noqa: E402
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "fixtures", "merger_trees_fixture.h5")
 BASE = {"reion.UVB_enabled": False, "bh.seeding.pop3.enabled": False, "bh.seeding.direct_collapse.enabled": False,

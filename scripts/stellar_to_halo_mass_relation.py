@@ -39,6 +39,9 @@ import matplotlib.pyplot as plt
 from ashvini import main
 from ashvini.trees import foraois_adapter
 from ashvini.run_params import PARAMS
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 
 def _figure_path(name):

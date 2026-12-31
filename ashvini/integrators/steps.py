@@ -35,7 +35,8 @@ discrete feedback, the explosion chain, is in explosions.py.
 import numpy as np
 
 from .chain import Process
-from ..components.gas import gas_and_stars_step
+from ..components.gas import gas_and_stars_step, gas_runs_out
+from ..components.gates import can_cool
 from ..components.ode import exact_substep
 
 
@@ -83,7 +84,7 @@ class EventSupply(Process):
         self.integ = integ
 
     def __call__(self, f):
-        supply = self.integ.supply(f.history, f.t_a, f.t_b)
+        supply = self.integ.supply(f.history, f.t_a, f.t_b, f.res)
         f.supply = self.integ.lag_and_bank(f.history, f.res, f.t_a, f.dt, supply)
         f.supply_rate = f.supply / f.dt
 
@@ -109,8 +110,19 @@ class StarFormation(Process):
 
 
 # -------------------------------------------------------------------------------------------------------------------
-# star_formation_threshold        (event integrator only: the grid's star formation has no cooling threshold)
+# star_formation_threshold        (the grid's version works on all haloes at once)
 # -------------------------------------------------------------------------------------------------------------------
+
+
+class CoolingThreshold(Process):
+    """Grid integrator: no stars form (k = 0) in haloes below the cooling threshold of ``events`` (components/gates.py)."""
+    name = "star_formation_threshold"
+
+    def __init__(self, events):
+        self.events = events
+
+    def __call__(self, f):
+        f.k = np.where(can_cool(f.halo_mass, f.z, self.events), f.k, 0.0)
 
 
 class StarFormationThreshold(Process):
@@ -157,7 +169,6 @@ class EventBlackHoleStep(Process):
         z_mid = f.history.z_at_t(0.5 * (f.t_a + f.t_b))
         f.bh_mass_new, f.bh_accretion, f.agn_wind = self.black_hole.step(
             f.res, f.t_a, f.t_b, f.z, z_mid, f.halo_mass, f.gas, f.stars, f.gas_metals, f.supply_rate)
-        f.res.ejected += f.agn_wind * f.dt          # the AGN wind carries gas out of the halo, like an explosion's
 
 
 # -------------------------------------------------------------------------------------------------------------------
@@ -195,15 +206,26 @@ class GasAndStars(Process):
     """Advance the gas in closed form (supply, star formation, wind, black hole, AGN wind) and form the stars."""
     name = "gas_and_stars"
 
-    def __init__(self, signed=False, return_fraction=0.0):
+    def __init__(self, signed=False, return_fraction=0.0, limit=True):
         self.signed = signed        # the linear diagnostic (events.linear_signed): negative gas forms negative stars
         self.return_fraction = return_fraction
+        self.limit = limit          # winds take no more than the gas there is (off only for the clip_reservoir diagnostic; also off if signed)
 
     def __call__(self, f):
         f.gas_new, stars_formed, _, _ = gas_and_stars_step(
             f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion, f.agn_wind, f.dt, signed=self.signed,
             return_fraction=self.return_fraction,
         )
+        if self.limit and not self.signed:
+            ran_out, stars_out, fraction = gas_runs_out(f.gas, f.supply_rate, f.k, f.ML, f.wind_sfr, f.feedback_type, f.bh_accretion,
+                                                        f.agn_wind, f.dt, self.return_fraction)
+            if np.any(ran_out):
+                f.gas_new = np.where(ran_out, 0.0, f.gas_new)
+                stars_formed = np.where(ran_out, stars_out, stars_formed)
+                # the metals and dust steps that follow take only what the winds could remove
+                if f.feedback_type != "instantaneous":
+                    f.ML = f.ML * fraction
+                f.agn_wind = f.agn_wind * fraction
         f.stars_new = f.stars + stars_formed
         f.stars_formed = stars_formed
 

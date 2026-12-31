@@ -102,6 +102,8 @@ def run_mvm():
 def regenerate():
     """Recapture all reference_outputs files from the current code. Only for a deliberate, documented change."""
     from _pytest.monkeypatch import MonkeyPatch
+    from ashvini.interface.presets import use_legacy_defaults
+    use_legacy_defaults()          # the cases are pinned on the defaults the tests run with (tests/conftest.py)
     general = {}
     for name, case in CASES.items():
         with MonkeyPatch.context() as mp:

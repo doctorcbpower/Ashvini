@@ -21,6 +21,9 @@ from ashvini.fiducial_parameters import FIDUCIAL
 from ashvini.constants import Msun_g
 from ashvini import utils
 from ashvini.processes.feedback import momentum_agn_wind_rate
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 
 def make_wind(epsilon_f=5e-4, f_mom=1.0, eps_rad=None, energy=True, momentum=True):

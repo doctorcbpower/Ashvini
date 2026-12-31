@@ -27,6 +27,9 @@ from ashvini import utils  # noqa: E402
 from ashvini.components import disc  # noqa: E402
 from ashvini.config import DEFAULT, override  # noqa: E402
 from ashvini.main import run_events, run_forest  # noqa: E402
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 TREES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "fixtures", "merger_trees_fixture.h5")
 BINS = (1e8, 1e10, 1e11)

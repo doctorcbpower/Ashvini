@@ -22,6 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # scripts/: the s
 import shmr_z0_common as C
 import space_common as S
 import space_analyse as A
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 warnings.filterwarnings("ignore")
 SUBS = ["cur_ash", "cur_en", "sk_ash", "sk_en"]

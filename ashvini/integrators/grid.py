@@ -22,6 +22,7 @@ import numpy as np
 from .. import utils
 from .chain import Chain, Frame
 from ..config import resolve
+from ..run_params import EventParams
 from ..state import State
 from ..components.blackholes import make_black_hole
 from ..components.chemistry import MetalsAndDust
@@ -29,7 +30,13 @@ from ..components.wind_model import make_wind_model
 from ..components.delay import make_delay
 from ..components.inflow import CosmicInflow
 from ..components.disc import make_star_formation
-from .steps import Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation, start_interval
+from ..components.gates import can_cool, threshold_set
+from .steps import CoolingThreshold, Dust, Floors, GasAndStars, GridBlackHoleStep, GridFeedback, GridSupply, Metals, StarFormation, start_interval
+
+
+# options of section `events` that need individual explosions (the cooling thresholds of that section apply to both integrators)
+EVENT_ONLY = ("inflow_delay_in_crossing_times", "recycling_fraction", "recycling_fraction_Z", "stored_energy_loss_time_myr",
+              "reachable_gas_fraction", "coupling_change_mass", "wind_delay_in_crossing_times")
 
 
 class GridIntegrator:
@@ -78,6 +85,7 @@ class GridIntegrator:
         chain = Chain([
             GridSupply(inflow_rate),
             StarFormation(self.star_formation),
+            *([CoolingThreshold(self.cfg.events)] if threshold_set(self.cfg.events) else []),
             GridBlackHoleStep(black_hole),
             GridFeedback(self.wind_model, delay),
             GasAndStars(return_fraction=self.cfg.sf.return_fraction),
@@ -91,6 +99,9 @@ class GridIntegrator:
 
     def run(self, halo_mass, halo_mass_rate, redshift, gas_mass0=0.0, stars_mass0=0.0):
         """Returns the State (every array of shape (N, n)) and the cosmic time in Gyr."""
+        ignored = [name for name in EVENT_ONLY if getattr(self.cfg.events, name) != getattr(EventParams(), name)]
+        if ignored:
+            warnings.warn(f"the grid integrator does not apply events.{', events.'.join(ignored)}: use the event integrator", stacklevel=2)
         cosmic_time = utils.time_at_z(redshift)  # Gyr
         n = len(cosmic_time)
         N = halo_mass.shape[0]
@@ -124,7 +135,7 @@ class GridIntegrator:
             state.gas_metals[:, j], state.stars_metals[:, j] = f.gas_metals_new, f.stars_metals_new
             state.dust_mass[:, j], state.bh_mass[:, j] = f.dust_new, f.bh_mass_new
             state.stellar_metallicity[:, j] = f.stellar_metallicity_new
-            if getattr(self.star_formation, "needs_frame", False):
+            if getattr(self.star_formation, "needs_frame", False) or threshold_set(self.cfg.events):
                 state.sfr[:, j] = f.k * f.gas_new          # the coefficient of this step (the law depends on the step's state)
             else:
                 state.sfr[:, j] = self.star_formation.halo_rate_coefficient(redshift[j], halo_mass[:, j], f.gas_new) * f.gas_new

@@ -6,6 +6,21 @@ Units: masses in Msun, time in Gyr, metallicities in Z_solar units, unless noted
 
 Every reservoir (gas, stars, gas metals, stellar metals, dust, black hole) is evolved as an ODE in cosmic time along a halo's merger history. `main.py` provides two integrators over the same equations: `run1_scalar()` (per-halo, per-timestep `scipy.integrate.solve_ivp`, kept as a trusted reference) and `run_forest()`/`run1()` (the production path, vectorised across all haloes in a forest, using closed-form/quadrature updates instead of `solve_ivp` -- see [Numerical scheme](#numerical-scheme) at the end). Both solve *exactly* the same equations below; they differ only in how the ODEs are stepped.
 
+## Defaults, and what the two integrators share
+
+`run_params.yaml` is the study baseline (`studies/feedback/baseline.py`): Chabrier IMF with progenitors to 100 Msun and their own lifetimes,
+energy-driven supernova wind (eps_fb = 0.1), 44 per cent of the stellar mass returned, equilibrium UV suppression at z = 7, the H2 cooling
+threshold (7e5 Msun, and T_vir >= 1e4 K below z = 7) and no black holes. What was made with the earlier defaults (`papers/`, `studies/`,
+`scripts/`, the tests) gets them from `presets.use_legacy_defaults()`.
+
+The grid and event integrators share the inflow (`CosmicInflow.suppressed_rate`: UV suppression of either form, preventive factor, high-mass
+cut-off), the smoothing of halo growth, the cooling thresholds of `events`, and the rule that winds take no more than the gas there is. The
+other options of `events` (recycling, delays, stored energy) need individual explosions: the grid integrator warns if they are set.
+The event integrator takes halo growth from the mass history; the grid takes the rate it is given.
+
+Before this, the event integrator did not smooth and always used the equilibrium UV form. To repeat an earlier event run, set
+`accretion.smoothing_t_dyn: 0`. Any AGN wind now removes metals and dust with the gas.
+
 ## Free-fall time
 
 Used by both star formation and BH growth:

@@ -44,17 +44,13 @@ class MetalsAndDust:
         self.m_crit = cfg.dust.m_crit
         self.m_swept = cfg.dust.m_swept
         self.sn_per_msun = supernovae_per_msun(cfg)
-        self.agn_wind_carries_metals = cfg.bh.wind_model == "msigma_energy"
         self.return_fraction = cfg.sf.return_fraction
         self.wind_enhancement = cfg.metals.wind_enhancement     # Z_wind / Z_gas
 
     def agn_loss(self, agn_wind, has_gas, gas_prev_safe):
         """
-        Fraction of the gas, and so of its metals and dust, that the AGN wind removes per unit time. Only for the energy-driven
-        wind, which can empty a halo; the mass-loading wind's effect on metals and dust is left out, as before.
+        Fraction of the gas, and so of its metals and dust, that the AGN wind removes per unit time (any AGN wind model).
         """
-        if not self.agn_wind_carries_metals:
-            return 0.0
         return np.where(has_gas, agn_wind / gas_prev_safe, 0.0)
 
     def metals_step(self, gas_metals_prev, stars_metals_prev, accretion, B_sf, ML, wind_sfr,

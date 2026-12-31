@@ -46,6 +46,7 @@ from ..components.chemistry import MetalsAndDust
 from ..components.ode import exact_substep  # noqa: F401  (re-exported: tests and older code import it from here)
 from ..components.wind_model import make_wind_model
 from ..components.disc import make_star_formation
+from ..components.inflow import CosmicInflow, smoothing_time
 from ..processes.imf import sn_per_msun
 from .samplers import make_sampler
 from ..processes.star_formation import time_freefall
@@ -77,6 +78,7 @@ class EventIntegrator:
         if cfg.sn.wind_model == "stellar_mass":
             raise ValueError("supernova.wind_model 'stellar_mass' is implemented for the grid integrator only.")
         self.wind_model = make_wind_model(cfg)
+        self.inflow = CosmicInflow(cfg)      # the grid integrator's inflow: the same UV suppression and factors
         self.nu_SN = sn_per_msun(cfg.sn)
         self.f_b = utils.Omega_b / utils.Omega_m
         self.Z_IGM = cfg.metals.Z_IGM_Zsun * _z_sun()
@@ -97,7 +99,7 @@ class EventIntegrator:
         """
         chemistry, ev = self.chemistry, self.cfg.events
         substep = Chain([EventSupply(self), StarFormation(self.star_formation), StarFormationThreshold(self), EventBlackHoleStep(self.black_hole), EventFeedback(),
-                         GasAndStars(signed=ev.linear_signed, return_fraction=self.cfg.sf.return_fraction), Metals(chemistry), Dust(chemistry),
+                         GasAndStars(signed=ev.linear_signed, return_fraction=self.cfg.sf.return_fraction, limit=ev.clip_reservoir), Metals(chemistry), Dust(chemistry),
                          Floors(zero_without_gas=False, floor_gas_and_stars=ev.clip_reservoir and not ev.linear_signed), ExplosionSampling(signed=ev.linear_signed, return_fraction=self.cfg.sf.return_fraction)])
         explosion = Chain([RecyclingReturn(), HaloAtExplosion(), Yields(self), DustDestruction(self), Wind(self),
                            Removal(self), RecyclingSchedule(self), StoredEnergy(self), Eject()])
@@ -160,7 +162,7 @@ class EventIntegrator:
             t = np.linspace(history.t_min, history.t_max, self.supply_table_intervals + 1)
             M = np.array([history.mass_at_t(x) for x in t])
             tm = 0.5 * (t[1:] + t[:-1])
-            f_ret = np.array([float(uv_shape(mu_c(history.z_at_t(x), history.mass_at_t(x), rei.z_reion, rei.gamma), rei.omega)) if history.mass_at_t(x) > 0 else 1.0
+            f_ret = np.array([float(uv_shape(mu_c(history.z_at_t(x), history.mass_at_t(x), rei.z_reion, rei.gamma), rei.omega)) if history.mass_at_t(x) > 0 and history.z_at_t(x) <= 10 else 1.0
                               for x in tm])
             cache = (key, t, np.concatenate(([0.0], np.cumsum(self.f_b * f_ret * np.maximum(np.diff(M), 0.0)))), M, f_ret)
             if len(_SUPPLY_TABLES) >= 8:
@@ -176,17 +178,40 @@ class EventIntegrator:
         j = min(max(int(np.searchsorted(times, t, side="right")) - 1, 0), len(f_ret) - 1)
         return float(cum[j] + self.f_b * f_ret[j] * max(history.mass_at_t(t) - M[j], 0.0))
 
-    def supply(self, history, t_a, t_b):
-        """Gas mass entering the reservoir during [t_a, t_b]."""
+    def supply(self, history, t_a, t_b, res=None):
+        """
+        Gas mass entering the reservoir during [t_a, t_b]: the mass the halo gains, smoothed as in the grid integrator (through the
+        store ``res.unsmoothed``), then CosmicInflow.suppressed_rate at t_a. With no smoothing, the equilibrium UV form and no other
+        factor this is f_b times the suppression times the mass gained, and ``integrated_supply`` applies.
+        """
         cfg = self.cfg
-        if cfg.reion.UVB_enabled and self.integrated_supply:
+        acc, rei = cfg.accretion, cfg.reion
+        M_a, M_b = history.mass_at_t(t_a), history.mass_at_t(t_b)
+        dt = t_b - t_a
+        plain = (acc.smoothing_t_dyn == 0 and acc.preventive_factor == 1.0 and acc.hot_mass_Msun is None
+                 and not (rei.UVB_enabled and rei.form != "equilibrium"))
+        if plain and rei.UVB_enabled and self.integrated_supply:
             table = self._cumulative_supply(history)
             return self._supplied(table, history, t_b) - self._supplied(table, history, t_a)
-        M_a, M_b = history.mass_at_t(t_a), history.mass_at_t(t_b)
-        f_ret = 1.0
-        if cfg.reion.UVB_enabled and M_a > 0:
-            f_ret = float(uv_shape(mu_c(history.z_at_t(t_a), M_a, cfg.reion.z_reion, cfg.reion.gamma), cfg.reion.omega))
-        return self.f_b * f_ret * max(M_b - M_a, 0.0)
+        grown = max(M_b - M_a, 0.0)
+        z_a = history.z_at_t(t_a)
+        if acc.smoothing_t_dyn > 0 and res is not None and dt > 0:
+            # processes.accretion.smoothed_rate, one substep at a time
+            tau = float(smoothing_time(z_a, cfg))
+            kept = np.exp(-dt / tau)
+            stored = res.unsmoothed * kept + grown / dt * tau * (1.0 - kept)
+            grown, res.unsmoothed = res.unsmoothed + grown - stored, stored
+        if dt <= 0.0:
+            return 0.0
+        rate = self.inflow.suppressed_rate(np.array([z_a]), np.array([M_a]), np.array([grown / dt]))
+        return float(np.ravel(rate)[0]) * dt
+
+    def _initial_store(self, history, redshift, cosmic_time, halo_mass):
+        """The smoothing store at the start, full at the growth rate of the first interval, as in smoothed_rate."""
+        if self.cfg.accretion.smoothing_t_dyn == 0 or len(cosmic_time) < 2 or halo_mass[0] <= 0 or cosmic_time[1] <= cosmic_time[0]:
+            return 0.0
+        rate = max(halo_mass[1] - halo_mass[0], 0.0) / (cosmic_time[1] - cosmic_time[0])
+        return float(rate * smoothing_time(redshift[0], self.cfg))
 
     def advance(self, history, res, rng_sampler, t_a, t_b):
         """Advance from t_a to t_b with no explosion in between (see module docstring): the substep chain."""
@@ -198,6 +223,11 @@ class EventIntegrator:
                       stellar_metallicity=res.stars_metals / res.stars if res.stars > 0 else 0.0)
             start_interval(f)
             self.substep_chain(f)
+            if np.any(f.agn_wind > 0) and f.gas > 0:       # what the AGN wind carried out of the halo
+                gone = -np.expm1(-f.agn_wind * f.dt / f.gas)
+                res.ejected += float(f.agn_wind * f.dt)
+                res.metals_ejected += float(gone * f.gas_metals)
+                res.dust_ejected += float(gone * f.dust)
             res.gas, res.stars, res.bh = float(f.gas_new), float(f.stars_new), float(f.bh_mass_new)
             res.gas_metals, res.stars_metals, res.dust = float(f.gas_metals_new), float(f.stars_metals_new), float(f.dust_new)
         res.t = t_b
@@ -248,6 +278,7 @@ class EventIntegrator:
             sampler = make_sampler(self.cfg, self.sampler_kind, rng, **self.sampler_kwargs)
             res = Reservoirs(cosmic_time[0], gas_mass0, stars_mass0)
             res.gas_metals = self.Z_IGM * gas_mass0
+            res.unsmoothed = self._initial_store(history, redshift, cosmic_time, halo_mass[i])
             for j in range(n):
                 if j > 0:
                     self.evolve(history, res, sampler, cosmic_time[j])

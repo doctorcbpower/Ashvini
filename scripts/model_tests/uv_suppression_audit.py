@@ -29,6 +29,9 @@ import shmr_mvm_vs_general as S  # noqa: E402
 from ashvini.components.reionization import uv_suppression_equilibrium
   # noqa: E402
 from stellar_to_halo_mass_relation import behroozi2013_mstar, moster2013_mstar  # noqa: E402
+from ashvini.interface.presets import use_legacy_defaults
+
+use_legacy_defaults()   # written with the defaults run_params.yaml had before the study baseline
 
 _ORIG = R.uv_suppression
 

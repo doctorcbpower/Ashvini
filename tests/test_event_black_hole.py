@@ -59,7 +59,7 @@ def test_without_a_seeding_channel_there_is_no_black_hole():
 
 
 def test_a_seeded_black_hole_grows_and_the_gas_budget_closes():
-    e = EventIntegrator(override(DEFAULT, **SEED_1E4))
+    e = EventIntegrator(override(DEFAULT, **SEED_1E4, **{"accretion.smoothing_t_dyn": 0.0}))     # no smoothing store to hold gas back
     st, _ = e.run(M, np.zeros_like(M), Z)
     bh = st.bh_mass[0]
     first = int(np.argmax(bh > 0))

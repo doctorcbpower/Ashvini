@@ -9,6 +9,7 @@ Way satellite constraint of Nadler et al. (2020).
     python -m studies.feedback.dorcha grumpy ORBIT...     GRUMPY's settings on the same histories, after hosts
     python -m studies.feedback.dorcha tides ORBIT...      stellar stripping and disc disruption on both, after those
     python -m studies.feedback.dorcha light ORBIT...      V magnitudes (FSPS, $SPS_HOME) with and without tides, likewise
+    python -m studies.feedback.dorcha survey ORBIT...     those a survey would detect, after light
 
 The model is studies.feedback.baseline's (individual supernovae). Each satellite's bound mass is followed up to its infall on
 to the host (orbit file from analysistools.orbits), held at the running maximum, and frozen afterwards, so no more gas is
@@ -30,7 +31,9 @@ from pathlib import Path
 import numpy as np
 
 from ashvini import config, utils
+from ashvini.analysis.half_mass_radius import stellar_half_mass_radius
 from ashvini.integrators.events import EventIntegrator
+from ashvini.processes.halo import r_vir_cm
 from ashvini.processes.satellite_stripping import disc_disrupted, stellar_bound_fraction
 from papers.kravtsov2022.figures import magnitude
 
@@ -44,6 +47,7 @@ ROOT = OUT / "dorcha"
 HOST_M200 = 2.17e12                     # Msun at z = 0 (Group_M_Crit200 of host 0), about twice the Milky Way
 MW_M200 = 1.15e12                       # Msun, for scaling counts to the Milky Way
 M_MAX = 1.0e10
+KPC_CM = 3.0857e21
 # name: (z_reion, gate)
 VARIANTS = {"z6": (6.0, "fixed"), "z7": (7.0, "fixed"), "z8": (8.0, "fixed"), "z7_lw": (7.0, "lw")}
 
@@ -294,7 +298,7 @@ def hosts(paths, cpus=8):
     print(out / "smf.png")
 
 
-def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False):
+def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False, sizes=False):
     """Final stellar mass and stellar metal mass with papers.kravtsov2022 (GRUMPY) on the histories hm: its growth rate,
     inflow and grid integrator. As in grumpy_comparison.satellite_histories, nothing is accreted once a halo stops growing."""
     from papers.kravtsov2022 import run as R
@@ -302,7 +306,7 @@ def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False):
     size = 10.0 ** np.random.default_rng(2).normal(0.0, R.SCATTER_DEX, len(hm))
     name = {6.0: "fiducial", 7.0: "zrei7"}[z_reion]
     stars, metals, supplied = [], [], []
-    t_out, past = utils.time_at_z(z), [[], []]
+    t_out, past, radii = utils.time_at_z(z), [[], []], []
     for a in range(0, len(hm), chunk):
         h = hm[a:a + chunk]
         grid, mass, rate = R.model_grid({"mass": h, "z": z}, 1500)
@@ -310,7 +314,9 @@ def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False):
         done = grid[None, :] <= stop[:, None]
         mass = np.where(done, h[:, -1:], np.minimum(mass, h[:, -1:]))  # the spline can overshoot the peak
         rate = np.where(done, 0.0, rate)
-        state, _ = R.run(name, grid, mass, rate, size[a:a + chunk])
+        state, law = R.run(name, grid, mass, rate, size[a:a + chunk])
+        if sizes:
+            radii.append(stellar_half_mass_radius(law, mass, state.gas_mass, state.gas_metals, state.sfr, grid))
         stars.append(state.stars_mass[:, -1])
         metals.append(state.stars_metals[:, -1])
         t = utils.time_at_z(grid)
@@ -318,6 +324,8 @@ def grumpy_tracks(z, hm, z_reion, chunk=500, histories_at_z=False):
             for store, y in zip(past, (state.stars_mass, state.stars_metals)):
                 store.append(np.array([np.interp(t_out, t, row) for row in y]))
         supplied.append(np.sum(0.5 * (rate[:, 1:] + rate[:, :-1]) * np.diff(t), axis=1) / h[:, -1])
+    if sizes:
+        return np.concatenate(radii)
     if histories_at_z:
         return tuple(np.concatenate(x) for x in past)
     return np.concatenate(stars), np.concatenate(metals), np.concatenate(supplied)
@@ -537,7 +545,98 @@ def light(paths, cpus=8):
     print(out / "light.png")
 
 
+R_SUN_KPC = 8.2
+R_HALF_OVER_R200 = 0.015                    # 3D stellar half-mass radius over R200 at the peak (Kravtsov 2013)
+
+
+def survey(paths):
+    """Satellites inside each host, after TIDES["both"], that analysis.satellite_detection finds, beside the Milky Way's galaxies
+    within the R200c of MW_M200 under the same limit. Sizes: the GRUMPY run's own, or R_HALF_OVER_R200 for either model.
+    Distances from the Sun: the satellite's z = 0 radius, in a random direction. No sky coverage is applied. Writes
+    OUT/dorcha/hosts/NAME_size.npz, survey.csv and survey.png."""
+    import h5py
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from ashvini.analysis.satellite_detection import detected
+
+    out = ROOT / "hosts"
+    size, r_cut = TIDES["both"]
+    runs = {}
+    for k, path in enumerate(map(str, paths)):
+        name = Path(path).stem
+        z, hm, _, _, keep, index = histories(path, return_index=True)
+        saved = out / f"{name}_size.npz"
+        if not saved.is_file():
+            np.savez(saved, r_half=grumpy_tracks(z, hm, 6.0, sizes=True)[keep])          # kpc, 3D
+        z_peak = z[np.argmax(hm >= hm[:, -1:], axis=1)][keep]
+        fixed = R_HALF_OVER_R200 * r_vir_cm(hm[keep, -1], z_peak) / KPC_CM
+        sizes = {"GRUMPY size": np.load(saved)["r_half"], "R200 size": fixed}
+        with h5py.File(path) as f:
+            r = f["Satellites/r_final"][:][index[keep]]
+        rng = np.random.default_rng([3, k])
+        d = np.sqrt(r ** 2 + R_SUN_KPC ** 2 - 2.0 * r * R_SUN_KPC * rng.uniform(-1.0, 1.0, len(r)))
+        bound, peri = orbit_record(path)
+        f_star = stellar_bound_fraction(bound[keep], size)
+        there = ~disc_disrupted(peri[keep], r_cut)
+        light = np.load(out / f"{name}_light.npz")
+        for model in ("baseline", "GRUMPY"):
+            m_v = light[model] - 2.5 * np.log10(f_star)
+            for label, r3 in sizes.items():
+                if model == "baseline" and label == "GRUMPY size":
+                    continue
+                for depth in ("sdss", "deep"):
+                    found = there & detected(m_v, d, 1000.0 * r3 / 1.34, depth)        # projected radius in pc
+                    runs.setdefault((model, label, depth), []).append((name, m_v[found]))
+        print(f"done {name}", flush=True)
+
+    r200 = (3.0 * MW_M200 / (800.0 * np.pi * 127.6)) ** (1.0 / 3.0)
+    with open(ROOT / "lvdb" / "dwarf_mw.csv") as f:
+        mw = [r for r in csv.DictReader(f) if r["confirmed_galaxy"] == "1" and float(r["distance_gc"]) < r200
+              and r["M_V"] and r["rhalf_sph_physical"]]
+    obs = np.array([[float(r[c]) for r in mw] for c in ("M_V", "distance", "rhalf_sph_physical")])
+    observed_runs = {depth: obs[0][detected(*obs, depth)] for depth in ("sdss", "deep")}
+    limits = (0, -4, -8)
+    rows = [{"sample": "Milky Way", "model": "observed", "size": "", "survey": depth,
+             **{f"N_MV_lt_{x}": int(np.sum(m < x)) for x in limits}} for depth, m in observed_runs.items()]
+    for row in rows:
+        print(row)
+    for (model, label, depth), sets in runs.items():
+        for name, m in sets:
+            rows.append({"sample": name, "model": model, "size": label, "survey": depth,
+                         **{f"N_MV_lt_{x}": int(np.sum(m < x)) for x in limits}})
+        sel = rows[-len(sets):]
+        print(f"{model:8s} {label:11s} {depth:4s} " + "  ".join(
+            f"M_V<{x}: {min(r[f'N_MV_lt_{x}'] for r in sel)}-{max(r[f'N_MV_lt_{x}'] for r in sel)}" for x in limits))
+    with open(out / "survey.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, rows[0].keys())
+        w.writeheader()
+        w.writerows(rows)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
+    styles = {("baseline", "R200 size"): "C0", ("GRUMPY", "GRUMPY size"): "C1", ("GRUMPY", "R200 size"): "C2"}
+    for ax, depth in zip(axes, ("sdss", "deep")):
+        for (model, label), colour in styles.items():
+            for j, (_, m) in enumerate(runs[model, label, depth]):
+                x = np.sort(m)
+                ax.step(x, np.arange(1, len(x) + 1), where="post", color=colour, lw=0.8,
+                        label=f"{model}, {label}" if j == 0 else None)
+        x = np.sort(observed_runs[depth])
+        ax.step(x, np.arange(1, len(x) + 1), where="post", color="k", lw=1.8, label="Milky Way, same limit")
+        ax.set(yscale="log", xlabel=r"$M_V$", xlim=(2, -19), title=f"{depth} depth")
+        ax.set_ylim(1, 1500)
+    axes[0].set_ylabel(r"$N(<M_V)$")
+    axes[0].legend(fontsize=8)
+    fig.tight_layout()
+    fig.savefig(out / "survey.png", dpi=140)
+    print(out / "survey.png")
+
+
 def main():
+    if sys.argv[1:2] == ["survey"]:
+        survey(sys.argv[2:])
+        return
     if sys.argv[1:2] == ["light"]:
         light(sys.argv[2:])
         return

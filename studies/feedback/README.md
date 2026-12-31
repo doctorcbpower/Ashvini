@@ -79,7 +79,7 @@ Run with `python -m studies.feedback.<name>`.
 | `threshold` | the z = 7 haloes with the disc surface density threshold on, at two feedback strengths |
 | `detection` | occupation at detection limits and scatter in stellar mass, from the saved sweep runs |
 | `dorcha_orbits` | orbit file with infall times for any z = 0 host of a SubFind tree, made with AnalysisTools |
-| `dorcha`, `dorcha_sweep` | the DORCHA satellites with their own histories and infall times (`dorcha hosts` for several runs, `dorcha grumpy` for them with the GRUMPY settings, `dorcha tides` for stripping and disc disruption, `dorcha light` for FSPS V magnitudes), and a sweep of them with central galaxies |
+| `dorcha`, `dorcha_sweep` | the DORCHA satellites with their own histories and infall times (`dorcha hosts` for several runs, `dorcha grumpy` for them with the GRUMPY settings, `dorcha tides` for stripping and disc disruption, `dorcha light` for FSPS V magnitudes, `dorcha survey` for survey detection limits), and a sweep of them with central galaxies |
 | `cooling_test` | whether supernova-heated gas cools inside the disc, along baseline histories; a record only |
 | `robust` | time step, supply and random seed tests, and the sweep with a Lyman-Werner background |
 | `satellites` | occupation against peak mass with halo growth stopped at infall, beside the Milky Way satellite limit |
